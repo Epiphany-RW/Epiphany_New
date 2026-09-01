@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketplace — Epiphany</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .search-bar { padding:12px 16px; }
+    .products-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 16px 16px; }
+    @media (min-width:640px) { .products-grid { grid-template-columns:repeat(3,1fr); } }
+  </style>
+</head>
+<body class="app-page">
+
+<header id="app-header"></header>
+
+<!-- Search -->
+<div class="search-bar">
+  <div class="input-wrap">
+    <span class="input-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </span>
+    <input id="q" class="input has-icon" type="search" placeholder="Search products…" oninput="onSearch()">
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filters-row" id="cat-filters">
+  <button class="filter-chip active" data-cat="All">All</button>
+  <button class="filter-chip" data-cat="Crafts">Crafts</button>
+  <button class="filter-chip" data-cat="Coffee">Coffee &amp; Tea</button>
+  <button class="filter-chip" data-cat="Food">Food</button>
+  <button class="filter-chip" data-cat="Fabric">Fabric</button>
+  <button class="filter-chip" data-cat="Art">Art</button>
+  <button class="filter-chip" data-cat="Jewelry">Jewelry</button>
+</div>
+
+<!-- Product Grid -->
+<div class="products-grid" id="prod-grid">
+  <div class="skeleton" style="height:220px;border-radius:var(--r);"></div>
+  <div class="skeleton" style="height:220px;border-radius:var(--r);"></div>
+  <div class="skeleton" style="height:220px;border-radius:var(--r);"></div>
+  <div class="skeleton" style="height:220px;border-radius:var(--r);"></div>
+</div>
+
+<nav id="app-nav"></nav>
+<div id="toast" class="toast"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+requireAuth();
+const user = getUser();
+
+renderHeader(document.getElementById('app-header'), {
+  title: 'Marketplace',
+  subtitle: 'Authentic Rwandan goods',
+  back: 'window.location.href="dashboard.html"',
+  showBell: true,
+  user
+});
+renderNav(document.getElementById('app-nav'), 'marketplace');
+
+// Fallback static products (shown if API unavailable)
+const STATIC = [
+  { name:'Agaseke Basket', category:'Crafts', seller:'Kigali Artisans', location:'Kigali', price:18000, desc:'Hand-woven peace basket with traditional spiral patterns. Each basket takes 3-5 days to weave.' },
+  { name:'Rwanda Coffee — Nyamasheke', category:'Coffee', seller:'Western Province Growers', location:'Nyamasheke', price:6500, desc:'Single-origin Arabica from the shores of Lake Kivu. Light roast, fruity notes.' },
+  { name:'Imigongo Art Panel', category:'Art', seller:'Inema Arts', location:'Kigali', price:55000, desc:'Traditional Rwandan geometric art made with cow dung and painted in earth tones. Unique to Rwanda.' },
+  { name:'Kitenge Fabric (2m)', category:'Fabric', seller:'Nyamirambo Market', location:'Kigali', price:9500, desc:'Vibrant East African wax print fabric. 100% cotton, 2 metres per piece.' },
+  { name:'Isombe (Cassava Leaves)', category:'Food', seller:'Southern Province Farm', location:'Nyanza', price:3200, desc:'Dried organic cassava leaves ready to cook. Traditional Rwandan ingredient.' },
+  { name:'Handmade Beaded Necklace', category:'Jewelry', seller:'Kigali Jewelry Co.', location:'Kigali', price:12000, desc:'Colorful handmade necklace by Kigali women\'s cooperative. Fair-trade certified.' },
+  { name:'Rwanda Silverback Tea', category:'Coffee', seller:'Gisenyi Tea Estates', location:'Rubavu', price:4800, desc:'Premium black tea from the volcanic soils of Western Rwanda. Bold and earthy.' },
+  { name:'Umuseke Basket Tray', category:'Crafts', seller:'Musanze Weavers', location:'Musanze', price:22000, desc:'Large flat serving tray basket, perfect for bread, fruit or decoration.' },
+];
+
+const CAT_COLORS = {
+  Crafts: { bg:'hsla(38,92%,50%,.12)', color:'hsl(38,92%,55%)' },
+  Coffee: { bg:'hsla(20,90%,48%,.12)', color:'hsl(20,90%,48%)' },
+  Food:   { bg:'hsla(142,71%,45%,.12)', color:'var(--green)' },
+  Fabric: { bg:'hsla(270,76%,53%,.12)', color:'hsl(270,76%,53%)' },
+  Art:    { bg:'hsla(328,85%,55%,.12)', color:'hsl(328,85%,55%)' },
+  Jewelry:{ bg:'hsla(185,84%,45%,.12)', color:'hsl(185,84%,45%)' },
+};
+
+let allProds = [], activeCat = 'All', query = '';
+
+function productCard(p) {
+  const c = CAT_COLORS[p.category] || { bg: 'var(--primary-10)', color: 'var(--primary)' };
+  return `
+    <div class="product-card">
+      <div class="product-img" style="background:linear-gradient(135deg, ${c.bg}, var(--card));">
+        <div style="width:48px;height:48px;border-radius:50%;background:${c.bg};display:flex;align-items:center;justify-content:center;margin-bottom:8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c.color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div class="product-name-overlay" style="color:${c.color};">${p.name}</div>
+      </div>
+      <div class="product-body">
+        <div class="product-desc">${p.desc || ''}</div>
+        <div class="product-loc">${icon(ICONS.pin,11)} ${p.location || ''}</div>
+        <div class="product-foot">
+          <span class="product-price" style="color:var(--primary);">${fmtRWF(p.price)}</span>
+          <button class="btn btn-sm btn-primary" onclick="showToast('Added to cart!','ok')">Add</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function render() {
+  let list = allProds.length ? allProds : STATIC;
+  if (activeCat !== 'All') list = list.filter(p => p.category === activeCat);
+  if (query) {
+    const q = query.toLowerCase();
+    list = list.filter(p => p.name.toLowerCase().includes(q) || (p.desc || '').toLowerCase().includes(q));
+  }
+  const grid = document.getElementById('prod-grid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;"><p>No products found.</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(productCard).join('');
+}
+
+document.getElementById('cat-filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-chip');
+  if (!btn) return;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeCat = btn.dataset.cat;
+  render();
+});
+
+let searchTimer;
+function onSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { query = document.getElementById('q').value.trim(); render(); }, 300);
+}
+
+// Try API, fall back to static
+api.marketplace.list().then(data => {
+  if (data && data.length) { allProds = data; render(); }
+  else render();
+}).catch(() => render());
+</script>
+</body>
+</html>

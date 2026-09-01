@@ -1,0 +1,224 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tourism — Epiphany</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .section-hd { display:flex;align-items:center;justify-content:space-between;padding:20px 16px 8px; }
+    .section-title { font-size:1rem;font-weight:700; }
+    .section-sub   { font-size:.8125rem;color:var(--text-muted); }
+    .itinerary-card {
+      flex-shrink:0; width:220px; background:var(--card); border:1px solid var(--border);
+      border-radius:var(--r); overflow:hidden;
+    }
+    .itinerary-card img { width:100%;height:110px;object-fit:cover; }
+    .itinerary-body { padding:12px; }
+    .itinerary-title { font-weight:700;font-size:.875rem;margin-bottom:4px; }
+    .itinerary-meta  { font-size:.75rem;color:var(--text-muted);margin-bottom:8px; }
+    .hotel-card {
+      display:flex;gap:14px;padding:16px;border-bottom:1px solid var(--border);align-items:center;
+    }
+    .hotel-img { width:72px;height:72px;border-radius:var(--r-md);object-fit:cover;flex-shrink:0;background:var(--muted); }
+    .hotel-stars { color:var(--gold);font-size:.75rem;margin-bottom:4px; }
+    .hotel-name  { font-weight:700;font-size:.9375rem;margin-bottom:2px; }
+    .hotel-loc   { font-size:.75rem;color:var(--text-muted); }
+    .hotel-price { font-weight:700;color:var(--primary);font-size:.875rem;margin-top:6px; }
+  </style>
+</head>
+<body class="app-page">
+
+<header id="app-header"></header>
+
+<!-- Category Filters -->
+<div class="filters-row" id="cat-filters">
+  <button class="filter-chip active" data-cat="All">All</button>
+  <button class="filter-chip" data-cat="Cultural">Cultural</button>
+  <button class="filter-chip" data-cat="Nature">Nature</button>
+  <button class="filter-chip" data-cat="Arts">Arts</button>
+  <button class="filter-chip" data-cat="Water">Water</button>
+  <button class="filter-chip" data-cat="Memorial">Memorial</button>
+</div>
+
+<!-- Experiences -->
+<div class="section-hd">
+  <div>
+    <div class="section-title">Experiences</div>
+    <div class="section-sub">Curated Rwanda destinations</div>
+  </div>
+</div>
+<div id="exp-list"></div>
+
+<!-- Itineraries -->
+<div class="section-hd">
+  <div>
+    <div class="section-title">Curated Itineraries</div>
+    <div class="section-sub">Pre-planned trips across Rwanda</div>
+  </div>
+</div>
+<div class="scroll-row" id="itin-row"></div>
+
+<!-- Hotels -->
+<div class="section-hd">
+  <div>
+    <div class="section-title">Hotels &amp; Lodges</div>
+    <div class="section-sub">Top-rated stays in Rwanda</div>
+  </div>
+</div>
+<div id="hotel-list" style="border-top:1px solid var(--border);"></div>
+
+<nav id="app-nav"></nav>
+<div id="toast" class="toast"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+requireAuth();
+const user = getUser();
+
+renderHeader(document.getElementById('app-header'), {
+  title: 'Tourism',
+  subtitle: 'Explore Rwanda',
+  back: 'window.location.href="dashboard.html"',
+  showBell: true,
+  user
+});
+renderNav(document.getElementById('app-nav'), 'tourism');
+
+// ── Static experience data (matches original source) ──────────────────────
+const EXPERIENCES = [
+  {
+    id:1, title:'Kigali Genocide Memorial',
+    category:'Memorial', location:'Kigali', duration:'2-3 hours',
+    price:5000, rating:4.9, reviews:1247,
+    img:'images/kigali-memorial.jpg',
+    desc:'The Kigali Genocide Memorial is the final resting place of more than 250,000 victims of the 1994 genocide against the Tutsi. Its museum traces the history leading up to the genocide and documents Rwanda\'s extraordinary recovery. A deeply important and moving experience. (Source: Aegis Trust)'
+  },
+  {
+    id:2, title:'Nyamata Church Memorial',
+    category:'Memorial', location:'Bugesera', duration:'3-4 hours',
+    price:8000, rating:4.8, reviews:643,
+    img:'images/kigali-memorial.jpg',
+    desc:'The Nyamata Church and nearby Ntarama Church are genocide memorial sites in Bugesera district, ~30km south of Kigali. Both are preserved as UNESCO-supported sites of remembrance, with the clothing and remains of victims left exactly as found in 1994. (Source: Aegis Trust / UNESCO)'
+  },
+  {
+    id:3, title:'Volcanoes National Park',
+    category:'Nature', location:'Musanze, Northern Province', duration:'Full day',
+    price:250000, rating:4.9, reviews:2156,
+    img:'images/volcanoes-np.jpg',
+    desc:'Home to approximately 192 mountain gorillas across 20 habituated groups — the most accessible gorilla habitat on Earth. Only 1,063 mountain gorillas remain worldwide (IUCN 2022 census). Gorilla trekking permits cost USD 1,500 per person. The park was established in 1925, making it one of Africa\'s oldest national parks. (Source: Rwanda Development Board / Dian Fossey Gorilla Fund)'
+  },
+  {
+    id:4, title:'Inema Arts Center',
+    category:'Arts', location:'Kiyovu, Kigali', duration:'1-2 hours',
+    price:0, rating:4.7, reviews:892,
+    img:'images/inema-arts.jpg',
+    desc:'Founded in 2010 by brothers Emmanuel and Innocent Nkurunziza in Kiyovu, Kigali. Inema Arts Center is one of Rwanda\'s leading contemporary art spaces — a working studio where artists paint live. Free entry. Open Tuesday–Sunday. Widely regarded as Kigali\'s most vibrant cultural destination. (Source: Inema Arts Center official)'
+  },
+  {
+    id:5, title:'Lake Kivu Boat Tour',
+    category:'Water', location:'Rubavu, Western Province', duration:'Half day',
+    price:35000, rating:4.8, reviews:567,
+    img:'images/lake-kivu.jpg',
+    desc:'Lake Kivu is one of Africa\'s Great Lakes, covering 2,700 km² at 1,460 metres above sea level on the border between Rwanda and the DRC. The lake is remarkable for large deposits of dissolved methane and CO₂ in its depths. Boat tours depart from Rubavu (Gisenyi) and Karongi (Kibuye). (Source: National Institute of Statistics Rwanda)'
+  },
+  {
+    id:6, title:'Bugesera Lake Resort',
+    category:'Water', location:'Bugesera District', duration:'Full day',
+    price:45000, rating:4.6, reviews:312,
+    img:'images/bugesera-resort.jpg',
+    desc:'Located in Bugesera district, ~45km southeast of Kigali, this lakeside retreat offers swimming, kayaking, and one of Rwanda\'s best birding sites. The Bugesera area is also home to the Nyamata and Ntarama genocide memorials. A place of extraordinary natural beauty and profound historical significance.'
+  },
+];
+
+const ITINERARIES = [
+  {
+    title:'3-Day Cultural Journey', duration:'3 Days / 2 Nights', price:180000,
+    img:'images/kigali-memorial.jpg',
+    stops:'Genocide Memorial → Kigali city tour → Inema Arts → Nyamata → Bugesera'
+  },
+  {
+    title:'Lake Kivu Escape', duration:'4 Days / 3 Nights', price:320000,
+    img:'images/lake-kivu.jpg',
+    stops:'Kigali → Nyungwe Forest → Cyangugu → Lake Kivu boat tour → Rubavu'
+  },
+  {
+    title:'Gorilla Trek Adventure', duration:'5 Days / 4 Nights', price:1200000,
+    img:'images/volcanoes-np.jpg',
+    stops:'Kigali → Volcanoes NP gorilla trek → Golden Monkey → Twin Lakes'
+  },
+];
+
+const HOTELS = [
+  { name:'Radisson Blu Hotel', stars:5, location:'Kigali, Kiyovu', price:'RWF 120,000 / night', img:'images/radisson-kigali.jpg' },
+  { name:'Kigali Marriott Hotel', stars:5, location:'Kigali, CBD', price:'RWF 135,000 / night', img:'images/marriott-kigali.jpg' },
+  { name:'Kigali Serena Hotel', stars:5, location:'Kigali, Nyarugenge', price:'RWF 110,000 / night', img:'images/serena-kigali.jpg' },
+];
+
+let activecat = 'All';
+
+function renderExperiences() {
+  const list = EXPERIENCES.filter(e => activecat === 'All' || e.category === activecat);
+  const el = document.getElementById('exp-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><p>No experiences found for this category.</p></div>'; return; }
+  el.innerHTML = list.map(e => `
+    <div class="exp-card card" style="cursor:default;">
+      <img class="exp-thumb" src="${e.img}" alt="${e.title}" loading="lazy">
+      <div class="exp-info">
+        <div class="exp-title">${e.title}</div>
+        <div class="exp-meta">
+          <span>${icon(ICONS.pin,12)} ${e.location}</span>
+          <span>${icon(ICONS.clock,12)} ${e.duration}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+          <span style="color:var(--gold);font-size:.75rem;">${icon(ICONS.star,12)} ${e.rating}</span>
+          <span style="font-size:.75rem;color:var(--text-muted);">(${e.reviews})</span>
+          <span class="badge badge-secondary" style="font-size:.625rem;">${e.category}</span>
+        </div>
+        <div class="exp-price">${e.price === 0 ? 'Free entry' : fmtRWF(e.price)}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderItineraries() {
+  document.getElementById('itin-row').innerHTML = ITINERARIES.map(it => `
+    <div class="itinerary-card">
+      <img src="${it.img}" alt="${it.title}" loading="lazy">
+      <div class="itinerary-body">
+        <div class="itinerary-title">${it.title}</div>
+        <div class="itinerary-meta">${it.duration} &bull; ${it.price ? fmtRWF(it.price) + ' / person' : ''}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);line-height:1.4;">${it.stops}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderHotels() {
+  document.getElementById('hotel-list').innerHTML = HOTELS.map(h => `
+    <div class="hotel-card">
+      <img class="hotel-img" src="${h.img}" alt="${h.name}" loading="lazy">
+      <div>
+        <div class="hotel-stars">${'★'.repeat(h.stars)}</div>
+        <div class="hotel-name">${h.name}</div>
+        <div class="hotel-loc">${icon(ICONS.pin,11)} ${h.location}</div>
+        <div class="hotel-price">${h.price}</div>
+      </div>
+    </div>`).join('');
+}
+
+// Category filter
+document.getElementById('cat-filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-chip');
+  if (!btn) return;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activecat = btn.dataset.cat;
+  renderExperiences();
+});
+
+renderExperiences();
+renderItineraries();
+renderHotels();
+</script>
+</body>
+</html>

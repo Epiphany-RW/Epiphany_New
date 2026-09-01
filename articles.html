@@ -1,0 +1,147 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Articles — Epiphany</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="app-page">
+
+<header id="app-header"></header>
+
+<!-- Filters -->
+<div class="filters-row" id="cat-filters">
+  <button class="filter-chip active" data-cat="All">All</button>
+  <button class="filter-chip" data-cat="News">News</button>
+  <button class="filter-chip" data-cat="Travel">Travel</button>
+  <button class="filter-chip" data-cat="Business">Business</button>
+  <button class="filter-chip" data-cat="Culture">Culture</button>
+</div>
+
+<!-- Featured article -->
+<div style="padding:0 16px 12px;" id="featured-wrap">
+  <div class="skeleton" style="height:200px;border-radius:var(--r);"></div>
+</div>
+
+<!-- Article list -->
+<div id="article-list" style="border-top:1px solid var(--border);"></div>
+
+<nav id="app-nav"></nav>
+<div id="toast" class="toast"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+requireAuth();
+const user = getUser();
+
+renderHeader(document.getElementById('app-header'), {
+  title: 'Articles',
+  subtitle: 'Rwanda stories',
+  back: 'window.location.href="dashboard.html"',
+  showBell: true,
+  user
+});
+renderNav(document.getElementById('app-nav'), 'articles');
+
+const STATIC = [
+  {
+    title: 'Rwanda ranked #1 in Africa for ease of doing business — World Bank',
+    category: 'Business', author: 'The New Times Rwanda', publishedAt: '2026-08-10', readTime: 4,
+    img: 'images/rwanda-stories.jpg',
+    summary: 'The World Bank\'s Doing Business Index ranked Rwanda first in Sub-Saharan Africa, citing streamlined business registration, strong property rights, and low corruption. Rwanda\'s GDP has grown an average of 7.5% per year since 2000. (Source: World Bank 2023)'
+  },
+  {
+    title: 'Gorilla trekking guide: Volcanoes National Park, permits, and what to expect',
+    category: 'Travel', author: 'Rwanda Development Board', publishedAt: '2026-08-05', readTime: 7,
+    img: 'images/volcanoes-np.jpg',
+    summary: 'Only 1,063 mountain gorillas remain in the wild worldwide (IUCN 2022 census). Around 192 live in Rwanda\'s Volcanoes National Park across 20 habituated groups. A gorilla trekking permit costs USD 1,500 per person. Treks depart from Kinigi trailhead in Musanze at 7am daily. The park was established in 1925 — one of Africa\'s oldest national parks.'
+  },
+  {
+    title: 'Kwita Izina 2026: Rwanda names 20 newborn gorillas at Kinigi ceremony',
+    category: 'News', author: 'The New Times Rwanda', publishedAt: '2026-07-28', readTime: 3,
+    img: 'images/rwanda-hero.jpg',
+    summary: 'Rwanda\'s annual gorilla naming ceremony has taken place every year since 2005 and has named over 1,200 gorillas to date. The mountain gorilla population has grown from 620 in 2008 to 1,063 in 2022 — a conservation success story. (Source: Dian Fossey Gorilla Fund / Rwanda Development Board)'
+  },
+  {
+    title: 'Inside Kigali\'s arts scene: Inema Arts Center, Niyo Gallery, and Rwanda\'s creative economy',
+    category: 'Culture', author: 'Kigali Today', publishedAt: '2026-07-20', readTime: 5,
+    img: 'images/inema-arts.jpg',
+    summary: 'Founded in 2010 by brothers Emmanuel and Innocent Nkurunziza, Inema Arts Center in Kiyovu is Rwanda\'s leading contemporary art space. Rwanda\'s unique Imigongo art — made from cow dung and volcanic clay — is found nowhere else in the world and is internationally recognised. Kigali now hosts dozens of galleries and creative hubs.'
+  },
+  {
+    title: 'Lake Kivu travel guide: beaches, boat tours, and where to stay in Rubavu and Karongi',
+    category: 'Travel', author: 'Visit Rwanda', publishedAt: '2026-07-15', readTime: 6,
+    img: 'images/lake-kivu.jpg',
+    summary: 'Lake Kivu covers 2,700 km² at 1,460 metres above sea level on the Rwanda–DRC border — one of Africa\'s Great Lakes. The lake contains large dissolved methane reserves currently being harnessed for electricity by the KivuWatt project. Best places to stay include Cormoran Lodge (Kibuye), Paradise Malahide (Gisenyi), and Inzu Lodge. (Source: National Institute of Statistics Rwanda)'
+  },
+  {
+    title: 'Rwanda coffee exports reach $99.5 million as global specialty demand rises',
+    category: 'Business', author: 'The New Times Rwanda', publishedAt: '2026-07-08', readTime: 4,
+    img: 'images/rwanda-coffee.jpg',
+    summary: 'Rwanda earned $99.5 million in coffee export revenue in 2022-23. More than 400,000 smallholder farmers grow single-origin Arabica, primarily in the Western, Southern, and Northern provinces. Volcanic soil and high altitude (1,500–2,000m) give Rwanda Arabica its distinctive wine-like, fruity profile prized by specialty roasters worldwide. (Source: National Agricultural Export Development Board — NAEB)'
+  },
+  {
+    title: 'Umuganura 2026: Rwanda\'s national harvest festival — history, traditions, and how to attend',
+    category: 'Culture', author: 'Ministry of Culture and Tourism, Rwanda', publishedAt: '2026-07-01', readTime: 3,
+    img: 'images/rwandan-crafts.jpg',
+    summary: 'Umuganura — Rwanda\'s national harvest celebration — is held on the first Friday of August each year. Revived in 2011 as a national holiday after suppression during the colonial period, the festival features traditional food, Intore dance performances, and community gatherings. It is celebrated alongside Umuganda, the monthly community work day held on the last Saturday of every month. (Source: Ministry of Culture and Tourism, Rwanda)'
+  },
+];
+
+const CAT_COLORS = {
+  News: 'badge-blue', Travel: 'badge-emerald', Business: 'badge-violet', Culture: 'badge-amber',
+};
+
+let activeCat = 'All', allArticles = [];
+
+function renderFeatured(a) {
+  document.getElementById('featured-wrap').innerHTML = `
+    <a class="article-featured" href="#" onclick="showToast('Opening article…');return false;">
+      <img src="${a.img}" alt="${a.title}" loading="lazy">
+      <div class="article-featured-body">
+        <span class="badge ${CAT_COLORS[a.category] || 'badge-secondary'}" style="margin-bottom:8px;">${a.category}</span>
+        <div style="font-weight:800;font-size:1rem;line-height:1.35;margin-bottom:6px;">${a.title}</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.7);">${a.author} &bull; ${icon(ICONS.clock,10)} ${a.readTime} min read</div>
+      </div>
+    </a>`;
+}
+
+function renderList(list) {
+  const el = document.getElementById('article-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><p>No articles found.</p></div>'; return; }
+  el.innerHTML = list.map(a => `
+    <div class="article-row" onclick="showToast('Opening article…')">
+      <img class="article-thumb" src="${a.img}" alt="${a.title}" loading="lazy">
+      <div>
+        <span class="badge ${CAT_COLORS[a.category] || 'badge-secondary'}" style="margin-bottom:4px;">${a.category}</span>
+        <div class="article-title">${a.title}</div>
+        <div class="article-meta">${a.author} &bull; ${icon(ICONS.clock,10)} ${a.readTime} min &bull; ${timeAgo(a.publishedAt)}</div>
+      </div>
+    </div>`).join('');
+}
+
+function render() {
+  let list = allArticles.length ? allArticles : STATIC;
+  if (activeCat !== 'All') list = list.filter(a => a.category === activeCat);
+  if (list.length) renderFeatured(list[0]);
+  renderList(list.slice(1));
+}
+
+document.getElementById('cat-filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-chip');
+  if (!btn) return;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeCat = btn.dataset.cat;
+  render();
+});
+
+api.articles.list().then(data => {
+  if (data && data.length) { allArticles = data; render(); }
+  else render();
+}).catch(() => render());
+</script>
+</body>
+</html>

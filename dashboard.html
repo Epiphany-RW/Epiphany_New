@@ -1,0 +1,163 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Epiphany</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .dash-body { padding: 16px; }
+    .greeting  { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
+    .greeting-sub { font-size: .875rem; color: var(--text-muted); }
+    .services-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .stat-card-dash { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 12px; text-align: center; }
+    .stat-num-dash  { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+    .stat-lbl-dash  { font-size: .6875rem; color: var(--text-muted); margin-top: 3px; }
+    .quick-section  { margin-top: 24px; }
+    .section-hd     { display: flex; align-items: center; justify-content: space-between; padding: 0 0 12px; }
+    .section-title  { font-size: 1rem; font-weight: 700; }
+    .section-link   { font-size: .8125rem; color: var(--primary); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body class="app-page">
+
+<header id="app-header"></header>
+
+<div class="dash-body">
+  <!-- Greeting -->
+  <div id="greet-block">
+    <div class="greeting" id="greeting-text">Good morning!</div>
+    <div class="greeting-sub">Explore the best of Rwanda today</div>
+  </div>
+
+  <!-- Services Heading -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;margin-top:4px;">
+    <span style="font-size:1.0625rem;font-weight:700;">Our Services</span>
+    <span style="font-size:.75rem;color:var(--text-muted);">Real-time updates</span>
+  </div>
+
+  <!-- Service Cards -->
+  <div class="services-grid">
+    <a href="tourism.html" class="service-card">
+      <div class="service-icon" style="background:hsla(142,71%,45%,.12);color:hsl(142,71%,45%);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      </div>
+      <div class="service-name">Tourism</div>
+      <div class="service-desc">Discover Rwanda's breathtaking culture &amp; experiences</div>
+    </a>
+    <a href="marketplace.html" class="service-card">
+      <div class="service-icon" style="background:hsla(263,70%,50%,.12);color:hsl(263,70%,60%);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      </div>
+      <div class="service-name">Marketplace</div>
+      <div class="service-desc">Authentic local products, art &amp; souvenirs</div>
+    </a>
+    <a href="events.html" class="service-card">
+      <div class="service-icon" style="background:hsla(25,95%,53%,.12);color:hsl(25,95%,53%);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </div>
+      <div class="service-name">Events</div>
+      <div class="service-desc">Live concerts, sports &amp; cultural festivals</div>
+    </a>
+    <a href="articles.html" class="service-card">
+      <div class="service-icon" style="background:var(--primary-10);color:var(--primary);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <div class="service-name">Articles</div>
+      <div class="service-desc">News, travel guides &amp; business insights</div>
+    </a>
+  </div>
+
+  <!-- Platform Stats -->
+  <div class="stats-row">
+    <div class="stat-card-dash" style="background:linear-gradient(135deg,hsla(220,70%,50%,.06),hsla(220,70%,50%,.12));border-color:hsla(220,70%,50%,.2);">
+      <div class="stat-num-dash" style="color:var(--primary);">500+</div>
+      <div class="stat-lbl-dash">Experiences</div>
+    </div>
+    <div class="stat-card-dash" style="background:linear-gradient(135deg,hsla(45,95%,55%,.06),hsla(45,95%,55%,.12));border-color:hsla(45,95%,55%,.2);">
+      <div class="stat-num-dash" style="color:var(--gold);">100+</div>
+      <div class="stat-lbl-dash">Local Sellers</div>
+    </div>
+    <div class="stat-card-dash" style="background:linear-gradient(135deg,hsla(142,71%,45%,.06),hsla(142,71%,45%,.12));border-color:hsla(142,71%,45%,.2);">
+      <div class="stat-num-dash" style="color:hsl(142,71%,45%);">50+</div>
+      <div class="stat-lbl-dash">Events</div>
+    </div>
+  </div>
+
+  <!-- Quick Picks -->
+  <div class="quick-section">
+    <div class="section-hd">
+      <span class="section-title">Popular in Kigali</span>
+      <a href="tourism.html" class="section-link">See all</a>
+    </div>
+    <div class="scroll-row" id="quick-row">
+      <div style="display:flex;gap:12px;">
+        <div class="skeleton" style="width:140px;height:100px;border-radius:var(--r);flex-shrink:0;"></div>
+        <div class="skeleton" style="width:140px;height:100px;border-radius:var(--r);flex-shrink:0;"></div>
+        <div class="skeleton" style="width:140px;height:100px;border-radius:var(--r);flex-shrink:0;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav id="app-nav"></nav>
+<div id="toast" class="toast"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  requireAuth();
+  const user = getUser();
+
+  // Greeting
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting-text').textContent = greet + (user && user.name ? ', ' + user.name.split(' ')[0] + '!' : '!');
+
+  // Header with hero banner
+  renderHeader(document.getElementById('app-header'), {
+    title: 'Epiphany',
+    subtitle: 'Rwanda awaits',
+    showBell: true,
+    showUser: true,
+    user,
+    extra: `
+      <div class="hero-banner">
+        <img src="images/rwanda-hero.jpg" alt="Rwanda landscape" loading="eager">
+        <div class="hero-banner-overlay">
+          <div class="hero-banner-content">
+            <div class="hero-banner-tag">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Featured Experience
+            </div>
+            <h2>Explore Rwanda</h2>
+            <p>The land of a thousand hills</p>
+            <a href="tourism.html" style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 14px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:var(--r-full);font-size:.8125rem;font-weight:600;color:#fff;text-decoration:none;backdrop-filter:blur(8px);">
+              Start Exploring
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>`
+  });
+
+  renderNav(document.getElementById('app-nav'), 'dashboard');
+
+  // Quick destinations
+  const QUICK = [
+    { name: 'Volcanoes NP',  img: 'images/volcanoes-np.jpg', href: 'tourism.html' },
+    { name: 'Lake Kivu',     img: 'images/lake-kivu.jpg', href: 'tourism.html' },
+    { name: 'Inema Arts',    img: 'images/rwandan-crafts.jpg', href: 'tourism.html' },
+  ];
+  const qr = document.getElementById('quick-row');
+  qr.innerHTML = '<div style="display:flex;gap:12px;">' + QUICK.map(q => `
+    <a href="${q.href}" style="flex-shrink:0;width:140px;text-decoration:none;color:inherit;">
+      <div style="border-radius:var(--r);overflow:hidden;height:100px;background:var(--muted);">
+        <img src="${q.img}" alt="${q.name}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
+      </div>
+      <div style="font-size:.8125rem;font-weight:600;margin-top:6px;">${q.name}</div>
+    </a>`).join('') + '</div>';
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Epiphany — Sign In</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body { background: var(--primary); }
+    .auth-mark { width: 64px; height: 64px; color: var(--gold); display: block; margin: 0 auto 8px; }
+    .auth-brand { text-align: center; margin-bottom: 24px; }
+    .auth-brand-name { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+    .auth-brand-sub  { font-size: .8125rem; color: var(--text-muted); margin-top: 2px; }
+    .form-label { font-size: .8125rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px; }
+    .form-err   { font-size: .8125rem; color: var(--destructive); margin-top: 6px; display: none; }
+    .form-err.show { display: block; }
+  </style>
+</head>
+<body>
+<div class="auth-bg">
+  <div class="stripe-pattern"></div>
+  <div class="glow-tl"></div>
+  <div class="glow-br"></div>
+
+  <div class="auth-card">
+    <!-- Brand -->
+    <div class="auth-brand">
+      <svg class="auth-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 166 202" aria-label="Epiphany">
+        <path d="M 49.01 141.59 C49.01,138.15 51.09,131.62 52.78,129.72 C53.65,128.74 56.31,127.45 58.68,126.85 C61.06,126.25 62.99,125.48 62.99,125.13 C62.98,124.78 59.56,122.52 55.39,120.11 C48.10,115.88 47.83,115.59 48.42,112.66 C50.31,103.18 51.01,101.90 55.31,99.95 C57.61,98.90 60.29,98.03 61.25,98.02 C64.48,97.98 63.02,96.52 55.37,92.16 L 47.77 87.83 L 48.44 82.74 C49.24,76.71 50.30,74.49 53.29,72.58 C55.50,71.17 108.87,56.53 109.50,57.17 C110.06,57.73 107.54,67.37 106.21,69.73 C104.89,72.08 102.60,72.88 79.10,79.23 L 66.69 82.59 L 73.77 86.79 C81.31,91.28 84.11,91.76 91.60,89.87 C94.06,89.25 96.31,88.98 96.60,89.26 C97.62,90.29 94.03,101.53 92.20,103.03 C91.17,103.87 85.31,105.84 79.17,107.41 C73.02,108.99 68.01,110.55 68.02,110.89 C68.05,111.76 80.06,118.59 82.72,119.25 C83.94,119.55 90.63,118.29 97.59,116.46 L 110.24 113.12 L 109.58 118.31 C108.51,126.78 107.00,128.04 93.41,131.77 C51.40,143.31 49.00,143.84 49.01,141.59 ZM 73.21 122.96 C75.26,122.39 77.18,121.52 77.49,121.02 C78.04,120.12 68.12,113.81 64.18,112.56 C61.41,111.68 54.00,113.73 54.00,115.38 C54.00,116.09 55.01,117.19 56.25,117.82 C57.49,118.45 60.52,120.09 62.98,121.48 C68.08,124.34 68.17,124.36 73.21,122.96 ZM 72.60 94.87 C75.07,94.25 76.92,93.24 76.72,92.62 C76.52,92.00 73.37,89.77 69.73,87.65 C64.07,84.37 62.53,83.90 59.28,84.45 C57.18,84.81 54.79,85.53 53.98,86.06 C52.74,86.86 52.91,87.33 55.00,88.95 C57.23,90.68 66.86,96.00 67.76,96.00 C67.95,96.00 70.13,95.49 72.60,94.87 Z" fill="currentColor"/>
+      </svg>
+      <div class="auth-brand-name">Epiphany</div>
+      <div class="auth-brand-sub">Where Rwanda moves, eats, and connects</div>
+    </div>
+
+    <!-- Google -->
+    <a id="googleBtn" class="btn btn-google btn-full mb-4" style="text-decoration:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+      Continue with Google
+    </a>
+
+    <!-- Divider -->
+    <div class="divider mb-4">or</div>
+
+    <!-- Tabs -->
+    <div class="tabs-grid mb-5" role="tablist">
+      <button class="tab-btn active" id="tab-in" role="tab" onclick="switchTab('in')">Sign In</button>
+      <button class="tab-btn" id="tab-up" role="tab" onclick="switchTab('up')">Sign Up</button>
+    </div>
+
+    <!-- Sign In Form -->
+    <form id="form-in" onsubmit="doLogin(event)">
+      <div class="mb-4">
+        <label class="form-label" for="in-email">Email address</label>
+        <input id="in-email" class="input" type="email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="in-pass">Password</label>
+        <input id="in-pass" class="input" type="password" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+      <p id="in-err" class="form-err"></p>
+      <button id="in-btn" class="btn btn-gold btn-full btn-lg mt-2" type="submit">Sign In</button>
+    </form>
+
+    <!-- Sign Up Form -->
+    <form id="form-up" class="hidden" onsubmit="doSignup(event)">
+      <div class="mb-4">
+        <label class="form-label" for="up-name">Full name</label>
+        <input id="up-name" class="input" type="text" placeholder="Your name" autocomplete="name" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="up-email">Email address</label>
+        <input id="up-email" class="input" type="email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="up-pass">Password</label>
+        <input id="up-pass" class="input" type="password" placeholder="Min. 8 characters" autocomplete="new-password" minlength="8" required>
+      </div>
+      <p id="up-err" class="form-err"></p>
+      <button id="up-btn" class="btn btn-gold btn-full btn-lg mt-2" type="submit">Create Account</button>
+    </form>
+
+    <p class="text-center text-xs text-muted mt-4">By continuing you agree to our Terms &amp; Privacy Policy.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  requireGuest();
+
+  document.getElementById('googleBtn').href = (typeof api !== 'undefined') ? api.auth.googleUrl() : '/api/auth/google';
+
+  function switchTab(t) {
+    const isIn = t === 'in';
+    document.getElementById('tab-in').classList.toggle('active', isIn);
+    document.getElementById('tab-up').classList.toggle('active', !isIn);
+    document.getElementById('form-in').classList.toggle('hidden', !isIn);
+    document.getElementById('form-up').classList.toggle('hidden', isIn);
+  }
+
+  async function doLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('in-btn');
+    const err = document.getElementById('in-err');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Signing in…';
+    err.className = 'form-err';
+    try {
+      const res = await api.auth.login(
+        document.getElementById('in-email').value,
+        document.getElementById('in-pass').value
+      );
+      setSession(res.token, res.user);
+      window.location.href = 'dashboard.html';
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.className = 'form-err show';
+      btn.disabled = false; btn.textContent = 'Sign In';
+    }
+  }
+
+  async function doSignup(e) {
+    e.preventDefault();
+    const btn = document.getElementById('up-btn');
+    const err = document.getElementById('up-err');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating account…';
+    err.className = 'form-err';
+    try {
+      const res = await api.auth.signup(
+        document.getElementById('up-email').value,
+        document.getElementById('up-pass').value
+      );
+      setSession(res.token, res.user);
+      window.location.href = 'dashboard.html';
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.className = 'form-err show';
+      btn.disabled = false; btn.textContent = 'Create Account';
+    }
+  }
+</script>
+</body>
+</html>

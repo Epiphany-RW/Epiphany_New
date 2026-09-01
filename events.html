@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Events — Epiphany</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .event-info { flex:1;min-width:0; }
+    .event-title { font-weight:700;font-size:.9375rem;margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical; }
+    .event-meta  { display:flex;gap:12px;font-size:.75rem;color:var(--text-muted);flex-wrap:wrap;margin-bottom:8px; }
+    .event-foot  { display:flex;align-items:center;justify-content:space-between;gap:8px; }
+    .event-price { font-weight:700;font-size:.875rem;color:var(--primary); }
+  </style>
+</head>
+<body class="app-page">
+
+<header id="app-header"></header>
+
+<!-- Hero banner -->
+<div style="margin:0;background:linear-gradient(135deg,var(--primary),hsl(263,70%,36%));padding:24px 16px;position:relative;overflow:hidden;">
+  <div class="stripe-pattern"></div>
+  <div style="position:relative;z-index:1;">
+    <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;color:rgba(255,255,255,.75);margin-bottom:6px;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Live events in Rwanda
+    </div>
+    <div style="font-size:1.25rem;font-weight:700;margin-bottom:2px;">What's happening</div>
+    <div style="font-size:.875rem;color:rgba(255,255,255,.75);">Concerts, sports, culture &amp; more</div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filters-row" id="cat-filters">
+  <button class="filter-chip active" data-cat="All">All</button>
+  <button class="filter-chip" data-cat="Music">Music</button>
+  <button class="filter-chip" data-cat="Sports">Sports</button>
+  <button class="filter-chip" data-cat="Culture">Culture</button>
+  <button class="filter-chip" data-cat="Business">Business</button>
+  <button class="filter-chip" data-cat="Art">Art</button>
+</div>
+
+<!-- Event list -->
+<div id="event-list" style="border-top:1px solid var(--border);"></div>
+
+<nav id="app-nav"></nav>
+<div id="toast" class="toast"></div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script>
+requireAuth();
+const user = getUser();
+
+renderHeader(document.getElementById('app-header'), {
+  title: 'Events',
+  subtitle: 'Live in Rwanda',
+  back: 'window.location.href="dashboard.html"',
+  showBell: true,
+  user
+});
+renderNav(document.getElementById('app-nav'), 'events');
+
+const STATIC_EVENTS = [
+  { title:'Kigali Jazz Festival', category:'Music', date:'2026-09-05', time:'7:00 PM', location:'Kigali Arena', price:25000, desc:'Annual jazz festival featuring the best of African jazz and international artists.' },
+  { title:'Rwanda Premier League Final', category:'Sports', date:'2026-09-12', time:'3:00 PM', location:'Amahoro National Stadium', price:8000, desc:'The biggest football match of the season — Rayon Sports vs APR FC.' },
+  { title:'Umuganura Harvest Festival', category:'Culture', date:'2026-08-07', time:'10:00 AM', location:'Amahoro Stadium', price:0, desc:'Rwanda\'s national harvest day celebration — free and open to all.' },
+  { title:'Kigali Tech Summit 2026', category:'Business', date:'2026-09-20', time:'8:30 AM', location:'Kigali Convention Centre', price:50000, desc:'Two-day summit bringing together Africa\'s leading tech investors and founders.' },
+  { title:'Inema Arts Open Day', category:'Art', date:'2026-09-08', time:'11:00 AM', location:'Inema Arts Center, Kiyovu', price:0, desc:'Monthly open studio day — watch artists at work and buy original Rwandan art.' },
+  { title:'Gorilla Naming Ceremony (Kwita Izina)', category:'Culture', date:'2026-09-26', time:'9:00 AM', location:'Kinigi, Musanze', price:0, desc:'Annual ceremony to name Rwanda\'s newborn mountain gorillas. One of Africa\'s most iconic events.' },
+  { title:'Tour du Rwanda — Stage 3', category:'Sports', date:'2026-02-24', time:'8:00 AM', location:'Kigali to Musanze', price:0, desc:'Watch the world-class international cycling race through Rwanda\'s famous hills. Free to spectate.' },
+  { title:'Kigali International Film Festival', category:'Art', date:'2026-10-02', time:'6:00 PM', location:'Century Cinemax, Kigali', price:15000, desc:'KIFF celebrates African cinema with screenings, director talks, and workshops.' },
+];
+
+const MONTH = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const CAT_COLORS = {
+  Music:    'badge-purple', Sports: 'badge-green', Culture: 'badge-amber',
+  Business: 'badge-blue',  Art:    'badge-pink',
+};
+
+let activeCat = 'All', allEvents = [];
+
+function eventCard(ev) {
+  const d = new Date(ev.date);
+  const bc = CAT_COLORS[ev.category] || 'badge-secondary';
+  return `
+    <div class="event-card">
+      <div class="date-box">
+        <div class="date-day" style="color:var(--primary);">${d.getDate()}</div>
+        <div class="date-month">${MONTH[d.getMonth()]}</div>
+      </div>
+      <div class="event-info">
+        <div class="event-title">${ev.title}</div>
+        <div class="event-meta">
+          <span>${icon(ICONS.clock,11)} ${ev.time || ''}</span>
+          <span>${icon(ICONS.pin,11)} ${ev.location}</span>
+        </div>
+        <div class="event-foot">
+          <span class="event-price">${ev.price === 0 ? 'Free' : fmtRWF(ev.price)}</span>
+          <span class="badge ${bc}">${ev.category}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function render() {
+  let list = allEvents.length ? allEvents : STATIC_EVENTS;
+  if (activeCat !== 'All') list = list.filter(e => e.category === activeCat);
+  const el = document.getElementById('event-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><p>No events found.</p></div>'; return; }
+  el.innerHTML = list.map(eventCard).join('');
+}
+
+document.getElementById('cat-filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-chip');
+  if (!btn) return;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeCat = btn.dataset.cat;
+  render();
+});
+
+api.events.list().then(data => {
+  if (data && data.length) { allEvents = data; render(); }
+  else render();
+}).catch(() => render());
+</script>
+</body>
+</html>

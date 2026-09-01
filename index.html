@@ -1,0 +1,357 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Epiphany — Where Rwanda Moves, Eats, and Connects</title>
+  <meta name="description" content="Tourism, marketplace, live events, and Rwanda stories — all in one platform. Sign up free.">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .ft-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:14px; }
+    @media(min-width:640px){ .ft-grid { grid-template-columns:repeat(4,1fr); } }
+  </style>
+</head>
+<body style="background:var(--primary);color:#fff;overflow-x:hidden;">
+
+<!-- ── SITE NAV ─────────────────────────────────────────────────────────── -->
+<nav class="site-nav">
+  <a href="index.html" class="site-nav-logo" style="text-decoration:none;color:#fff;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 166 202" aria-hidden="true">
+      <path d="M 49.01 141.59 C49.01,138.15 51.09,131.62 52.78,129.72 C53.65,128.74 56.31,127.45 58.68,126.85 C61.06,126.25 62.99,125.48 62.99,125.13 C62.98,124.78 59.56,122.52 55.39,120.11 C48.10,115.88 47.83,115.59 48.42,112.66 C50.31,103.18 51.01,101.90 55.31,99.95 C57.61,98.90 60.29,98.03 61.25,98.02 C64.48,97.98 63.02,96.52 55.37,92.16 L 47.77 87.83 L 48.44 82.74 C49.24,76.71 50.30,74.49 53.29,72.58 C55.50,71.17 108.87,56.53 109.50,57.17 C110.06,57.73 107.54,67.37 106.21,69.73 C104.89,72.08 102.60,72.88 79.10,79.23 L 66.69 82.59 L 73.77 86.79 C81.31,91.28 84.11,91.76 91.60,89.87 C94.06,89.25 96.31,88.98 96.60,89.26 C97.62,90.29 94.03,101.53 92.20,103.03 C91.17,103.87 85.31,105.84 79.17,107.41 C73.02,108.99 68.01,110.55 68.02,110.89 C68.05,111.76 80.06,118.59 82.72,119.25 C83.94,119.55 90.63,118.29 97.59,116.46 L 110.24 113.12 L 109.58 118.31 C108.51,126.78 107.00,128.04 93.41,131.77 C51.40,143.31 49.00,143.84 49.01,141.59 ZM 73.21 122.96 C75.26,122.39 77.18,121.52 77.49,121.02 C78.04,120.12 68.12,113.81 64.18,112.56 C61.41,111.68 54.00,113.73 54.00,115.38 C54.00,116.09 55.01,117.19 56.25,117.82 C57.49,118.45 60.52,120.09 62.98,121.48 C68.08,124.34 68.17,124.36 73.21,122.96 ZM 72.60 94.87 C75.07,94.25 76.92,93.24 76.72,92.62 C76.52,92.00 73.37,89.77 69.73,87.65 C64.07,84.37 62.53,83.90 59.28,84.45 C57.18,84.81 54.79,85.53 53.98,86.06 C52.74,86.86 52.91,87.33 55.00,88.95 C57.23,90.68 66.86,96.00 67.76,96.00 C67.95,96.00 70.13,95.49 72.60,94.87 Z" fill="currentColor" style="color:var(--gold);"/>
+    </svg>
+    Epiphany
+  </a>
+  <div class="site-nav-links">
+    <a href="tourism-info.html">Tourism</a>
+    <a href="marketplace-info.html">Marketplace</a>
+    <a href="events-info.html">Events</a>
+    <a href="stories-info.html">Articles</a>
+  </div>
+  <a href="auth.html" class="btn btn-gold btn-sm">Get Started</a>
+</nav>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────────── -->
+<section class="landing-hero">
+  <div class="landing-hero-bg">
+    <img src="images/rwanda-hero.jpg" alt="Rwanda landscape">
+  </div>
+  <div class="stripe-pattern" style="opacity:.06;"></div>
+  <div class="landing-hero-content slide-up">
+    <div class="gold-pill">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      Rwanda's complete platform
+    </div>
+    <h1 class="hero-h1">Where Rwanda<br><span class="gold-grad">moves, eats,</span><br>and connects</h1>
+    <p class="hero-p">Tourism, marketplace, live events, and Rwanda stories — all in one place. Discover the Land of a Thousand Hills.</p>
+    <div class="hero-btns">
+      <a href="auth.html" class="btn btn-gold btn-lg">Get Started Free</a>
+      <a href="welcome.html" class="btn btn-outline-white btn-lg">Learn More</a>
+    </div>
+    <p class="hero-note">Free to use &bull; No credit card required</p>
+  </div>
+  <div class="scroll-indicator">
+    <div class="scroll-mouse"><div class="scroll-dot"></div></div>
+  </div>
+</section>
+
+<!-- ── SERVICE CARDS ──────────────────────────────────────────────────────── -->
+<section class="l-section">
+  <div class="l-container">
+    <div style="text-align:center;margin-bottom:40px;">
+      <p class="l-eyebrow">Four pillars of Rwanda life</p>
+      <h2 class="l-h2">Everything you need in Rwanda</h2>
+    </div>
+    <div class="preview-grid">
+      <a href="tourism-info.html" class="preview-card" style="text-decoration:none;color:inherit;">
+        <div class="preview-card-img">
+          <img src="images/volcanoes-np.jpg" alt="Tourism">
+          <div class="preview-card-overlay"></div>
+        </div>
+        <div class="preview-card-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        </div>
+        <div class="preview-card-body">
+          <div class="preview-card-title">Tourism</div>
+          <div class="preview-card-desc">Gorilla treks, hotels &amp; curated itineraries</div>
+        </div>
+        <div class="preview-card-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </a>
+      <a href="marketplace-info.html" class="preview-card" style="text-decoration:none;color:inherit;">
+        <div class="preview-card-img">
+          <img src="images/rwandan-crafts.jpg" alt="Marketplace">
+          <div class="preview-card-overlay"></div>
+        </div>
+        <div class="preview-card-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div class="preview-card-body">
+          <div class="preview-card-title">Marketplace</div>
+          <div class="preview-card-desc">Crafts, coffee &amp; authentic goods</div>
+        </div>
+        <div class="preview-card-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </a>
+      <a href="events-info.html" class="preview-card" style="text-decoration:none;color:inherit;">
+        <div class="preview-card-img">
+          <img src="images/lake-kivu.jpg" alt="Events">
+          <div class="preview-card-overlay"></div>
+        </div>
+        <div class="preview-card-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div class="preview-card-body">
+          <div class="preview-card-title">Events</div>
+          <div class="preview-card-desc">Concerts, sports &amp; festivals</div>
+        </div>
+        <div class="preview-card-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </a>
+      <a href="stories-info.html" class="preview-card" style="text-decoration:none;color:inherit;">
+        <div class="preview-card-img">
+          <img src="images/inema-arts.jpg" alt="Articles">
+          <div class="preview-card-overlay"></div>
+        </div>
+        <div class="preview-card-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <div class="preview-card-body">
+          <div class="preview-card-title">Articles</div>
+          <div class="preview-card-desc">News, guides &amp; Rwanda stories</div>
+        </div>
+        <div class="preview-card-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── SERVICE FEATURE SECTIONS (alternating image/text) ─────────────────── -->
+
+<!-- Tourism -->
+<section class="l-section" style="background:hsla(220,70%,45%,.5);" id="tourism">
+  <div class="l-container">
+    <div class="feat-grid">
+      <div>
+        <div class="gold-pill" style="display:inline-flex;margin-bottom:16px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          Tourism
+        </div>
+        <h2 class="l-h2">Tourism &amp; Activities</h2>
+        <p class="l-p">Curated itineraries, hotel bookings, gorilla treks, and the heart of Rwanda's breathtaking landscapes — all in one place.</p>
+        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+      </div>
+      <div class="feat-img">
+        <img src="images/volcanoes-np.jpg" alt="Volcanoes National Park Rwanda" loading="lazy">
+        <div class="feat-img-badge">Volcanoes National Park</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Marketplace -->
+<section class="l-section" id="marketplace">
+  <div class="l-container">
+    <div class="feat-grid rev">
+      <div>
+        <div class="gold-pill" style="display:inline-flex;margin-bottom:16px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          Marketplace
+        </div>
+        <h2 class="l-h2">Rwandan Marketplace</h2>
+        <p class="l-p">From Kigali artisans to coffee growers in the Western Province — buy authentic Rwandan products in Rwandan Francs, supporting local makers directly.</p>
+        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+      </div>
+      <div class="feat-img">
+        <img src="images/rwandan-crafts.jpg" alt="Rwandan crafts and marketplace" loading="lazy">
+        <div class="feat-img-badge">Made in Rwanda</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Events -->
+<section class="l-section" style="background:hsla(220,70%,45%,.5);" id="events">
+  <div class="l-container">
+    <div class="feat-grid">
+      <div>
+        <div class="gold-pill" style="display:inline-flex;margin-bottom:16px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Events
+        </div>
+        <h2 class="l-h2">Live Events</h2>
+        <p class="l-p">Events happening across Rwanda — concerts at Kigali Arena, cycling races, cultural festivals, business summits. Book tickets and get directions instantly.</p>
+        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+      </div>
+      <div class="feat-img">
+        <img src="images/rwanda-events.jpg" alt="Live events in Rwanda" loading="lazy">
+        <div class="feat-img-badge">Live in Rwanda</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Articles -->
+<section class="l-section" id="articles">
+  <div class="l-container">
+    <div class="feat-grid rev">
+      <div>
+        <div class="gold-pill" style="display:inline-flex;margin-bottom:16px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Articles
+        </div>
+        <h2 class="l-h2">Articles &amp; Stories</h2>
+        <p class="l-p">News, travel guides, business insights, and culture — a curated read that keeps you connected to what matters in Rwanda, updated daily.</p>
+        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+      </div>
+      <div class="feat-img">
+        <img src="images/rwanda-stories.jpg" alt="Rwanda articles and stories" loading="lazy">
+        <div class="feat-img-badge">Stories from Rwanda</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── BUILT DIFFERENT (features grid) ────────────────────────────────────── -->
+<section class="l-section" style="background:hsla(220,70%,45%,.5);">
+  <div class="l-container">
+    <div style="text-align:center;margin-bottom:48px;">
+      <h2 class="l-h2">Built different.</h2>
+      <p class="l-p" style="max-width:520px;margin:0 auto;">The modern platform for the Rwandan experience.</p>
+    </div>
+    <div class="ft-grid" style="max-width:800px;margin:0 auto;">
+      <div class="feature-tile">
+        <div class="feature-tile-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <h4>Real Rwanda Focus</h4>
+        <p>Verified content, real images, and facts from official Rwandan and international sources — nothing fabricated.</p>
+      </div>
+      <div class="feature-tile">
+        <div class="feature-tile-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <h4>Lightning Fast</h4>
+        <p>21st-century UX built for instant, fluid interaction — on any phone, tablet, or laptop connection.</p>
+      </div>
+      <div class="feature-tile">
+        <div class="feature-tile-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </div>
+        <h4>Made for Rwanda</h4>
+        <p>Local payments (RWF), local culture, local makers. Epiphany is built by and for the people of Rwanda.</p>
+      </div>
+      <div class="feature-tile">
+        <div class="feature-tile-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold-fg);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h4>Secure by Default</h4>
+        <p>Encrypted authentication and protected user data — your account is safe, always.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── RWANDA BY THE NUMBERS ──────────────────────────────────────────────── -->
+<section class="l-section" style="padding-top:48px;padding-bottom:48px;">
+  <div class="l-container">
+    <p class="l-eyebrow" style="text-align:center;">Rwanda in numbers</p>
+    <h2 class="l-h2" style="text-align:center;margin-bottom:8px;">The facts behind Rwanda's rise</h2>
+    <p style="text-align:center;color:rgba(255,255,255,.6);font-size:.875rem;margin-bottom:36px;">All figures from official and internationally recognised sources.</p>
+    <div class="stats-grid-2x2" style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;">
+
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:20px;text-align:center;">
+        <div style="font-size:2.25rem;font-weight:900;color:var(--gold);line-height:1;margin-bottom:4px;">1,063</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;">Mountain Gorillas</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.55);line-height:1.4;">Only ~192 live in Rwanda's Volcanoes National Park — the most accessible gorilla habitat on Earth.</div>
+        <div style="font-size:.625rem;color:rgba(255,255,255,.3);margin-top:8px;">IUCN / Dian Fossey Gorilla Fund 2022</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:20px;text-align:center;">
+        <div style="font-size:2.25rem;font-weight:900;color:var(--gold);line-height:1;margin-bottom:4px;">61%</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;">Women in Parliament</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.55);line-height:1.4;">Rwanda holds the world record for female parliamentary representation — a global first.</div>
+        <div style="font-size:.625rem;color:rgba(255,255,255,.3);margin-top:8px;">Inter-Parliamentary Union 2024</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:20px;text-align:center;">
+        <div style="font-size:2.25rem;font-weight:900;color:var(--gold);line-height:1;margin-bottom:4px;">1.5M+</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;">Tourists in 2023</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.55);line-height:1.4;">Rwanda welcomed over 1.5 million international visitors in 2023, generating $498M in tourism revenue.</div>
+        <div style="font-size:.625rem;color:rgba(255,255,255,.3);margin-top:8px;">Rwanda Development Board 2023</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:20px;text-align:center;">
+        <div style="font-size:2.25rem;font-weight:900;color:var(--gold);line-height:1;margin-bottom:4px;">#1</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;">Safest in Africa</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.55);line-height:1.4;">Rwanda is consistently ranked the safest country in Africa, with Kigali widely considered its cleanest capital.</div>
+        <div style="font-size:.625rem;color:rgba(255,255,255,.3);margin-top:8px;">Global Peace Index 2024</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:20px;text-align:center;">
+        <div style="font-size:2.25rem;font-weight:900;color:var(--gold);line-height:1;margin-bottom:4px;">400K+</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;">Coffee Farmers</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.55);line-height:1.4;">Over 400,000 smallholder farmers grow Rwanda's world-class Arabica coffee — known for its sweet, fruity profile.</div>
+        <div style="font-size:.625rem;color:rgba(255,255,255,.3);margin-top:8px;">National Agricultural Export Development Board (NAEB)</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:20px;text-align:center;">
+        <div style="font-size:2.25rem;font-weight:900;color:var(--gold);line-height:1;margin-bottom:4px;">7.5%</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;">Avg. GDP Growth</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.55);line-height:1.4;">Rwanda averaged 7.5% annual GDP growth from 2000–2022 — one of the highest sustained rates in Africa.</div>
+        <div style="font-size:.625rem;color:rgba(255,255,255,.3);margin-top:8px;">World Bank 2023</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ─────────────────────────────────────────────────────────────────── -->
+<section class="l-section" style="text-align:center;">
+  <div class="l-container">
+    <div class="gold-pill" style="display:inline-flex;margin-bottom:20px;">Made in Rwanda</div>
+    <h2 class="l-h2">Ready to explore Rwanda?</h2>
+    <p class="l-p" style="max-width:500px;margin:0 auto 32px;">Sign up free and start discovering the best of Rwanda — from gorilla treks to local artisans.</p>
+    <a href="auth.html" class="btn btn-gold btn-lg">Get Started Free</a>
+    <p class="hero-note" style="margin-top:16px;">No credit card required</p>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────────── -->
+<footer class="landing-footer">
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 166 202" aria-hidden="true" style="color:var(--gold);">
+            <path d="M 49.01 141.59 C49.01,138.15 51.09,131.62 52.78,129.72 C53.65,128.74 56.31,127.45 58.68,126.85 C61.06,126.25 62.99,125.48 62.99,125.13 C62.98,124.78 59.56,122.52 55.39,120.11 C48.10,115.88 47.83,115.59 48.42,112.66 C50.31,103.18 51.01,101.90 55.31,99.95 C57.61,98.90 60.29,98.03 61.25,98.02 C64.48,97.98 63.02,96.52 55.37,92.16 L 47.77 87.83 L 48.44 82.74 C49.24,76.71 50.30,74.49 53.29,72.58 C55.50,71.17 108.87,56.53 109.50,57.17 C110.06,57.73 107.54,67.37 106.21,69.73 C104.89,72.08 102.60,72.88 79.10,79.23 L 66.69 82.59 L 73.77 86.79 C81.31,91.28 84.11,91.76 91.60,89.87 C94.06,89.25 96.31,88.98 96.60,89.26 C97.62,90.29 94.03,101.53 92.20,103.03 C91.17,103.87 85.31,105.84 79.17,107.41 C73.02,108.99 68.01,110.55 68.02,110.89 C68.05,111.76 80.06,118.59 82.72,119.25 C83.94,119.55 90.63,118.29 97.59,116.46 L 110.24 113.12 L 109.58 118.31 C108.51,126.78 107.00,128.04 93.41,131.77 C51.40,143.31 49.00,143.84 49.01,141.59 ZM 73.21 122.96 C75.26,122.39 77.18,121.52 77.49,121.02 C78.04,120.12 68.12,113.81 64.18,112.56 C61.41,111.68 54.00,113.73 54.00,115.38 C54.00,116.09 55.01,117.19 56.25,117.82 C57.49,118.45 60.52,120.09 62.98,121.48 C68.08,124.34 68.17,124.36 73.21,122.96 ZM 72.60 94.87 C75.07,94.25 76.92,93.24 76.72,92.62 C76.52,92.00 73.37,89.77 69.73,87.65 C64.07,84.37 62.53,83.90 59.28,84.45 C57.18,84.81 54.79,85.53 53.98,86.06 C52.74,86.86 52.91,87.33 55.00,88.95 C57.23,90.68 66.86,96.00 67.76,96.00 C67.95,96.00 70.13,95.49 72.60,94.87 Z" fill="currentColor"/>
+          </svg>
+          <span style="font-size:1.25rem;font-weight:800;">Epiphany</span>
+        </div>
+        <p>Where Rwanda moves, eats, and connects. Built for Rwanda, by Rwanda.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Explore</h4>
+        <a href="tourism-info.html">Tourism</a>
+        <a href="marketplace-info.html">Marketplace</a>
+        <a href="events-info.html">Events</a>
+        <a href="stories-info.html">Articles</a>
+      </div>
+      <div class="footer-col">
+        <h4>Account</h4>
+        <a href="auth.html">Sign In</a>
+        <a href="auth.html">Create Account</a>
+        <a href="profile.html">Profile</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <p>Built by Mind Storms®</p>
+        <p>Kigali, Rwanda</p>
+        <p style="margin-top:8px;font-size:.75rem;color:rgba(255,255,255,.4);">Powered by Mind Storms®</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 Epiphany. All rights reserved.</p>
+      <p style="font-size:.75rem;color:rgba(255,255,255,.4);">The Land of a Thousand Hills</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
