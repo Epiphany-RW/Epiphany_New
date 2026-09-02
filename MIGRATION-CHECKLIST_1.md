@@ -14,16 +14,17 @@ Target: _(new repo — name TBC)_
     64 commits, but `gpt-engineer-app[bot]` comes with them and you're back to
     needing `rewrite-history.sh`.
 - [ ] If fresh start: archive the old repo rather than deleting it, so the
-      history still exists somewhere if you ever need it.
+  history still exists somewhere if you ever need it.
 
 ---
 
 ## Phase 1 — Files to bring over
 
 ### Bring as-is
+
 - [ ] `src/components/` — your own components (AppHeader, BottomNav, CTAButton,
-      EpiphanyLogo, LoadingScreen, NavLink, ServiceCard, SiteNav, ThemeProvider,
-      ThemeSwitcher)
+  EpiphanyLogo, LoadingScreen, NavLink, ServiceCard, SiteNav, ThemeProvider,
+  ThemeSwitcher)
 - [ ] `src/pages/` — all 10 pages
 - [ ] `src/hooks/` — useAuth, use-mobile, use-toast
 - [ ] `src/integrations/supabase/` — client + generated types
@@ -36,20 +37,22 @@ Target: _(new repo — name TBC)_
 - [ ] `public/` — favicons, robots.txt, manifest
 
 ### Bring, but cleaned first (see `remove-lovable.patch`)
+
 - [ ] `index.html` — Lovable canonical URL, OG images, `@Lovable` handle
 - [ ] `vite.config.ts` — `lovable-tagger` import + plugin
 - [ ] `package.json` — `lovable-tagger` dep, and rename the project (it is
-      currently called `vite_react_shadcn_ts`)
+  currently called `vite_react_shadcn_ts`)
 - [ ] `src/main.tsx` — `lovableproject.com` preview check
 - [ ] `README.md` — rewrite
 - [ ] `src/assets/` — bring, but compress first (Phase 4)
 
 ### Do NOT bring
+
 - [ ] `supabase/functions/fetch-rwanda-content/` — the AI generator
 - [ ] `.env` — recreate locally from `.env.example`, never commit it
 - [ ] `bun.lockb` — pick one package manager; you already have `package-lock.json`
 - [ ] `package-lock.json` — regenerate with `npm install` after the new
-      `package.json` is in place
+  `package.json` is in place
 - [ ] `node_modules/`, `dist/`
 - [ ] The 35 unused shadcn components (Phase 4)
 
@@ -82,6 +85,7 @@ Target: _(new repo — name TBC)_
 ## Phase 4 — Improvements (in priority order)
 
 ### 1. Compress the images — biggest win
+
 `src/assets/` is **22MB**. Individual files reach 2.8MB. For a PWA aimed at
 users on mobile data in Rwanda, this is the most damaging thing in the repo.
 
@@ -90,6 +94,7 @@ users on mobile data in Rwanda, this is the most damaging thing in the repo.
 - [ ] Re-check `du -sh src/assets` — you should land near 1–2MB total
 
 ### 2. Actually use React Query
+
 `App.tsx` wraps everything in `QueryClientProvider`, but there is not a single
 `useQuery` in the codebase. All three content pages hand-roll fetching.
 
@@ -98,6 +103,7 @@ users on mobile data in Rwanda, this is the most damaging thing in the repo.
 - [ ] `refetch()` replaces the custom refresh handler
 
 ### 3. Delete unused UI components
+
 35 of 49 are never imported: accordion, alert-dialog, alert, aspect-ratio,
 breadcrumb, calendar, carousel, chart, checkbox, collapsible, command,
 context-menu, dialog, drawer, dropdown-menu, form, hover-card, input-otp,
@@ -110,6 +116,7 @@ table, textarea, toggle-group, toggle.
 - [ ] `npm run build` to confirm nothing broke
 
 ### 4. Seed the content tables
+
 `events`, `marketplace_products` and `articles` are empty now that the generator
 is gone.
 
@@ -117,6 +124,7 @@ is gone.
 - [ ] Or add rows manually in the Supabase table editor
 
 ### 5. Reduce duplication
+
 The three content pages are near-identical: fetch a table, filter by category,
 render cards, show skeletons.
 
@@ -124,8 +132,9 @@ render cards, show skeletons.
 - [ ] Extract a shared category-filter component
 
 ### 6. Housekeeping
+
 - [ ] Rename the package from `vite_react_shadcn_ts`
 - [ ] Add a GitHub Action running `npm run lint` and `npm run build` on push
 - [ ] Add an error boundary around `AppRoutes`
 - [ ] Review the title "Rwanda's Intelligence Engine" — it was written to sell
-      the AI angle you have now removed
+  the AI angle you have now removed
