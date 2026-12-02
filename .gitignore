@@ -1,0 +1,14 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Local Claude Code files (the agent team lives in the Epiphany-RW/epiphany-agents repo)
+.claude/agents/
+.claude/skills/
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+node_modules/

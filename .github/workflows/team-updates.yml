@@ -1,0 +1,84 @@
+name: Team updates
+
+# Tells the other person what changed, so Tobi sees Sam's work and Sam sees Tobi's.
+#  - Always: writes a short update to the Actions run summary.
+#  - If the repo secret TEAM_WEBHOOK_URL is set: also POSTs the update as JSON
+#    ({ "text": ..., "event": ..., "url": ..., "actor": ... }) to that URL,
+#    e.g. the Epiphany WhatsApp team bot, so it lands in the group chat.
+#    Optional secret TEAM_WEBHOOK_TOKEN is sent as "Authorization: Bearer <token>".
+#  - Plus GitHub's own notifications: both people "Watch" the repo (All activity).
+on:
+  push:
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # Skip branch deletions (push with no commits)
+    if: github.event_name != 'push' || github.event.deleted == false
+    steps:
+      - name: Build the update
+        id: msg
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          REF_NAME: ${{ github.ref_name }}
+          COMPARE_URL: ${{ github.event.compare }}
+          COMMITS_JSON: ${{ toJSON(github.event.commits) }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+        run: |
+          case "$EVENT" in
+            push)
+              count=$(echo "$COMMITS_JSON" | jq 'length')
+              lines=$(echo "$COMMITS_JSON" | jq -r '.[-5:][] | "• " + (.message | split("\n")[0])')
+              text="*Epiphany update*: $ACTOR pushed $count commit(s) to \`$REF_NAME\`"$'\n'"$lines"$'\n'"$COMPARE_URL"
+              url="$COMPARE_URL" ;;
+            pull_request)
+              if [ "$PR_ACTION" = "closed" ]; then
+                if [ "$PR_MERGED" = "true" ]; then what="merged"; else what="closed without merging"; fi
+              else
+                what="ready for Tobi's review"
+              fi
+              text="*Epiphany PR #$PR_NUMBER $what*: $PR_TITLE"$'\n'"by $ACTOR from \`$PR_HEAD\`"$'\n'"$PR_URL"
+              url="$PR_URL" ;;
+            pull_request_review)
+              state=$(echo "$REVIEW_STATE" | tr '[:upper:]' '[:lower:]' | tr '_' ' ')
+              text="*Epiphany PR #$PR_NUMBER review*: $ACTOR $state"$'\n'"$PR_TITLE"$'\n'"$PR_URL"
+              url="$PR_URL" ;;
+          esac
+          payload=$(jq -n --arg text "$text" --arg event "$EVENT" --arg url "$url" --arg actor "$ACTOR" \
+            '{text: $text, event: $event, url: $url, actor: $actor}')
+          echo "$payload" > payload.json
+          {
+            echo "## Team update"
+            echo ""
+            echo "$text"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Send to the team webhook (only if configured)
+        env:
+          TEAM_WEBHOOK_URL: ${{ secrets.TEAM_WEBHOOK_URL }}
+          TEAM_WEBHOOK_TOKEN: ${{ secrets.TEAM_WEBHOOK_TOKEN }}
+        run: |
+          if [ -z "$TEAM_WEBHOOK_URL" ]; then
+            echo "TEAM_WEBHOOK_URL not set; skipping. GitHub notifications still apply."
+            exit 0
+          fi
+          auth=()
+          if [ -n "$TEAM_WEBHOOK_TOKEN" ]; then auth=(-H "Authorization: Bearer $TEAM_WEBHOOK_TOKEN"); fi
+          curl --fail --silent --show-error --max-time 20 \
+            -H "Content-Type: application/json" "${auth[@]}" \
+            --data @payload.json "$TEAM_WEBHOOK_URL"

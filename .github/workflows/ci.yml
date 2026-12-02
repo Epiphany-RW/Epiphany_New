@@ -1,0 +1,37 @@
+name: CI
+
+# Runs on every push and every pull request, from Tobi or Sam.
+# A red X on a PR means something is broken; fix it before asking Tobi to merge.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site-checks:
+    name: Site checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: JS syntax, links, stack rules, secrets, image sizes
+        shell: bash  # bash -eo pipefail, so a failing check fails the step despite the tee
+        run: node scripts/check-site.mjs | tee check-output.txt
+
+      - name: Add results to the run summary
+        if: always()
+        run: |
+          {
+            echo "## Epiphany site checks"
+            echo '```'
+            cat check-output.txt 2>/dev/null || echo "No output (the check did not run)."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
