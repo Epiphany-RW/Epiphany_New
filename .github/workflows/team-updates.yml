@@ -50,7 +50,7 @@ jobs:
               if [ "$PR_ACTION" = "closed" ]; then
                 if [ "$PR_MERGED" = "true" ]; then what="merged"; else what="closed without merging"; fi
               else
-                what="ready for Tobi's review"
+                what="ready for review"
               fi
               text="*Epiphany PR #$PR_NUMBER $what*: $PR_TITLE"$'\n'"by $ACTOR from \`$PR_HEAD\`"$'\n'"$PR_URL"
               url="$PR_URL" ;;

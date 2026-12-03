@@ -1,3 +1,4 @@
-# Tobi reviews and approves every change before it reaches main.
-# Takes effect once branch protection on main has "Require review from Code Owners" turned on.
-* @oteniyatobi
+# Every change to main is reviewed by the other person:
+# Tobi approves Sam's PRs, Sam approves Tobi's (GitHub won't let you approve your own).
+# Enforced by branch protection on main ("Require review from Code Owners").
+* @oteniyatobi @gbemilekeadesiyan-a11y
