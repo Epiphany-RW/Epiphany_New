@@ -15,5 +15,5 @@
 - [ ] No `.env` files, keys or tokens in this PR
 - [ ] Task board updated (`~/.claude/epiphany/BOARD.md`)
 
-## Needs Tobi
-<!-- Anything Tobi must decide or approve before merge. Only Tobi merges. -->
+## Needs the reviewer
+<!-- Anything the reviewer must decide or approve before merge. Nobody approves their own PR: Tobi reviews Sam's, Sam reviews Tobi's. -->

@@ -1,7 +1,7 @@
 name: CI
 
 # Runs on every push and every pull request, from Tobi or Sam.
-# A red X on a PR means something is broken; fix it before asking Tobi to merge.
+# A red X on a PR means something is broken; fix it before asking for a review.
 on:
   push:
   pull_request:
