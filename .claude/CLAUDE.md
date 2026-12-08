@@ -16,9 +16,14 @@ Most users read Kinyarwanda, not English. Adult literacy is 78% Kinyarwanda and
 
 ## The stack, and why it stays small
 
-Plain HTML, CSS and JavaScript in `site/`. No framework, no build step, no
-bundler, no npm packages in the site itself. Two students maintain this between
-classes, so anything that needs upkeep is a cost we pay forever.
+Public pages are plain HTML, CSS and JavaScript in `site/`, with no framework
+and no runtime dependencies, so a visitor downloads only what the page needs.
+The one exception is a map library, once we build the map. A generator in
+`scripts/` builds each page in both languages and its output is committed, so
+`site/` stays a folder of plain files that can be served as-is. Build scripts,
+CI, the backend and the admin area may use dependencies; rule 1 sets out when.
+Two students maintain this between classes, so anything that needs upkeep is
+a cost we pay forever.
 
 - `site/en/*.html` and `site/rw/*.html` are the pages, both generated
 - `site/css/main.css` is all the styling
@@ -32,15 +37,25 @@ generator runs.
 
 ## Rules
 
-1. No new dependencies, no framework, no bundler. If a task seems to need one,
-   stop and say so instead of adding it.
+1. Judge a dependency by where it runs.
 
-   One narrow exception: `scripts/` may hold small Node scripts that generate
-   files, with no dependencies beyond what Node ships with. That is how the
-   language versions of each page are built. A script that stamps out pages is
-   fine. A script that pulls in a framework is the thing this rule exists to
-   stop. Anything generated is committed, so the site stays a folder of plain
-   files that can be served as-is.
+   Anything the browser downloads is paid for by a user on metered data, so
+   public pages stay plain HTML, CSS and JavaScript, with no framework and no
+   runtime dependencies. Server-rendered HTML is also what Google indexes.
+
+   Anything that runs at build time or on a server costs the user nothing.
+   Scripts in `scripts/`, CI and the backend may use dependencies freely.
+
+   The operator and admin area sits behind a login, has no SEO value and has
+   few users, on good connections. It may use a framework or libraries if that
+   makes it quicker to build.
+
+   When we build the map, a map library is allowed on public pages, because
+   hand-rolling pan, zoom and tiles is not a good use of time.
+
+   The real cost of a dependency is upkeep, not page weight. Two people
+   maintain this between classes, so every added library is something that
+   breaks during exams. Add one only when it saves more than it will cost.
 2. Under 500 KB total first load per page, images included. Images in WebP,
    and `loading="lazy"` on anything below the fold.
 3. Visitors never sign in. Logins exist only for operators posting listings and
