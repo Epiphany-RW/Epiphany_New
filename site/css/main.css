@@ -486,6 +486,96 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 }
 .scroll-dot { width: 4px; height: 8px; background: var(--gold); border-radius: var(--r-full); animation: bounce-dot 1.5s ease-in-out infinite; }
 
+/* ── HOME HEADER + HERO (index.html only) ───────────────────────────────── */
+/* Phone first. From 768px: pill nav links, selects, two columns.           */
+.home-nav, .home-hero { --gutter: clamp(24px, 5vw, 64px); max-width: 1280px; margin: 0 auto; }
+.home-nav {
+  height: 64px; display: flex; align-items: center; gap: 24px;
+  padding: 0 var(--gutter);
+}
+.home-nav-links { display: none; gap: 4px; }
+.home-nav-links a, .home-nav-cta {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 12px;
+  border-radius: var(--r-full); font-size: .875rem; font-weight: 500;
+  transition: background .2s, opacity .2s;
+}
+.home-nav-links a { background: rgba(255,255,255,.08); }
+.home-nav-links a:hover { background: rgba(255,255,255,.18); }
+.home-nav-cta { margin-left: auto; background: #fff; color: var(--gold-fg); font-weight: 600; }
+.home-nav-cta:hover { opacity: .9; }
+
+.home-hero { padding: 24px var(--gutter) 48px; }
+.home-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.home-city { display: flex; align-items: center; gap: 6px; font-size: .875rem; line-height: 24px; }
+.home-city strong { font-weight: 600; }
+.home-city a { text-decoration: underline; text-underline-offset: 3px; }
+.home-h1 {
+  font-size: clamp(2.25rem, 1rem + 4vw, 3.25rem); font-weight: 700;
+  line-height: 1.22; letter-spacing: -.02em; margin-top: 8px;
+}
+
+/* Desktop search: two selects styled as Uber-sized fields */
+.home-search { display: none; }
+.home-search .input-icon { left: 16px; width: 18px; height: 18px; color: var(--gold-fg); }
+.home-select {
+  width: 100%; height: 56px; padding: 0 48px; border-radius: var(--r-sm);
+  border: none; background: hsl(0,0%,96%); color: var(--gold-fg);
+  font-size: 1rem; cursor: pointer; appearance: none; -webkit-appearance: none;
+}
+.home-select-chevron {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; color: var(--gold-fg); pointer-events: none;
+}
+.home-actions { display: flex; align-items: center; gap: 24px; }
+.home-actions .btn { height: 48px; padding: 0 24px; border-radius: var(--r-sm); font-size: 1rem; }
+.home-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.home-link:hover { color: var(--gold); }
+
+/* Phone filters: reuses .filters-row / .filter-chip, recoloured for the blue */
+.home-chips { margin: 16px calc(-1 * var(--gutter)) 0; padding: 4px var(--gutter); }
+.home-hero .filter-chip {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
+  font-size: .875rem; border-color: rgba(255,255,255,.35); color: #fff;
+}
+.home-hero .filter-chip.active { background: #fff; border-color: #fff; color: var(--gold-fg); }
+@media (hover: hover) { .home-hero .filter-chip:hover { border-color: #fff; color: #fff; } }
+
+/* Listing cards: a list on phones, one large card on desktop */
+.home-listings { list-style: none; display: grid; gap: 16px; }
+.home-card {
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+  border-radius: var(--r-md); overflow: hidden;
+}
+.home-card-img {
+  aspect-ratio: 16 / 9; background: hsl(220,70%,40%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .75rem; color: rgba(255,255,255,.5);
+}
+.home-card-body { padding: 12px 16px 16px; }
+.home-card-title { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; }
+.home-card-meta { display: flex; gap: 8px; margin-top: 4px; font-size: .875rem; color: rgba(255,255,255,.75); }
+
+.home-nav a:focus-visible, .home-hero a:focus-visible,
+.home-hero button:focus-visible, .home-select:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .home-nav-links { display: flex; }
+  .home-hero { padding-top: 64px; padding-bottom: 96px; }
+  .home-hero-grid {
+    grid-template-columns: minmax(0, 460px) minmax(0, 460px);
+    column-gap: clamp(32px, 10vw, 136px); align-items: start;
+  }
+  .home-city { font-size: 1rem; }
+  .home-search { display: grid; gap: 16px; margin-top: 24px; }
+  .home-chips { display: none; }
+  .home-listings > li + li { display: none; }
+  .home-card-img { aspect-ratio: 4 / 3; }
+  .home-card-body { padding: 16px 20px 20px; }
+  .home-card-title { font-size: 1.25rem; }
+}
+
 /* ── LANDING SECTION ─────────────────────────────────────────────────────── */
 .l-section { padding: 80px 0; }
 .l-section-alt { background: hsla(220,70%,45%,.5); }
