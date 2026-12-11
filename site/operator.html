@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Become an operator · Epiphany</title>
+  <meta name="description" content="Post your events, place or products on Epiphany.">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="ep" data-page="operator">
+<header id="ep-header"></header>
+<main class="ep-main ep-narrow">
+  <div class="ep-banner"><div class="stripe-pattern"></div><h1 id="op-title">Become an operator</h1><p>Organisers, places and sellers post here for free. Tell us who you are once, then post as many listings as you like.</p></div>
+
+  <form id="opform" class="ep-form" novalidate>
+    <label class="ep-field"><span>Business, group or your name as people know it</span><input name="business" required maxlength="80"></label>
+
+    <fieldset class="ep-field"><legend>What will you post?</legend>
+      <label class="ep-check-line"><input type="checkbox" name="kinds" value="event"> Events</label>
+      <label class="ep-check-line"><input type="checkbox" name="kinds" value="place"> A place (restaurant, venue, attraction, stay)</label>
+      <label class="ep-check-line"><input type="checkbox" name="kinds" value="item"> Things to sell</label>
+    </fieldset>
+
+    <label class="ep-field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="078 123 4567" required></label>
+    <label class="ep-check-line ep-toggle"><input type="checkbox" name="whatsapp" checked> I use WhatsApp on this number. Show a WhatsApp button on my listings.</label>
+
+    <label class="ep-field"><span>MoMo merchant code (optional)</span><input name="merchant" inputmode="numeric" placeholder="e.g. 123456" maxlength="8">
+      <small>If you have one, buyers get a "Pay with MoMo" button that dials *182*8*1*your code#. Leave empty if you don't.</small></label>
+
+    <label class="ep-check-line"><input type="checkbox" name="terms"> I'll only post real events, places and goods, with real photos, and keep them up to date. Listings that break these rules are taken down.</label>
+    <p class="ep-err" role="alert"></p>
+    <button class="ep-btn ep-btn-gold ep-btn-block">Save and post my first listing</button>
+  </form>
+</main>
+<footer id="ep-footer"></footer>
+<script src="js/ep.js"></script>
+</body>
+</html>

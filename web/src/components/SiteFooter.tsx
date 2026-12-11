@@ -1,0 +1,76 @@
+import { Link } from "react-router-dom";
+import { LogoMark } from "@/components/Logo";
+import { useUser } from "@/hooks/use-store";
+
+export function SiteFooter() {
+  const user = useUser();
+  const cols = [
+    {
+      title: "Explore",
+      links: [
+        { to: "/explore?type=event", label: "Events" },
+        { to: "/explore?type=place", label: "Places" },
+        { to: "/explore?type=item", label: "Shop" },
+        { to: "/map", label: "Map" },
+      ],
+    },
+    {
+      title: "For operators",
+      links: [
+        { to: "/post", label: "Post a listing" },
+        { to: "/account/operator", label: "Become an operator" },
+      ],
+    },
+    {
+      title: "Account",
+      links: [
+        ...(user ? [{ to: "/account", label: "My account" }] : [{ to: "/login", label: "Sign in" }, { to: "/login?mode=signup", label: "Create an account" }]),
+        { to: "/privacy", label: "Privacy policy" },
+      ],
+    },
+  ];
+  return (
+    <footer className="border-t border-border bg-card/40">
+      <div className="container grid grid-cols-2 gap-x-6 gap-y-8 py-10 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="col-span-2 max-w-xs sm:col-span-3 lg:col-span-1">
+          <Link to={user ? "/home" : "/"} className="inline-flex items-center gap-2 font-bold text-foreground">
+            <LogoMark className="h-8 w-8" />
+            <span className="text-lg">Epiphany</span>
+          </Link>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Events, places to visit and things to buy from local makers across Rwanda.
+          </p>
+        </div>
+        {/* On phones: Explore on the left, the two shorter columns stacked on the right, so no column sits alone. */}
+        <FooterCol {...cols[0]} />
+        <div className="space-y-8 sm:contents sm:space-y-0">
+          <FooterCol {...cols[1]} />
+          <FooterCol {...cols[2]} />
+        </div>
+      </div>
+      <div className="border-t border-border">
+        <div className="container flex flex-col gap-1 py-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
+          <p>&copy; {new Date().getFullYear()} Epiphany. Kigali, Rwanda.</p>
+          <p>Prices in Rwandan francs (RWF). Pay operators directly.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function FooterCol({ title, links }: { title: string; links: { to: string; label: string }[] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <ul className="mt-3 space-y-1">
+        {links.map((l) => (
+          <li key={l.label}>
+            <Link to={l.to} className="inline-block py-1 text-sm text-muted-foreground hover:text-foreground">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

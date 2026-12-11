@@ -1,0 +1,248 @@
+{
+  "_about": "Partnership leads for the Epiphany Marketplace. NOT listings: none of these makers has agreed to be listed. Do not publish them or contact them without Tobi's approval. Every fact has a source; anything marked 'unverified' needs a phone call or visit first. Checked 2026-12-10.",
+  "checkedOn": "2026-12-10",
+  "makers": [
+    {
+      "name": "Gahaya Links",
+      "type": "Crafts (weaving cooperative network)",
+      "sells": "Handwoven baskets (including agaseke peace baskets), home decor, jewellery and textiles made from sisal, sweetgrass and bamboo by women weavers.",
+      "location": "Kicukiro, Kigali (office address on the contact page)",
+      "founders": "Janet Nkubana and Joy Ndungutse",
+      "website": "https://gahayalinks.com/",
+      "social": {},
+      "whyFit": "Best-known Rwandan basket brand with export experience (its baskets have been sold through Macy's), so it already prices and ships products.",
+      "sources": [
+        "https://gahayalinks.com/",
+        "https://gahayalinks.com/contact.html",
+        "https://en.wikipedia.org/wiki/Janet_Nkubana",
+        "https://www.lionessesofafrica.com/blog/2015/8/26/rwandan-basketmakers-weave-their-way-into-macys"
+      ],
+      "notes": "Website loaded on 2026-12-10."
+    },
+    {
+      "name": "Azizi Life",
+      "type": "Crafts (fair trade, artisan partners)",
+      "sells": "Baskets, woven bowls, home decor, tableware, woven jewellery and bags. Also runs artisan experience days and a cafe with a hands-on gift shop.",
+      "location": "Byimana, near Muhanga, Southern Province (postal address PO Box 146 Muhanga)",
+      "website": "https://www.azizilife.com/",
+      "social": {},
+      "publicBusinessContact": "Phone and email are listed on azizilife.com; copy them from the site when Tobi approves outreach.",
+      "whyFit": "Says it partners with over 60 artisan groups and more than 760 artisans, so one partnership reaches many makers outside Kigali.",
+      "sources": [
+        "https://www.azizilife.com/",
+        "https://azizilife.com/tag/muhanga/",
+        "https://www.africanews.com/2025/01/23/crafting-hope-how-azizi-life-supports-widows-and-teen-mothers/"
+      ],
+      "notes": "Artisan counts are Azizi Life's own figures."
+    },
+    {
+      "name": "Question Coffee",
+      "type": "Coffee (cafe, roastery, training)",
+      "sells": "Rwandan specialty coffee from women-led cooperatives, sold in its Kigali cafes and online, plus coffee masterclasses and a women-led farm trek tour.",
+      "location": "Kigali. Listings name branches in Gishushu and Kiyovu (unverified: confirm current branches).",
+      "website": "https://www.questioncoffee.com/",
+      "social": {
+        "instagram": "https://instagram.com/questioncaferw",
+        "facebook": "https://facebook.com/questioncaferw"
+      },
+      "whyFit": "Run with Sustainable Growers, a social enterprise that trains women coffee farmers; part of each purchase goes back to the supplying cooperative.",
+      "sources": [
+        "https://www.questioncoffee.com/",
+        "https://sprudge.com/in-rwanda-question-coffee-is-much-more-than-kigalis-favorite-coffee-shop-146834.html",
+        "https://blogs.worldbank.org/en/nasikiliza/the-unautomated-bean-a-question-of-coffee-in-rwanda"
+      ],
+      "notes": "sustainablegrowers.org did not load on 2026-12-10."
+    },
+    {
+      "name": "Huye Mountain Coffee",
+      "type": "Coffee (farm, washing station, tours)",
+      "sells": "Specialty coffee beans, coffee processing and export services, daily farm tours and cupping sessions.",
+      "location": "Huye highlands, Southern Province",
+      "runBy": "David & Family Ltd (founder David Rubanzangabo, per the website)",
+      "website": "https://huyemountaincoffee.com/",
+      "social": {},
+      "whyFit": "Sells coffee and runs bookable farm tours, so it could fit both Marketplace and Tourism.",
+      "sources": [
+        "https://huyemountaincoffee.com/"
+      ],
+      "notes": "The website did not say whether it sells green beans, roasted beans or both. Ask."
+    },
+    {
+      "name": "Uzuri K&Y",
+      "type": "Fashion (footwear)",
+      "sells": "Shoes and sandals with soles made from reclaimed tyre rubber.",
+      "location": "Kigali (reported to run its own retail stores in the city; confirm current addresses)",
+      "founders": "Kevine Kagirimpundu and Ysolde Shimwe, launched 2013",
+      "website": "https://uzuriky.com/ (did not load on 2026-12-10)",
+      "social": {},
+      "whyFit": "Well-known Made-in-Rwanda brand with a clear recycling story; it also runs a skills training programme.",
+      "sources": [
+        "https://www.howwemadeitinafrica.com/made-in-rwanda-shoe-brand-popular-among-sustainability-minded-millennials/104549",
+        "https://lionessesofafrica.com/blog/2021/5/30/kevine-kagirimpundu-a-passion-driven-producer-of-eco-footwear-in-rwanda",
+        "https://knowledge-hub.circle-economy.com/article/8200"
+      ],
+      "notes": "Unverified: website was down when checked, and store count comes from press coverage. Confirm the brand is trading before contacting."
+    },
+    {
+      "name": "Rwanda Clothing",
+      "type": "Fashion and home decor",
+      "sells": "Tailor-made and ready-to-wear clothing, bags and accessories, and home decor (pillows, lampshades, mirrors, baskets).",
+      "location": "Kigali (store page on the website; street address not shown on the homepage)",
+      "founder": "Joselyne Umutoniwase (designer and managing director)",
+      "website": "https://rwandaclothing.com/",
+      "social": {
+        "instagram": "https://instagram.com/rwandaclothing",
+        "facebook": "https://facebook.com/RWANDACLOTHING"
+      },
+      "whyFit": "Established Kigali label already selling online and to visitors.",
+      "sources": [
+        "https://rwandaclothing.com/",
+        "https://artsandculture.google.com/story/NQXBgOpmWeE2cw"
+      ],
+      "notes": "Website loaded on 2026-12-10."
+    },
+    {
+      "name": "House of Tayo",
+      "type": "Fashion (menswear accessories)",
+      "sells": "Bow ties, neck ties, pocket squares and other accessories made with African kitenge fabrics.",
+      "location": "Kigali (first store opened July 2014; confirm current address)",
+      "founder": "Matthew 'Tayo' Rugamba, founded 2011",
+      "website": "https://houseoftayo.squarespace.com/",
+      "social": {},
+      "whyFit": "Recognisable Kigali brand with products that ship easily.",
+      "sources": [
+        "https://houseoftayo.squarespace.com/",
+        "https://www.howwemadeitinafrica.com/rwandan-entrepreneur-building-fashion-empire-afrocentric-bow-ties/59131/",
+        "https://www.newtimes.co.rw/article/104129/News/rugamba-started-a-flourishing-fashion-house-with-rwf200000/amp"
+      ],
+      "notes": "Most coverage is from 2014 to 2016. The Squarespace site loaded on 2026-12-10, but confirm the current product range and shop."
+    },
+    {
+      "name": "Haute Baso",
+      "type": "Fashion and accessories",
+      "sells": "Clothing, accessories and homeware made with Rwandan artisans, often using traditional weaving.",
+      "location": "Kigali (addresses conflict: Nyarutarama Road in 2016, KG 381 St in a later listing; unverified)",
+      "founder": "Linda Mukangoga (some sources also credit Candy Basomingera, whose brand merged into Haute Baso in 2014)",
+      "website": "https://www.hautebaso.com/ (did not load on 2026-12-10)",
+      "social": {},
+      "whyFit": "Design-led brand that already works with artisan weavers.",
+      "sources": [
+        "https://industrieafrica.com/resources/designers/haute-baso",
+        "https://www.lionessesofafrica.com/blog/2015/10/4/the-startup-story-of-linda-mukangoga-and-candy-basomingera",
+        "https://artsandculture.google.com/asset/haute-baso-collaborating-with-rwandan-artisans-design-indaba/AQEb18p5TBSJNA"
+      ],
+      "notes": "Unverified: website down when checked. Confirm the brand is trading."
+    },
+    {
+      "name": "Inzuki Designs",
+      "type": "Jewellery, accessories and decor",
+      "sells": "Handmade jewellery, accessories and interior decor using local materials, made mostly with women's cooperatives.",
+      "location": "Kigali (boutique reported in central Kigali; confirm address)",
+      "founder": "Teta Isibo, brand launched 2010",
+      "website": "https://inzuki.com/ (refused our automated check on 2026-12-10; open it in a browser)",
+      "social": {},
+      "whyFit": "Contemporary take on Rwandan crafts with an existing online shop.",
+      "sources": [
+        "https://www.lionessesofafrica.com/lioness-teta-isibo",
+        "https://www.newtimes.co.rw/article/101171/rwandas-inzuki-sets-eyes-on-honey-coated-designs",
+        "https://www.atelier55design.com/inzuki-jewellery-a-rwandan-brand-blending-traditional-crafts-with-contemporary-design/"
+      ],
+      "notes": "Profiles date from 2013 to 2017. Confirm current range."
+    },
+    {
+      "name": "Kakira Imigongo Cooperative",
+      "type": "Art (imigongo)",
+      "sells": "Imigongo: geometric relief art made from cow dung and natural pigments, on wooden panels, plates and wall hangings.",
+      "location": "About 3 km south of Nyakarambi bus station on the main road, Kirehe District, Eastern Province",
+      "website": null,
+      "social": {},
+      "whyFit": "Women's cooperative that revived a uniquely Rwandan art form after 1994. A National Geographic report said it had no web presence and took orders by phone, so Epiphany could be its first online shop.",
+      "sources": [
+        "https://www.atlasobscura.com/places/kakira-imigongo-cooperative",
+        "https://www.nationalgeographic.com/culture/article/imigongo-cow-dung-art-rwandan-widows-recover-genocide",
+        "https://www.afar.com/magazine/from-the-ashes-rwandas-traditional-imigongo-art-is-on-the-rise"
+      ],
+      "notes": "Unverified: no current contact details found. Needs a visit or a call through the Kirehe district office."
+    },
+    {
+      "name": "Nyamirambo Women's Center (Umutima)",
+      "type": "Crafts and sewing cooperative, plus walking tours",
+      "sells": "Umutima products: kitenge bags, children's clothes, home decor, jewellery and sisal bags. Also runs Nyamirambo walking tours, cooking and basket-weaving workshops.",
+      "location": "Nyamirambo, Nyarugenge, Kigali",
+      "website": null,
+      "marketplaceListing": "https://rwandamart.rw/store/nyamirambo-women-center/about",
+      "social": {},
+      "whyFit": "Fits Marketplace (products) and Tourism (walking tour). Founded in 2007 by local women; the tour started in 2009.",
+      "sources": [
+        "https://rwandamart.rw/store/nyamirambo-women-center/about",
+        "https://planeterra.org/nyamirambo-community-tour",
+        "https://newtimes.co.rw/article/13154/news/women/nyamirambo-womens-center-place-for-souvenirs-hope-for-women",
+        "https://indegoafrica.org/blogs/blog/the-lovely-mama-makers-of-umutima-cooperative"
+      ],
+      "notes": "No official website found. Tour prices seen online (RWF 15,000, or 18,000 with lunch) come from one blog and are unverified."
+    },
+    {
+      "name": "Urwibutso Enterprise (Sina Gerard)",
+      "type": "Food and drink",
+      "sells": "Akabanga chilli oil (its best-known product), Agashya juices, flours, mineral water and other food products.",
+      "location": "Nyirangarama, Rulindo District, Northern Province (on the Kigali to Musanze road)",
+      "founder": "Sina Gerard",
+      "website": null,
+      "social": {},
+      "whyFit": "Akabanga is one of the most recognised Made-in-Rwanda food products and a popular gift.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Sina_Gerard",
+        "https://2025.iatf.africa/newfront/exhibitor/ets-urwibutso",
+        "https://www.newtimes.co.rw/article/26022/lifestyle/society/entrepreneur-sina-gerard-on-his-vision-of-building-a-holistic-society-and-a-lasting-legacy"
+      ],
+      "notes": "One outlet (billionaires.africa, Aug 2026) reported that authorities shut the company's alcohol plant; food and juice lines reportedly continue. This is single-source and unverified. Check before approaching. No official website confirmed."
+    },
+    {
+      "name": "Inema Arts Center",
+      "type": "Art (gallery and studios)",
+      "sells": "Paintings, sculpture and other work by Rwandan artists; also runs workshops and community programmes.",
+      "location": "KG 563 St, Kacyiru, Kigali",
+      "founders": "Brothers Emmanuel Nkuranga and Innocent Nkurunziza, founded 2012",
+      "website": "https://inemaartcenter.com/",
+      "social": {},
+      "whyFit": "Already in the app as a place listing; a Marketplace partnership for prints or originals is a natural next step.",
+      "sources": [
+        "https://inemaartcenter.com/about/",
+        "https://en.wikipedia.org/wiki/Inema_Arts_Center"
+      ],
+      "notes": "Website loaded on 2026-12-10."
+    },
+    {
+      "name": "Caplaki Craft Village",
+      "type": "Crafts (association of independent stalls)",
+      "sells": "Carvings, baskets, drums, jewellery, textiles and souvenirs from dozens of independent stalls.",
+      "location": "Kigali. Addresses conflict (KG 567 St in recent listings; OpenStreetMap places it on KN 5 Road). Unverified.",
+      "website": null,
+      "social": {},
+      "whyFit": "One visit reaches many small craft sellers at once.",
+      "sources": [
+        "https://www.lonelyplanet.com/pois/1460632",
+        "https://indagare.com/shop/caplaki-craft-village",
+        "https://www.openstreetmap.org/node/10916564105"
+      ],
+      "notes": "Each stall is its own business, so partnerships would be stall by stall or through the association. Confirm address and contact in person."
+    }
+  ],
+  "consideredButLeftOut": [
+    {
+      "name": "Moshions",
+      "reason": "Well-known Kigali fashion house, but press reports its founder was arrested in 2023 and its current trading status is unclear. Its website did not respond. Leave it out until Tobi decides.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Moshions",
+        "https://fashionunited.com/news/people/rwandan-lgbtq-fashion-designer-plans-comeback-after-arrest/2024042359535"
+      ]
+    },
+    {
+      "name": "KikoRomeo",
+      "reason": "Its website says its products are handmade at a workshop in Nairobi, Kenya, so it does not fit 'Rwandan makers'.",
+      "sources": [
+        "https://kikoromeo.com/"
+      ]
+    }
+  ]
+}

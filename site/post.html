@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Post a listing · Epiphany</title>
+  <meta name="description" content="Post an event, a place or something to sell.">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="ep" data-page="post">
+<header id="ep-header"></header>
+<main class="ep-main ep-narrow" id="post">
+  <div class="ep-banner"><div class="stripe-pattern"></div><h1>Post a listing</h1><p>Events, places and things to sell all go through the same steps. When you submit, an automatic check reads it: if it passes, it's live straight away; if not, you'll see exactly what to fix.</p></div>
+
+  <h2 class="ep-step">1. What are you posting?</h2>
+  <div class="ep-typecards" id="ptype"></div>
+
+  <form id="postform" class="ep-form" hidden novalidate>
+    <h2 class="ep-step">2. Details</h2>
+    <label class="ep-field"><span>Category</span><select name="category" required></select></label>
+    <label class="ep-field"><span>Title</span><input name="title" maxlength="100" required placeholder="What people will see first"></label>
+    <label class="ep-field"><span>Description</span><textarea name="description" rows="5" required placeholder="What it is, who it's for, what to expect"></textarea></label>
+    <label class="ep-field" id="f-date" hidden><span>Date and start time</span><input name="date" type="datetime-local"></label>
+    <label class="ep-field"><span id="price-label">Price (RWF)</span><input name="price" type="number" min="0" step="100" inputmode="numeric"></label>
+
+    <h2 class="ep-step">3. Photo</h2>
+    <label class="ep-field"><span>A real photo (we shrink it for slow connections)</span><input name="photo" type="file" accept="image/*"></label>
+    <div id="photo-prev" class="ep-photo-prev"></div>
+
+    <h2 class="ep-step">4. Where</h2>
+    <label class="ep-field"><span>Area or venue name</span><input name="place" placeholder="e.g. Kimihurura, Kigali"></label>
+    <p class="ep-muted ep-small" id="pin-note">Tap the map to drop a pin where it is.</p>
+    <div id="pickmap" class="ep-pickmap"></div>
+
+    <div id="result" class="ep-result" hidden role="alert"></div>
+    <button class="ep-btn ep-btn-gold ep-btn-block">Submit for the check</button>
+  </form>
+</main>
+<footer id="ep-footer"></footer>
+<script src="js/ep.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+import { Link } from "react-router-dom";
+import { ImageOff, ImagePlus, Loader2 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { Button } from "@/components/ui/button";
+import { useStoreQuery } from "@/hooks/use-store";
+import { TYPES } from "@/lib/constants";
+import { fmtWhen } from "@/lib/format";
+import { listListings } from "@/lib/store";
+import { AdminPage } from "./AdminShell";
+
+/** Listings with no photo at all: from a page without an image, or after "Remove photo". Hidden until one is added. */
+export default function NeedsPhoto() {
+  const all = useStoreQuery(() => listListings({ includeHidden: true }), []);
+  const list = (all.data ?? []).filter((l) => l.status === "needs_photo");
+
+  return (
+    <AdminPage title="Needs a photo" subtitle="The scraper found these on pages with no image, or an admin removed the photo. They stay hidden until you add one.">
+      {all.loading ? (
+        <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
+      ) : all.error ? (
+        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{all.error}</p>
+      ) : list.length === 0 ? (
+        <EmptyState icon={ImagePlus} title="Every listing has a photo">When one turns up without an image, it waits here.</EmptyState>
+      ) : (
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {list.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap">
+              <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><ImageOff className="h-5 w-5" aria-hidden="true" /></span>
+              <div className="min-w-0 flex-1">
+                <Link to={`/listing/${encodeURIComponent(l.id)}`} className="block truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
+                <p className="truncate text-sm text-muted-foreground">
+                  {TYPES[l.type].label}
+                  {l.type === "event" && l.date ? `, ${fmtWhen(l)}` : ""}
+                  {l.sourceName ? `, from ${l.sourceName}` : l.operator ? `, ${l.operator.name}` : ""}
+                </p>
+              </div>
+              <Button asChild size="sm" variant="gold" className="w-full sm:w-auto">
+                <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}><ImagePlus aria-hidden="true" />Edit and add photo</Link>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </AdminPage>
+  );
+}

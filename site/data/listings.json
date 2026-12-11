@@ -1,0 +1,115 @@
+{
+  "_about": "Seed listings. Only real, verified content goes here. Same shape the AI scraper dumps. Place photos are from Wikimedia Commons under Creative Commons licences; photoCredit must be shown wherever the photo appears.",
+  "listings": [
+    {
+      "id": "p-kgm",
+      "type": "place",
+      "category": "History & memorials",
+      "title": "Kigali Genocide Memorial",
+      "description": "Memorial and museum in Gisozi, Kigali, and the final resting place of more than 250,000 victims of the 1994 Genocide against the Tutsi. Check opening hours and visiting guidance with the memorial before you go.",
+      "image": "images/places/kgm.webp",
+      "location": {
+        "name": "Gisozi, Kigali",
+        "lat": -1.9306,
+        "lng": 30.0606
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Fanny Schertzer",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kigali_Memorial_Centre_3.jpg"
+      }
+    },
+    {
+      "id": "p-vnp",
+      "type": "place",
+      "category": "Nature & parks",
+      "title": "Volcanoes National Park",
+      "description": "National park in Musanze District, in the Virunga volcanoes, home to mountain gorillas and golden monkeys. Trekking needs a permit booked in advance through the Rwanda Development Board.",
+      "image": "images/places/vnp.webp",
+      "location": {
+        "name": "Kinigi, Musanze",
+        "lat": -1.4313,
+        "lng": 29.5919
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Nina R",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Volcanoes_National_Park_Rwanda.jpg"
+      }
+    },
+    {
+      "id": "p-kivu",
+      "type": "place",
+      "category": "Day trips",
+      "title": "Lake Kivu at Rubavu",
+      "description": "One of Africa's Great Lakes, on Rwanda's border with the DR Congo. The lakeshore at Rubavu (Gisenyi) has beaches, boat trips and walks along the water.",
+      "image": "images/places/kivu.webp",
+      "location": {
+        "name": "Rubavu",
+        "lat": -1.695,
+        "lng": 29.258
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Davyimage",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gisenyi_view_at_kivu_lac.jpg"
+      }
+    },
+    {
+      "id": "p-inema",
+      "type": "place",
+      "category": "Museums & galleries",
+      "title": "Inema Arts Center",
+      "description": "Contemporary art centre in Kacyiru, Kigali, showing and selling work by Rwandan artists.",
+      "image": "images/places/inema.webp",
+      "location": {
+        "name": "Kacyiru, Kigali",
+        "lat": -1.9441,
+        "lng": 30.0905
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Jim Joel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Inema_Art_Center.jpg"
+      }
+    },
+    {
+      "id": "p-kimironko",
+      "type": "place",
+      "category": "Markets",
+      "title": "Kimironko Market",
+      "description": "One of Kigali's biggest markets, in Gasabo District: fresh produce, kitenge fabric, tailors and crafts under one roof.",
+      "image": "images/places/kimironko.webp",
+      "location": {
+        "name": "Kimironko, Kigali",
+        "lat": -1.9496,
+        "lng": 30.126
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Hanay",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D7%94%D7%A9%D7%95%D7%A7_%D7%94%D7%9E%D7%A8%D7%9B%D7%96%D7%99_%D7%A7%D7%99%D7%9E%D7%99%D7%A8%D7%95%D7%A0%D7%A7%D7%95_%D7%91%D7%A7%D7%99%D7%92%D7%90%D7%9C%D7%99_%D7%91%D7%99%D7%A8%D7%AA_%D7%A8%D7%95%D7%90%D7%A0%D7%93%D7%94_(15).jpg"
+      }
+    }
+  ]
+}

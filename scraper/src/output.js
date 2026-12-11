@@ -1,0 +1,141 @@
+// Writing results: the JSON file for the admin "Scraper import", and the
+// Supabase sync for --push (insert new rows live or pending_review, update known ones).
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { decideStatus } from "./decide.js";
+import { normText } from "./validate.js";
+
+const int = (n) => (n == null || Number.isNaN(n) ? null : Math.round(n));
+const cut = (s, max) => (s == null || s === "" ? null : String(s).trim().slice(0, max) || null);
+
+/**
+ * Listing -> row for public.listings, matching supabase/migrations/0001_init.sql and
+ * 0004_review_queue.sql (image_candidate). id, created_at and updated_at come from the database.
+ */
+export function toRow(l, status = "pending_review", reasons = l.lastFixes ?? []) {
+  return {
+    type: l.type,
+    category: cut(l.category, 60) ?? "",
+    title: cut(l.title, 120) ?? "",
+    description: String(l.description ?? "").slice(0, 5000),
+    image: l.image && !/^data:/i.test(l.image) ? l.image.slice(0, 2048) : null,
+    image_small: null,
+    image_candidate: l.imageCandidate ?? null,
+    photo_credit: l.image ? l.photoCredit ?? null : null,
+    lat: l.location?.lat ?? null,
+    lng: l.location?.lng ?? null,
+    address: cut(l.location?.name, 200),
+    starts_at: l.date || null,
+    ends_at: l.type === "event" ? l.endsAt || null : null,
+    price: int(l.price),
+    capacity: int(l.capacity),
+    hours: cut(l.hours, 200),
+    price_range: cut(l.priceRange, 60),
+    stock: int(l.stock),
+    delivery: !!l.delivery,
+    pickup: !!l.pickup,
+    source: "scraped",
+    source_name: cut(l.sourceName, 120),
+    source_url: cut(l.sourceUrl, 2048),
+    status,
+    check_result: { pass: status === "live", fixes: reasons },
+  };
+}
+
+export function buildReport(listings, meta) {
+  return {
+    generator: "epiphany-scraper 0.3",
+    generatedAt: new Date().toISOString(),
+    ...meta,
+    note: "Fields come from the page at sourceUrl. 'decision' is the outcome before the AI moderator and before comparing with rows already in Supabase: drop, needs_photo, pending_review, or live (if the moderator agrees).",
+    listings: listings.map((l) => ({ ...l, source: "scraped", status: "pending_review" })),
+  };
+}
+
+export function writeReport(report, outDir, day = new Date()) {
+  mkdirSync(outDir, { recursive: true });
+  const kigaliDay = new Date(day.getTime() + 2 * 3600e3).toISOString().slice(0, 10);
+  const file = join(outDir, `listings-${kigaliDay}.json`);
+  writeFileSync(file, JSON.stringify(report, null, 2));
+  return file;
+}
+
+const COLS = "id,type,title,starts_at,ends_at,address,price,source,source_url,status";
+
+async function fetchAllRows(base, headers, fetchImpl) {
+  const rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const res = await fetchImpl(`${base}?select=${COLS}&order=id&limit=1000&offset=${offset}`, { headers });
+    if (!res.ok) throw new Error(`Could not read listings (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const page = await res.json();
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+}
+
+/**
+ * --push. Service role key (bypasses row-level security; the listings_guard trigger trusts it).
+ * - Known page (same source_url, a row with source 'scraped'): update a changed date or price;
+ *   a cancellation sets status 'removed'. Never re-inserts, never touches rows taken down.
+ * - New: decideStatus() with the AI moderator's verdict: dropped (logged in r.dropped, not stored),
+ *   needs_photo, pending_review (reasons in check_result) or live. autoLive=false: never live.
+ * Rows whose source is not 'scraped' (admin or operator) are never changed.
+ */
+export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, now = new Date(), autoLive = true, moderate = null }) {
+  const base = url.replace(/\/+$/, "") + "/rest/v1/listings";
+  // Legacy service_role keys are JWTs and go in both headers; new sb_secret_ keys go in apikey only.
+  const headers = { apikey: key, "Content-Type": "application/json", ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
+  const r = { insertedLive: 0, insertedReview: 0, insertedNeedsPhoto: 0, flagged: 0, updated: 0, unchanged: 0, skippedRemoved: 0, dropped: [], decisions: [], errors: [],
+    moderation: { calls: 0, cached: 0, failed: 0, usage: {} } };
+  const existing = await fetchAllRows(base, headers, fetchImpl);
+  const perUrl = new Map();
+  for (const l of listings) perUrl.set(l.sourceUrl, (perUrl.get(l.sourceUrl) || 0) + 1);
+
+  for (const l of listings) {
+    const fromPage = existing.filter((row) => row.source === "scraped" && row.source_url === l.sourceUrl);
+    const match = fromPage.find((row) => normText(row.title) === normText(l.title))
+      ?? (fromPage.length === 1 && perUrl.get(l.sourceUrl) === 1 ? fromPage[0] : null);
+
+    if (match) {
+      if (match.status === "removed") { r.skippedRemoved++; continue; }
+      const patch = {};
+      if (l.type === "event" && (l.eventStatus === "cancelled" || l.eventStatus === "postponed")) {
+        patch.status = "removed";
+        patch.check_result = { pass: false, fixes: [`The source says this event is ${l.eventStatus} (checked ${now.toISOString().slice(0, 10)}).`] };
+      } else {
+        if (l.date && new Date(l.date).getTime() !== new Date(match.starts_at).getTime()) patch.starts_at = l.date;
+        if (l.type === "event" && l.endsAt && (!match.ends_at || new Date(l.endsAt).getTime() !== new Date(match.ends_at).getTime())) patch.ends_at = l.endsAt;
+        if (l.price != null && l.price !== match.price) patch.price = int(l.price);
+      }
+      if (!Object.keys(patch).length) { r.unchanged++; continue; }
+      const res = await fetchImpl(`${base}?id=eq.${encodeURIComponent(match.id)}`, { method: "PATCH", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify(patch) });
+      if (res.ok) r.updated++;
+      else r.errors.push(`${l.title}: update failed (${res.status}) ${(await res.text()).slice(0, 200)}`);
+      continue;
+    }
+
+    const pre = decideStatus(l, { now, existing, preview: true });
+    if (pre.status === "drop") { r.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: pre.reasons[0] }); continue; }
+    let moderation = null;
+    if (moderate) {
+      try {
+        moderation = await moderate(l);
+        if (moderation.cached) r.moderation.cached++; else r.moderation.calls++;
+        for (const k of ["input_tokens", "output_tokens"]) r.moderation.usage[k] = (r.moderation.usage[k] || 0) + (moderation.usage?.[k] || 0);
+      } catch (e) {
+        if (e.fatal) throw e;
+        r.moderation.failed++;
+        moderation = { verdict: "flag", reasons: [`The AI check failed (${e.message}), so a person should look.`], confidence: "low" };
+      }
+      if (moderation.verdict === "flag") r.flagged++;
+    }
+    const d = decideStatus(l, { now, existing, moderation, autoLive });
+    const res = await fetchImpl(base, { method: "POST", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify(toRow(l, d.status, d.reasons)) });
+    if (res.ok) {
+      if (d.status === "live") r.insertedLive++; else if (d.status === "needs_photo") r.insertedNeedsPhoto++; else r.insertedReview++;
+      r.decisions.push(`${d.status}: ${l.title}${d.reasons.length ? ` (${d.reasons.join(" ")})` : ""}`);
+      existing.push({ id: "(this run)", title: l.title, starts_at: l.date, ends_at: l.endsAt ?? null, address: l.location?.name, source: "scraped", source_url: l.sourceUrl, status: d.status });
+    } else r.errors.push(`${l.title}: insert failed (${res.status}) ${(await res.text()).slice(0, 200)}`);
+  }
+  return r;
+}

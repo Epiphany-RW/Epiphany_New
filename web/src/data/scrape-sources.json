@@ -1,0 +1,182 @@
+[
+  {
+    "id": "tour-du-rwanda",
+    "name": "Tour du Rwanda",
+    "url": "https://tourdurwanda.rw/the-race",
+    "kind": "event",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Official site of the race (Rwanda Cycling Federation). 2027 edition, 20 to 28 Feb 2027. No JSON-LD, so the AI (Grok) reads it. robots.txt allows all. Organiser (Rwanda Cycling Federation) promoting its own race on its own site."
+  },
+  {
+    "id": "tour-du-rwanda-side-events",
+    "name": "Tour du Rwanda",
+    "url": "https://tourdurwanda.rw/side-events",
+    "kind": "event",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Side events around the race. No JSON-LD, so the AI (Grok) reads it. Organiser promoting its own side events on its own site."
+  },
+  {
+    "id": "kwita-izina",
+    "name": "Kwita Izina",
+    "url": "https://kwitaizina.rw/",
+    "kind": "event",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Official site of the gorilla naming ceremony (RDB). Usually only lists the next date a few months ahead; past editions are dropped. RDB promoting its own ceremony on the event's own site."
+  },
+  {
+    "id": "kigali-universe-events",
+    "name": "Kigali Universe",
+    "url": "https://kigaliuniverse.com/events",
+    "kind": "event",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Kigali venue's own events page. Showed 'No Events Available' on 10 Dec 2026; kept so new events are picked up. Venue promoting its own events on its own site."
+  },
+  {
+    "id": "kigali-genocide-memorial",
+    "name": "Kigali Genocide Memorial",
+    "url": "https://kgm.rw/visit/",
+    "kind": "place",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Official visitor page. robots.txt allows all. No Place JSON-LD, so the AI (Grok) reads it. The memorial presenting itself on its own visitor page."
+  },
+  {
+    "id": "inema-arts-center",
+    "name": "Inema Arts Center",
+    "url": "https://inemaartcenter.com/",
+    "kind": "mixed",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Official site of the Kigali gallery. No JSON-LD, so the AI (Grok) reads it. Gallery promoting itself and its own shows on its own site."
+  },
+  {
+    "id": "ishyo-arts-centre",
+    "name": "Ishyo Arts Centre",
+    "url": "https://www.ishyoartscentre.org/",
+    "kind": "mixed",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Kigali arts NGO that runs Kina Festival and other festivals. Mostly organisation text; may yield nothing until festival dates are posted. Arts centre promoting its own festivals and venue on its own site."
+  },
+  {
+    "id": "azizi-life-experiences",
+    "name": "Azizi Life",
+    "url": "https://visit-rwanda.azizilife.com/",
+    "kind": "place",
+    "enabled": true,
+    "imagesAllowed": true,
+    "followLinks": 0,
+    "notes": "Azizi Life's own page for its hotel and artisan experiences near Muhanga. robots.txt allows * (it blocks AI training crawlers and sets ai-train=no, which we respect: we only extract, never train). No ai-input signal is set. Azizi Life promoting its own hotel and experiences on its own site."
+  },
+  {
+    "id": "azizi-life-shop",
+    "name": "Azizi Life",
+    "url": "https://www.azizilife.com/shop",
+    "kind": "item",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 12,
+    "notes": "Off until this maker agrees to be listed on Epiphany (they're a partnership lead, not a listing yet).'s rule. Images go to image_candidate for review."
+  },
+  {
+    "id": "question-coffee",
+    "name": "Question Coffee",
+    "url": "https://www.questioncoffee.com/shop/",
+    "kind": "item",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 12,
+    "notes": "Off until this maker agrees to be listed on Epiphany (they're a partnership lead, not a listing yet).'s rule. Images go to image_candidate for review."
+  },
+  {
+    "id": "eventbrite-kigali",
+    "name": "Eventbrite",
+    "url": "https://www.eventbrite.com/d/rwanda--kigali/events/",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Terms of Service section 13 forbid scraping, crawling or any automated means to extract data. Do not enable. Ask organisers to list directly instead."
+  },
+  {
+    "id": "allevents-kigali",
+    "name": "AllEvents",
+    "url": "https://allevents.in/kigali",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Aggregator that republishes other people's events; robots.txt allows generic bots but its terms page could not be checked. Off until Tobi reviews the terms. Prefer the organisers' own pages."
+  },
+  {
+    "id": "ticqet",
+    "name": "Ticqet",
+    "url": "https://www.ticqet.rw/",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Direct competitor (confirmed by Tobi). Its events load with JavaScript and BK Arena sells through it. Do not scrape a competitor; approach organisers instead."
+  },
+  {
+    "id": "bk-arena-events",
+    "name": "BK Arena",
+    "url": "https://bkarena.rw/events/",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Official page loads, but the events come from a Ticqet widget via JavaScript, so the HTML has no listings. Ask BK Arena for a feed or list them by hand."
+  },
+  {
+    "id": "visit-rwanda-events",
+    "name": "Visit Rwanda",
+    "url": "https://visitrwanda.com/events/",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Official RDB page loads, but its event list is built with JavaScript and the HTML has none. The site's event pages found through its sitemap (Ironman, Africa CEO Forum, Move Afrika) were past or had no year."
+  },
+  {
+    "id": "rcb-events",
+    "name": "Rwanda Convention Bureau",
+    "url": "https://rcb.rw/events",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Official conference calendar, but it is rendered in the browser (Next.js) with no data in the HTML. Would need a headless browser or an RCB feed."
+  },
+  {
+    "id": "kcc-rw",
+    "name": "kcc.rw",
+    "url": "https://www.kcc.rw/",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Not the official Kigali Convention Centre site: it is a travel blog with car hire and gorilla trekking ads, and /events is a 404. Do not use as a source."
+  },
+  {
+    "id": "goethe-kigali",
+    "name": "Goethe-Institut Kigali",
+    "url": "https://www.goethe.de/ins/rw/en/ver.cfm",
+    "kind": "mixed",
+    "enabled": false,
+    "imagesAllowed": false,
+    "followLinks": 0,
+    "notes": "Returns 403 Forbidden to our bot. Respect the block."
+  }
+]

@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Epiphany — Where Rwanda Moves, Eats, and Connects</title>
-  <meta name="description" content="Tourism, marketplace, live events, and Rwanda stories — all in one platform. Sign up free.">
+  <meta name="description" content="Events, places to go and things to buy in Rwanda. Browse for free; sign in only when you register or book.">
   <link rel="stylesheet" href="css/main.css">
   <style>
     .ft-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:14px; }
     @media(min-width:640px){ .ft-grid { grid-template-columns:repeat(4,1fr); } }
   </style>
 </head>
-<body style="background:var(--primary);color:#fff;overflow-x:hidden;">
+<body class="ep-landing" data-page="home" style="background:var(--primary);color:#fff;overflow-x:hidden;">
 
 <!-- ── SITE NAV ─────────────────────────────────────────────────────────── -->
 <nav class="site-nav">
@@ -22,12 +22,13 @@
     Epiphany
   </a>
   <div class="site-nav-links">
-    <a href="tourism-info.html">Tourism</a>
-    <a href="marketplace-info.html">Marketplace</a>
-    <a href="events-info.html">Events</a>
-    <a href="stories-info.html">Articles</a>
+    <a href="#whats-on" data-jump-type="event">Events</a>
+    <a href="#whats-on" data-jump-type="place">Places</a>
+    <a href="#whats-on" data-jump-type="item">Shop</a>
+    <a href="map.html">Map</a>
+    <a href="post.html">Post a listing</a>
   </div>
-  <a href="auth.html" class="btn btn-gold btn-sm">Get Started</a>
+  <a href="login.html" class="btn btn-gold btn-sm" id="nav-account">Sign in</a>
 </nav>
 
 <!-- ── HERO ─────────────────────────────────────────────────────────────── -->
@@ -42,15 +43,68 @@
       Rwanda's complete platform
     </div>
     <h1 class="hero-h1">Where Rwanda<br><span class="gold-grad">moves, eats,</span><br>and connects</h1>
-    <p class="hero-p">Tourism, marketplace, live events, and Rwanda stories — all in one place. Discover the Land of a Thousand Hills.</p>
+    <p class="hero-p">Events, places to go and things to buy across Rwanda, all in one place. Discover the Land of a Thousand Hills.</p>
     <div class="hero-btns">
-      <a href="auth.html" class="btn btn-gold btn-lg">Get Started Free</a>
-      <a href="welcome.html" class="btn btn-outline-white btn-lg">Learn More</a>
+      <a href="#whats-on" class="btn btn-gold btn-lg">See what's on</a>
+      <a href="map.html" class="btn btn-outline-white btn-lg">Open the map</a>
     </div>
-    <p class="hero-note">Free to use &bull; No credit card required</p>
+    <p class="hero-note">Browse without an account &bull; Sign in only to register or book</p>
   </div>
   <div class="scroll-indicator">
     <div class="scroll-mouse"><div class="scroll-dot"></div></div>
+  </div>
+</section>
+
+<!-- ── WHAT'S ON (live listings: events, places, things to buy) ───────────── -->
+<section class="l-section ep-whatson" id="whats-on">
+  <div class="l-container">
+    <div class="ep-whatson-head">
+      <div>
+        <p class="l-eyebrow">Live on Epiphany</p>
+        <h2 class="l-h2" id="hello">What's on in Rwanda</h2>
+      </div>
+      <a href="map.html" class="btn btn-outline-white">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        See it on the map
+      </a>
+    </div>
+
+    <div class="ep-searchbar">
+      <div class="input-wrap" style="flex:1;">
+        <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q" class="input has-icon" type="search" placeholder="Search events, places, things to buy" aria-label="Search" autocomplete="off">
+      </div>
+      <button type="button" class="btn btn-gold" id="near" aria-pressed="false">Near me</button>
+    </div>
+
+    <div class="ep-typetabs" id="types" role="group" aria-label="What to show"></div>
+    <div class="filters-row ep-row-flush" id="cats" role="group" aria-label="Category" hidden></div>
+    <div class="filters-row ep-row-flush" id="whens" role="group" aria-label="When" hidden></div>
+
+    <div id="results" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ── POST A LISTING (operators) ──────────────────────────────────────────── -->
+<section class="l-section" style="background:hsla(220,70%,45%,.5);">
+  <div class="l-container">
+    <div class="feat-grid">
+      <div>
+        <div class="gold-pill" style="display:inline-flex;margin-bottom:16px;">For organisers, places and sellers</div>
+        <h2 class="l-h2">Post your event, place or shop for free</h2>
+        <p class="l-p">Create an account, become an operator and post in a few minutes. An automatic check reads every listing: if it passes, it goes live straight away; if not, you see exactly what to fix. People reach you on WhatsApp or pay you with MoMo, and Epiphany never touches the money.</p>
+        <div class="hero-btns" style="justify-content:flex-start;">
+          <a href="post.html" class="btn btn-gold btn-lg">Post a listing</a>
+          <a href="privacy.html" class="btn btn-outline-white btn-lg">How we use your data</a>
+        </div>
+      </div>
+      <ol class="ep-steps">
+        <li><strong>Sign in</strong><span>One account for booking and posting.</span></li>
+        <li><strong>Become an operator</strong><span>Your name, phone, WhatsApp and optional MoMo merchant code.</span></li>
+        <li><strong>Post</strong><span>Event, place or item: pick a category, add a photo, drop a pin on the map.</span></li>
+        <li><strong>Automatic check</strong><span>Live in seconds if it passes. Clear fixes if it doesn't.</span></li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -64,7 +118,7 @@
     <div class="preview-grid">
       <a href="tourism-info.html" class="preview-card" style="text-decoration:none;color:inherit;">
         <div class="preview-card-img">
-          <img src="images/volcanoes-np.jpg" alt="Tourism">
+          <img src="images/places/vnp.webp" alt="Volcanoes National Park" title="Photo: Nina R, CC BY 2.0, via Wikimedia Commons" loading="lazy">
           <div class="preview-card-overlay"></div>
         </div>
         <div class="preview-card-icon">
@@ -78,7 +132,7 @@
       </a>
       <a href="marketplace-info.html" class="preview-card" style="text-decoration:none;color:inherit;">
         <div class="preview-card-img">
-          <img src="images/rwandan-crafts.jpg" alt="Marketplace">
+          <img src="images/places/kimironko.webp" alt="Kimironko Market, Kigali" title="Photo: Hanay, CC BY-SA 3.0, via Wikimedia Commons" loading="lazy">
           <div class="preview-card-overlay"></div>
         </div>
         <div class="preview-card-icon">
@@ -135,10 +189,10 @@
         </div>
         <h2 class="l-h2">Tourism &amp; Activities</h2>
         <p class="l-p">Curated itineraries, hotel bookings, gorilla treks, and the heart of Rwanda's breathtaking landscapes — all in one place.</p>
-        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+        <a href="#whats-on" class="btn btn-gold btn-lg">See what's on</a>
       </div>
       <div class="feat-img">
-        <img src="images/volcanoes-np.jpg" alt="Volcanoes National Park Rwanda" loading="lazy">
+        <img src="images/places/vnp.webp" alt="Volcanoes National Park, Rwanda" title="Photo: Nina R, CC BY 2.0, via Wikimedia Commons" loading="lazy">
         <div class="feat-img-badge">Volcanoes National Park</div>
       </div>
     </div>
@@ -156,11 +210,11 @@
         </div>
         <h2 class="l-h2">Rwandan Marketplace</h2>
         <p class="l-p">From Kigali artisans to coffee growers in the Western Province — buy authentic Rwandan products in Rwandan Francs, supporting local makers directly.</p>
-        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+        <a href="#whats-on" class="btn btn-gold btn-lg">See what's on</a>
       </div>
       <div class="feat-img">
-        <img src="images/rwandan-crafts.jpg" alt="Rwandan crafts and marketplace" loading="lazy">
-        <div class="feat-img-badge">Made in Rwanda</div>
+        <img src="images/places/kimironko.webp" alt="Kimironko Market, Kigali" title="Photo: Hanay, CC BY-SA 3.0, via Wikimedia Commons" loading="lazy">
+        <div class="feat-img-badge">Kimironko Market, Kigali</div>
       </div>
     </div>
   </div>
@@ -177,7 +231,7 @@
         </div>
         <h2 class="l-h2">Live Events</h2>
         <p class="l-p">Events happening across Rwanda — concerts at Kigali Arena, cycling races, cultural festivals, business summits. Book tickets and get directions instantly.</p>
-        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+        <a href="#whats-on" class="btn btn-gold btn-lg">See what's on</a>
       </div>
       <div class="feat-img">
         <img src="images/rwanda-events.jpg" alt="Live events in Rwanda" loading="lazy">
@@ -198,7 +252,7 @@
         </div>
         <h2 class="l-h2">Articles &amp; Stories</h2>
         <p class="l-p">News, travel guides, business insights, and culture — a curated read that keeps you connected to what matters in Rwanda, updated daily.</p>
-        <a href="auth.html" class="btn btn-gold btn-lg">Explore in the App</a>
+        <a href="#whats-on" class="btn btn-gold btn-lg">See what's on</a>
       </div>
       <div class="feat-img">
         <img src="images/rwanda-stories.jpg" alt="Rwanda articles and stories" loading="lazy">
@@ -307,9 +361,11 @@
   <div class="l-container">
     <div class="gold-pill" style="display:inline-flex;margin-bottom:20px;">Made in Rwanda</div>
     <h2 class="l-h2">Ready to explore Rwanda?</h2>
-    <p class="l-p" style="max-width:500px;margin:0 auto 32px;">Sign up free and start discovering the best of Rwanda — from gorilla treks to local artisans.</p>
-    <a href="auth.html" class="btn btn-gold btn-lg">Get Started Free</a>
-    <p class="hero-note" style="margin-top:16px;">No credit card required</p>
+    <p class="l-p" style="max-width:500px;margin:0 auto 32px;">Browse everything for free. Create an account only when you want to register for an event, book a visit or order.</p>
+    <div class="hero-btns">
+      <a href="#whats-on" class="btn btn-gold btn-lg">See what's on</a>
+      <a href="post.html" class="btn btn-outline-white btn-lg">Post a listing</a>
+    </div>
   </div>
 </section>
 
@@ -328,16 +384,19 @@
       </div>
       <div class="footer-col">
         <h4>Explore</h4>
+        <a href="#whats-on">What's on</a>
+        <a href="map.html">Map</a>
         <a href="tourism-info.html">Tourism</a>
         <a href="marketplace-info.html">Marketplace</a>
         <a href="events-info.html">Events</a>
-        <a href="stories-info.html">Articles</a>
       </div>
       <div class="footer-col">
         <h4>Account</h4>
-        <a href="auth.html">Sign In</a>
-        <a href="auth.html">Create Account</a>
-        <a href="profile.html">Profile</a>
+        <a href="login.html">Sign In</a>
+        <a href="login.html?mode=up">Create Account</a>
+        <a href="account.html">My account</a>
+        <a href="post.html">Post a listing</a>
+        <a href="privacy.html">Privacy policy</a>
       </div>
       <div class="footer-col">
         <h4>Company</h4>
@@ -353,5 +412,6 @@
   </div>
 </footer>
 
+<script src="js/ep.js"></script>
 </body>
 </html>

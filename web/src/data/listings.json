@@ -1,0 +1,688 @@
+{
+  "listings": [
+    {
+      "id": "p-kgm",
+      "type": "place",
+      "category": "History & memorials",
+      "title": "Kigali Genocide Memorial",
+      "description": "Memorial and museum in Gisozi, Kigali, and the final resting place of more than 250,000 victims of the 1994 Genocide against the Tutsi. Check opening hours and visiting guidance with the memorial before you go.",
+      "image": "/images/places/kgm.webp",
+      "location": {
+        "name": "Gisozi, Kigali",
+        "lat": -1.9306,
+        "lng": 30.0606
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Fanny Schertzer",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kigali_Memorial_Centre_3.jpg"
+      },
+      "imageSmall": "/images/places/kgm-640.webp",
+      "status": "live"
+    },
+    {
+      "id": "p-vnp",
+      "type": "place",
+      "category": "Nature & parks",
+      "title": "Volcanoes National Park",
+      "description": "National park in Musanze District, in the Virunga volcanoes, home to mountain gorillas and golden monkeys. Trekking needs a permit booked in advance through the Rwanda Development Board.",
+      "image": "/images/places/vnp.webp",
+      "location": {
+        "name": "Kinigi, Musanze",
+        "lat": -1.4313,
+        "lng": 29.5919
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Nina R",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Volcanoes_National_Park_Rwanda.jpg"
+      },
+      "imageSmall": "/images/places/vnp-640.webp",
+      "status": "live"
+    },
+    {
+      "id": "p-kivu",
+      "type": "place",
+      "category": "Day trips",
+      "title": "Lake Kivu at Rubavu",
+      "description": "One of Africa's Great Lakes, on Rwanda's border with the DR Congo. The lakeshore at Rubavu (Gisenyi) has beaches, boat trips and walks along the water.",
+      "image": "/images/places/kivu.webp",
+      "location": {
+        "name": "Rubavu",
+        "lat": -1.695,
+        "lng": 29.258
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Davyimage",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gisenyi_view_at_kivu_lac.jpg"
+      },
+      "imageSmall": "/images/places/kivu-640.webp",
+      "status": "live"
+    },
+    {
+      "id": "p-inema",
+      "type": "place",
+      "category": "Museums & galleries",
+      "title": "Inema Arts Center",
+      "description": "Contemporary art centre in Kacyiru, Kigali, showing and selling work by Rwandan artists.",
+      "image": "/images/places/inema.webp",
+      "location": {
+        "name": "Kacyiru, Kigali",
+        "lat": -1.9441,
+        "lng": 30.0905
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Jim Joel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Inema_Art_Center.jpg"
+      },
+      "imageSmall": "/images/places/inema-640.webp",
+      "status": "live"
+    },
+    {
+      "id": "p-kimironko",
+      "type": "place",
+      "category": "Markets",
+      "title": "Kimironko Market",
+      "description": "One of Kigali's biggest markets, in Gasabo District: fresh produce, kitenge fabric, tailors and crafts under one roof.",
+      "image": "/images/places/kimironko.webp",
+      "location": {
+        "name": "Kimironko, Kigali",
+        "lat": -1.9496,
+        "lng": 30.126
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Hanay",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D7%94%D7%A9%D7%95%D7%A7_%D7%94%D7%9E%D7%A8%D7%9B%D7%96%D7%99_%D7%A7%D7%99%D7%9E%D7%99%D7%A8%D7%95%D7%A0%D7%A7%D7%95_%D7%91%D7%A7%D7%99%D7%92%D7%90%D7%9C%D7%99_%D7%91%D7%99%D7%A8%D7%AA_%D7%A8%D7%95%D7%90%D7%A0%D7%93%D7%94_(15).jpg"
+      },
+      "imageSmall": "/images/places/kimironko-640.webp",
+      "status": "live"
+    },
+    {
+      "id": "p-nyungwe",
+      "type": "place",
+      "category": "Nature & parks",
+      "title": "Nyungwe National Park",
+      "description": "About 1,019 km² of mountain rainforest in Rwanda's southwest, home to 13 primate species including chimpanzees and big troops of colobus monkeys. The canopy walkway, reached on the Igishigishigi trail with a guide, takes you out over the treetops. Book walks and primate trekking through the park or Visit Rwanda.",
+      "image": "/images/places/nyungwe.webp",
+      "imageSmall": "/images/places/nyungwe-640.webp",
+      "location": {
+        "name": "Southwest Rwanda (Western and Southern provinces)",
+        "lat": -2.5591,
+        "lng": 29.2939
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Laeliza23",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nyungwe_canopy_walk.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-akagera",
+      "type": "place",
+      "category": "Nature & parks",
+      "title": "Akagera National Park",
+      "description": "1,122 km² of savannah, woodland, wetlands and lakes along the Tanzanian border, run jointly by African Parks and the Rwanda Development Board since 2010. Lions returned in 2015 and black rhinos in 2017, which makes it Rwanda's only Big Five park. You can self-drive or book a guided game drive or boat trip.",
+      "image": "/images/places/akagera.webp",
+      "imageSmall": "/images/places/akagera-640.webp",
+      "location": {
+        "name": "Kayonza, Eastern Province",
+        "lat": -1.6463,
+        "lng": 30.7448
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Alex shema",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Akagera_National_Park_Giraffes.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-gishwati",
+      "type": "place",
+      "category": "Nature & parks",
+      "title": "Gishwati-Mukura National Park",
+      "description": "Rwanda's youngest national park joins two restored forests, Gishwati and Mukura. It was created by law in 2015, has been run by RDB since 2019, and became a UNESCO biosphere reserve in 2020. Chimpanzees live here, and their numbers have grown as the forest has been restored.",
+      "image": "/images/places/gishwati-mukura.webp",
+      "imageSmall": "/images/places/gishwati-mukura-640.webp",
+      "location": {
+        "name": "Rutsiro and Ngororero, Western Province",
+        "lat": -1.7908,
+        "lng": 29.4542
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Andr96",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gishwati_Natural_Forest_01.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-kcc",
+      "type": "place",
+      "category": "Landmarks",
+      "title": "Kigali Convention Centre",
+      "description": "The dome you see from all over Kigali. Opened in 2016, the complex holds a 2,600-seat main auditorium, meeting rooms, offices and the Radisson Blu hotel, and hosts big events such as CHOGM 2022. At night the dome lights up in changing colours.",
+      "image": "/images/places/kcc.webp",
+      "imageSmall": "/images/places/kcc-640.webp",
+      "location": {
+        "name": "Kimihurura, Gasabo, Kigali",
+        "lat": -1.9553,
+        "lng": 30.0938
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Emmanuelkwizera",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:An_aerial_of_Kigali_Convention_Center_on_June_19,_2019._Photo_by_Emmanuel_Kwizera.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-nyamata",
+      "type": "place",
+      "category": "History & memorials",
+      "title": "Nyamata Genocide Memorial",
+      "description": "A former Catholic church about 30 km south of Kigali where thousands of Tutsi who had sought refuge were killed in April 1994. The church and the graves beside it are now a memorial, and since 2023 it is one of four genocide memorial sites on the UNESCO World Heritage List. Visit quietly and follow the guides' instructions.",
+      "image": "/images/places/nyamata.webp",
+      "imageSmall": "/images/places/nyamata-640.webp",
+      "location": {
+        "name": "Nyamata, Bugesera, Eastern Province",
+        "lat": -2.1489,
+        "lng": 30.0939
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Dave Proffer",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nyamata_Genocide_Memorial_Church_-_Flickr_-_Dave_Proffer_(11).jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-murambi",
+      "type": "place",
+      "category": "History & memorials",
+      "title": "Murambi Genocide Memorial",
+      "description": "A technical school that was still being built in 1994, where Tutsi were told to gather for safety and tens of thousands were then killed in April 1994. More than 50,000 victims are buried here. The memorial is on the UNESCO World Heritage List and shows preserved remains, which many visitors find very hard to see; prepare yourself before you go.",
+      "image": "/images/places/murambi.webp",
+      "imageSmall": "/images/places/murambi-640.webp",
+      "location": {
+        "name": "Murambi, Nyamagabe, Southern Province",
+        "lat": -2.4549,
+        "lng": 29.5677
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Score Beethoven",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Murambi_Genocide_Memorial_130.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-ntarama",
+      "type": "place",
+      "category": "History & memorials",
+      "title": "Ntarama Genocide Memorial",
+      "description": "A small brick church in Bugesera where about 5,000 Tutsi who had sheltered inside were killed on 15 April 1994. It is now one of Rwanda's national genocide memorials and is often visited together with Nyamata, a short drive away.",
+      "image": "/images/places/ntarama.webp",
+      "imageSmall": "/images/places/ntarama-640.webp",
+      "location": {
+        "name": "Ntarama, Bugesera, Eastern Province",
+        "lat": -2.1126,
+        "lng": 30.0501
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Adam Jones, Ph.D.",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Exterior_of_Ntarama_Genocide_Memorial_Site_-_Rwanda_-_01.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-cag",
+      "type": "place",
+      "category": "History & memorials",
+      "title": "Campaign Against Genocide Museum",
+      "description": "Inside Rwanda's Parliament, where a 600-strong RPA battalion was based in 1994, this museum tells how the RPA fought to stop the Genocide against the Tutsi. It opened in 2017. The building still carries shell and bullet holes from the fighting, and monuments on the grounds mark key moments.",
+      "image": "/images/places/cag-museum.webp",
+      "imageSmall": "/images/places/cag-museum-640.webp",
+      "location": {
+        "name": "Parliament building, Kimihurura, Kigali",
+        "lat": -1.9523,
+        "lng": 30.099
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Emmanuelkwizera",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:An_aerial_view_of_new_look_of_Rwanda_Parliament_Building_in_Kimihurura,_Kigali_on_May_16,_2019._Emmanuel_Kwizera.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-kings-palace",
+      "type": "place",
+      "category": "Museums & galleries",
+      "title": "King's Palace Museum (Rukari), Nyanza",
+      "description": "On Rukari hill in Nyanza, the old royal capital, you can walk into a full-size replica of the traditional thatched royal house, then see the 1930s palace of King Mutara III Rudahigwa. Out back, keepers still sing to the long-horned Inyambo cattle. It opened as a museum in 2008; pair it with the Ethnographic Museum in Huye.",
+      "image": "/images/places/kings-palace.webp",
+      "imageSmall": "/images/places/kings-palace-640.webp",
+      "location": {
+        "name": "Rukari, Nyanza, Southern Province",
+        "lat": -2.3602,
+        "lng": 29.7394
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Yakov Fedorov",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:King%27s_Palace_Museum_2022-1.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-ethnographic",
+      "type": "place",
+      "category": "Museums & galleries",
+      "title": "Ethnographic Museum, Huye",
+      "description": "Rwanda's main museum of traditional life, opened in 1989 in a building given by Belgium. Its galleries cover farming, hunting, crafts, clothing, traditional architecture and history. Also called the National Museum of Rwanda, it sits beside the main road into Huye.",
+      "image": "/images/places/ethnographic-museum.webp",
+      "imageSmall": "/images/places/ethnographic-museum-640.webp",
+      "location": {
+        "name": "Huye (Butare), Southern Province",
+        "lat": -2.5887,
+        "lng": 29.7451
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Amakuru",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:RwandaNationalMuseum.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-kandt",
+      "type": "place",
+      "category": "Museums & galleries",
+      "title": "Kandt House Museum",
+      "description": "The house of Richard Kandt, the German official who set up Kigali as an administrative post in 1907 and built this home soon after. Once Rwanda's natural history museum, it reopened in 2017 as the Kandt House Museum, telling the story of Rwanda and Kigali before and during colonial rule. Good views over the city from the garden.",
+      "image": "/images/places/kandt-house.webp",
+      "imageSmall": "/images/places/kandt-house-640.webp",
+      "location": {
+        "name": "KN 90 St, Nyarugenge, Kigali",
+        "lat": -1.9466,
+        "lng": 30.0532
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Adygrafix250",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kandt_House_Museum_(8).jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-art-museum",
+      "type": "place",
+      "category": "Museums & galleries",
+      "title": "Rwanda Art Museum",
+      "description": "Contemporary art by Rwandan and international artists, shown in the former presidential palace at Kanombe. Debris from the presidential jet shot down on 6 April 1994 still lies in the garden. Visit Rwanda lists it as open daily 8am to 6pm, closed on 7 April.",
+      "image": "/images/places/rwanda-art-museum.webp",
+      "imageSmall": "/images/places/rwanda-art-museum-640.webp",
+      "location": {
+        "name": "Kanombe, Kicukiro, Kigali (near the airport)",
+        "lat": -1.9753,
+        "lng": 30.173
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Cnyirahabihirwe12345",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Outside_Presidential_Palace_Museum_Kigali_Rwanda_29.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-nyamirambo",
+      "type": "place",
+      "category": "Day trips",
+      "title": "Nyamirambo walking tour",
+      "description": "One of Kigali's oldest and liveliest neighbourhoods: tailors, salons, mosques and street life all the way up the hill. Since 2009 the Nyamirambo Women's Center has run walking tours led by its members, ending with a home-cooked Rwandan lunch, and the fee supports the centre's work with local women.",
+      "image": "/images/places/nyamirambo.webp",
+      "imageSmall": "/images/places/nyamirambo-640.webp",
+      "location": {
+        "name": "Nyamirambo, Nyarugenge, Kigali",
+        "lat": -1.99,
+        "lng": 30.0461
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Francisco Anzola",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Green_mosque_Kigali.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-mount-kigali",
+      "type": "place",
+      "category": "Nature & parks",
+      "title": "Mount Kigali",
+      "description": "The big hill on Kigali's west side, about 1,850 m at the top. Most people walk up from Nyamirambo through eucalyptus and small farms; give it 2 to 3 hours there and back. Near the top, Fazenda Sengha has horse riding and other outdoor activities, and the views stretch across the city.",
+      "image": "/images/places/mount-kigali.webp",
+      "imageSmall": "/images/places/mount-kigali-640.webp",
+      "location": {
+        "name": "Nyarugenge, Kigali",
+        "lat": -1.9675,
+        "lng": 30.0381
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "JA ALT",
+        "license": "Public domain",
+        "licenseUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mount_Kigali.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-muhazi",
+      "type": "place",
+      "category": "Day trips",
+      "title": "Lake Muhazi",
+      "description": "A long, narrow lake (about 37 km end to end) winding through the hills east of Kigali. The Rwamagana shore is roughly 45 minutes from the city, with lakeside hotels, boat rides and fresh tilapia. Fishermen head out early morning and late afternoon.",
+      "image": "/images/places/lake-muhazi.webp",
+      "imageSmall": "/images/places/lake-muhazi-640.webp",
+      "location": {
+        "name": "Rwamagana, Gasabo and Gicumbi, east of Kigali",
+        "lat": -1.8537,
+        "lng": 30.4076
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Kchorst",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Canoe_on_Lake_Muhazi,_Rwanda,_Africa.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-twin-lakes",
+      "type": "place",
+      "category": "Day trips",
+      "title": "Twin Lakes Burera and Ruhondo",
+      "description": "Two steep-sided lakes east of Musanze, with the Virunga volcanoes behind them. Burera drains into Ruhondo at Ntaruka, where the drop between the two is used for hydropower. Come for boat trips between the islands, hillside walks and quiet lakeside lodges.",
+      "image": "/images/places/twin-lakes.webp",
+      "imageSmall": "/images/places/twin-lakes-640.webp",
+      "location": {
+        "name": "Burera and Musanze, Northern Province",
+        "lat": -1.4339,
+        "lng": 29.7753
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Olivier wood",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_burera_lake.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-car-free-zone",
+      "type": "place",
+      "category": "Landmarks",
+      "title": "Kigali Car-Free Zone (Imbuga City Walk)",
+      "description": "A stretch of KN 4 Avenue in central Kigali, between City Hall and the banks, that has been closed to cars since 2015. Rebuilt from 2021 as Imbuga City Walk, it has benches, trees, kiosks, a kids' play area and free Wi-Fi. Handy for a coffee and a sit-down between errands in town.",
+      "image": "/images/places/car-free-zone.webp",
+      "imageSmall": "/images/places/car-free-zone-640.webp",
+      "location": {
+        "name": "KN 4 Ave, Nyarugenge (city centre), Kigali",
+        "lat": -1.9496,
+        "lng": 30.06
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "BalukuBrian",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kigali_Car_free_Zone_02.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-nyandungu",
+      "type": "place",
+      "category": "Nature & parks",
+      "title": "Nyandungu Eco-Park",
+      "description": "Kigali's restored wetland park: about 121 hectares of wetland and forest with walking and cycling paths, a medicinal garden and plenty of birds. It opened to the public in July 2022 and is run by QA Venue Solutions with the government. Good for a long walk or run without leaving the city.",
+      "image": "/images/places/nyandungu.webp",
+      "imageSmall": "/images/places/nyandungu-640.webp",
+      "location": {
+        "name": "Nyandungu, Gasabo, Kigali (between Remera and Kabuga)",
+        "lat": -1.954,
+        "lng": 30.147
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Aline NDACYAYISENGA",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nature_and_Cloud_view_in_Nyandungu_Eco_Tourism_Park.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "p-bisesero",
+      "type": "place",
+      "category": "History & memorials",
+      "title": "Bisesero Genocide Memorial",
+      "description": "Tutsi who fled to the Bisesero hills in 1994 resisted their attackers, and around 40,000 people were killed where the memorial now stands. Known as the memorial of resistance, it is one of four Rwandan genocide memorial sites on the UNESCO World Heritage List, overlooking the hills above Lake Kivu.",
+      "image": "/images/places/bisesero.webp",
+      "imageSmall": "/images/places/bisesero-640.webp",
+      "location": {
+        "name": "Bisesero, Karongi, Western Province",
+        "lat": -2.192,
+        "lng": 29.3413
+      },
+      "price": null,
+      "operator": null,
+      "source": "admin",
+      "photoCredit": {
+        "author": "Adam Jones, Ph.D.",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bisesero_Genocide_Memorial_-_Near_Karongi-Kibuye_-_Western_Rwanda.jpg"
+      },
+      "status": "live"
+    },
+    {
+      "id": "e-pfl-africa-finals-2026",
+      "type": "event",
+      "category": "Sports",
+      "title": "PFL Africa 2026 Finals",
+      "description": "The Professional Fighters League's African season ends in Kigali: 13 fights, with Angola's Shido Boris Esperança against Nigeria's David Samuel in the welterweight final. Each champion takes US$100,000. Prelims from 3 PM, main card from 6 PM (times from a fan site; confirm with PFL).",
+      "image": null,
+      "imageSmall": null,
+      "imageCandidate": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/10/12/116515.jpeg",
+        "owner": "The New Times (Rwanda); photo likely supplied by PFL. Copyrighted, do not reuse without permission."
+      },
+      "location": {
+        "name": "BK Arena, Remera, Kigali",
+        "lat": -1.9531,
+        "lng": 30.1156
+      },
+      "date": "2026-12-12T18:00:00+02:00",
+      "price": null,
+      "capacity": null,
+      "operator": null,
+      "source": "scraped",
+      "sourceName": "Professional Fighters League (PFL Africa)",
+      "sourceUrl": "https://www.newtimes.co.rw/article/39631/sports/kigali-to-host-2026-pfl-africa-finals-in-december",
+      "photoCredit": null,
+      "status": "pending"
+    },
+    {
+      "id": "e-kivumbi-king-cyacyana",
+      "type": "event",
+      "category": "Music",
+      "title": "Kivumbi King: The Evolution of Cyacyana",
+      "description": "Rwandan rapper and singer Kivumbi King's first headline arena show, with Uganda's Joshua Baraka on the bill. Organised by Intore Entertainment.",
+      "image": null,
+      "imageSmall": null,
+      "imageCandidate": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/10/28/117690.jpg",
+        "owner": "The New Times, credited 'Courtesy' (photo of Kivumbi King). Copyrighted."
+      },
+      "location": {
+        "name": "BK Arena, Remera, Kigali",
+        "lat": -1.9531,
+        "lng": 30.1156
+      },
+      "date": "2026-12-27T00:00:00+02:00",
+      "price": null,
+      "capacity": null,
+      "operator": null,
+      "source": "scraped",
+      "sourceName": "Intore Entertainment",
+      "sourceUrl": "https://www.newtimes.co.rw/article/40031/entertainment/music/kivumbi-king-brings-the-evolution-of-cyacyana-to-bk-arena",
+      "photoCredit": null,
+      "status": "pending"
+    },
+    {
+      "id": "e-ahaic-2027",
+      "type": "event",
+      "category": "Business & tech",
+      "title": "Africa Health Agenda International Conference (AHAIC 2027)",
+      "description": "Africa's big health policy conference, convened by Amref Health Africa, Rwanda's Ministry of Health, WHO AFRO and Africa CDC. Youth Conference and Walk for Change on 28 Feb; main conference 1 to 3 March. Hybrid, with some sessions streamed.",
+      "image": null,
+      "imageSmall": null,
+      "imageCandidate": {
+        "url": "https://ahaic.org/wp-content/uploads/2025/04/54367301410_0b20bf970c_k.jpg",
+        "owner": "AHAIC / Amref Health Africa (file name suggests Flickr). Copyrighted."
+      },
+      "location": {
+        "name": "Kigali Convention Centre, Kimihurura, Kigali",
+        "lat": -1.9553,
+        "lng": 30.0938
+      },
+      "date": "2027-02-28T00:00:00+02:00",
+      "price": null,
+      "capacity": null,
+      "operator": null,
+      "source": "scraped",
+      "sourceName": "Amref Health Africa with MoH Rwanda, WHO AFRO and Africa CDC",
+      "sourceUrl": "https://ahaic.org/",
+      "photoCredit": null,
+      "status": "pending"
+    },
+    {
+      "id": "e-eapce-2027",
+      "type": "event",
+      "category": "Business & tech",
+      "title": "12th East African Petroleum Conference and Exhibition (EAPCE'27)",
+      "description": "The East African Community's flagship oil and gas conference, held every two years and hosted by Rwanda in 2027. Organisers expect more than 1,500 delegates. Field trips run 5 to 7 and 12 to 14 March. Runs 9 to 11 March 2027.",
+      "image": null,
+      "imageSmall": null,
+      "imageCandidate": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/08/06/112028.jpg",
+        "owner": "The New Times. Copyrighted."
+      },
+      "location": {
+        "name": "Kigali Convention Centre, Kimihurura, Kigali",
+        "lat": -1.9553,
+        "lng": 30.0938
+      },
+      "date": "2027-03-09T00:00:00+02:00",
+      "price": null,
+      "capacity": null,
+      "operator": null,
+      "source": "scraped",
+      "sourceName": "East African Community with the Government of Rwanda",
+      "sourceUrl": "https://eapce.eac.int/index.php/about-eapce27/about-the-eapce27",
+      "photoCredit": null,
+      "status": "pending"
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "_about": "Real, announced events in Rwanda between 2026-12-10 and 2027-03-31, for Tobi to verify and for the scraper. Fields title/category/date/time/location/price/desc match STATIC_EVENTS in site/events.html. price is a number in RWF, 0 = free, null = not published yet (the app's eventCard would print fmtRWF(null), so handle null before showing these). Images are NOT downloaded: they belong to the outlets or organisers named, so ask permission or use the organiser's press kit. 'status' tells you how solid each item is.",
+  "checkedOn": "2026-12-10",
+  "statusKey": {
+    "confirmed": "Date and venue confirmed by the organiser's own page or two independent reports.",
+    "verify": "Reported by one outlet, or a detail conflicts between sources. Call or check the organiser before publishing.",
+    "unverified": "We saw it only in a search-engine summary of an article whose text we could not load. Do not publish until checked."
+  },
+  "events": [
+    {
+      "title": "PFL Africa 2026 Finals",
+      "category": "Sports",
+      "date": "2026-12-12",
+      "time": "3:00 PM prelims, 6:00 PM main card (from Next-Fight, a fan site; confirm with PFL)",
+      "location": "BK Arena, Kigali",
+      "venue": "BK Arena",
+      "address": "Remera, Kigali, next to Amahoro Stadium (address not from an event source; confirm)",
+      "price": null,
+      "priceNote": "Tickets sold through PFL's link pfl.info/Rwandafinals; no prices published in the sources we found.",
+      "desc": "The Professional Fighters League's African season ends in Kigali: 13 fights, with Angola's Shido Boris Esperança against Nigeria's David Samuel in the welterweight final. Each champion takes US$100,000.",
+      "organiser": "Professional Fighters League (PFL Africa)",
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.newtimes.co.rw/article/39631/sports/kigali-to-host-2026-pfl-africa-finals-in-december",
+        "https://mmasucka.com/news/pfl-africa-reveals-full-rwanda-finals-card-for-dec-12/",
+        "https://capitalfm.africa/pfl-africa-finals-head-to-kigali-dec-12-with-usd-300000-at-stake-as-kenyan-fighters-lead-east-african-contingent/",
+        "https://next-fight.com/en/event/pfl-africa-4-2026-finals"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/10/12/116515.jpeg",
+        "owner": "The New Times (Rwanda); photo likely supplied by PFL. Copyrighted, do not reuse without permission."
+      }
+    },
+    {
+      "title": "Théo Bross live in Kigali",
+      "category": "Music",
+      "date": "2026-12-13",
+      "time": null,
+      "location": "L'Espace, Kigali",
+      "venue": "L'Espace",
+      "address": null,
+      "price": null,
+      "desc": "Concert by Théo Bross, one of several international acts booked for Kigali's festive season.",
+      "organiser": null,
+      "status": "unverified",
+      "sourceUrls": [
+        "https://www.newtimes.co.rw/article/40967/entertainment/music/where-to-catch-international-music-stars-in-kigali-this-december"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/12/04/120441.jpg",
+        "owner": "The New Times, credited 'Courtesy' (artist collage). Copyrighted."
+      },
+      "verifyNote": "The article (4 Dec 2026) names Théo Bross in its photo caption, but its body would not load for us. Date and venue come from a search-engine summary of it. Read the article or the promoter's post before using."
+    },
+    {
+      "title": "Odeal live in Kigali",
+      "category": "Music",
+      "date": "2026-12-16",
+      "time": null,
+      "location": "Zaria Court, Kigali",
+      "venue": "Zaria Court",
+      "address": null,
+      "price": null,
+      "desc": "British-Nigerian singer Odeal performs in Kigali as part of the December concert season.",
+      "organiser": null,
+      "status": "unverified",
+      "sourceUrls": [
+        "https://www.newtimes.co.rw/article/40967/entertainment/music/where-to-catch-international-music-stars-in-kigali-this-december"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/12/04/120441.jpg",
+        "owner": "The New Times, credited 'Courtesy'. Copyrighted."
+      },
+      "verifyNote": "Same as Théo Bross: Odeal is named in the caption; date and venue are from a search summary of the article."
+    },
+    {
+      "title": "Musa Keys live in Kigali",
+      "category": "Music",
+      "date": "2026-12-19",
+      "time": null,
+      "location": "Mundi Center, Kigali",
+      "venue": "Mundi Center",
+      "address": null,
+      "price": null,
+      "desc": "South African amapiano producer and singer Musa Keys plays Kigali in the festive season line-up.",
+      "organiser": null,
+      "status": "unverified",
+      "sourceUrls": [
+        "https://www.newtimes.co.rw/article/40967/entertainment/music/where-to-catch-international-music-stars-in-kigali-this-december"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/12/04/120441.jpg",
+        "owner": "The New Times, credited 'Courtesy'. Copyrighted."
+      },
+      "verifyNote": "Named in the caption; date and venue from a search summary of the article only."
+    },
+    {
+      "title": "Chorale de Kigali Christmas Carols Concert (60th anniversary)",
+      "category": "Music",
+      "date": "2026-12-20",
+      "time": "6:00 PM (one report; confirm)",
+      "location": "Kigali Conference and Exhibition Village (KCEV), Kigali",
+      "venue": "Kigali Conference and Exhibition Village (Camp Kigali)",
+      "address": "Kimihurura, Kigali",
+      "price": null,
+      "desc": "Kigali's long-running choir marks 60 years with its annual Christmas carols concert.",
+      "organiser": "Chorale de Kigali",
+      "status": "verify",
+      "sourceUrls": [
+        "https://www.newtimes.co.rw/article/40918/news/featured/chorale-de-kigali-celebrates-60-years-of-music-with-a-special-christmas-carols-concert",
+        "https://allafrica.com/stories/202612030129.html"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/12/02/120287.jpg",
+        "owner": "The New Times, photo credited to Emmanuel Dushimimana. Copyrighted."
+      },
+      "verifyNote": "Date 20 Dec 2026 is confirmed by The New Times (2 Dec). AllAfrica/New Times (3 Dec) gives the venue as Kigali Conference and Exhibition Village; another New Times piece reportedly says 'Camp Kigali', which is the old name for the same site. Time and ticket price not found."
+    },
+    {
+      "title": "Icyambu Live Concert 2026 – Israel Mbonyi",
+      "category": "Music",
+      "date": "2026-12-25",
+      "time": null,
+      "location": "BK Arena, Kigali",
+      "venue": "BK Arena",
+      "address": "Remera, Kigali, next to Amahoro Stadium (confirm)",
+      "price": null,
+      "priceNote": "2026 prices not found. For reference only: the 2024 edition charged RWF 5,000 to 30,000 by section (Paradise.rw). Do not show these as 2026 prices.",
+      "desc": "Gospel singer Israel Mbonyi's Christmas Day concert, now in its fifth edition. The 2025 edition filled BK Arena.",
+      "organiser": "Israel Mbonyi",
+      "status": "verify",
+      "sourceUrls": [
+        "https://allafrica.com/stories/202612030129.html",
+        "https://www.newtimes.co.rw/article/40923/entertainment/music/festive-fever-major-gospel-and-christmas-concerts-you-shouldnt-miss",
+        "https://paradise.rw/Israel-Mbonyi-Fills-BK-Arena-with-Over-10-000-Worshippers-at-Icyambu-4.html"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/12/03/120311.jpeg",
+        "owner": "The New Times, credited 'File' (shows Chorale de Kigali, not Mbonyi). Copyrighted; get an official poster from the organiser instead."
+      },
+      "verifyNote": "Date and venue from one New Times/AllAfrica article (3 Dec 2026). Check Israel Mbonyi's official channels or the ticketing site for time and prices."
+    },
+    {
+      "title": "Kivumbi King: The Evolution of Cyacyana",
+      "category": "Music",
+      "date": "2026-12-27",
+      "time": null,
+      "location": "BK Arena, Kigali",
+      "venue": "BK Arena",
+      "address": "Remera, Kigali, next to Amahoro Stadium (confirm)",
+      "price": null,
+      "priceNote": "Tickets went on sale 10 Nov 2026; prices were not announced in the coverage we found.",
+      "desc": "Rwandan rapper and singer Kivumbi King's first headline arena show, with Uganda's Joshua Baraka on the bill. Organised by Intore Entertainment.",
+      "organiser": "Intore Entertainment",
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://www.newtimes.co.rw/article/40031/entertainment/music/kivumbi-king-brings-the-evolution-of-cyacyana-to-bk-arena",
+        "https://allafrica.com/stories/202610280329.html",
+        "https://umunota.com/en/joshua-baraka-to-perform-alongside-kivumbi-king-at-bk-arena/"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/10/28/117690.jpg",
+        "owner": "The New Times, credited 'Courtesy' (photo of Kivumbi King). Copyrighted."
+      }
+    },
+    {
+      "title": "Tour du Rwanda 2027: One Day Classic (Gicumbi to Nyamata)",
+      "category": "Sports",
+      "date": "2027-02-19",
+      "time": null,
+      "location": "Gicumbi to Nyamata (111 km road race)",
+      "venue": "Public roads",
+      "address": null,
+      "price": 0,
+      "desc": "The 19th Tour du Rwanda opens with a 111 km one-day race from Gicumbi to Nyamata. Free to watch from the roadside.",
+      "organiser": "Rwanda Cycling Federation (FERWACY)",
+      "status": "verify",
+      "sourceUrls": [
+        "https://veloracycling.com/news/tour-du-rwanda-classics-2027",
+        "https://www.ktpress.rw/?p=133849",
+        "https://ktpress.rw/2026/11/rwanda-looks-beyond-tour-du-rwanda-to-build-a-stronger-cycling-calendar/"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.ktpress.rw/wp-content/uploads/2026/11/55121855657_6af1897a1c_h.jpg",
+        "owner": "KT Press (file name suggests a Flickr photo; owner not stated). Copyrighted unless the Flickr licence says otherwise."
+      },
+      "verifyNote": "Dates come from KT Press and Velora Cycling (Nov 2026). Routes were due to be published in early April 2027, so stage towns and start times may change. Check FERWACY or the UCI calendar."
+    },
+    {
+      "title": "Tour du Rwanda 2027: six-stage race",
+      "category": "Sports",
+      "date": "2027-02-21",
+      "endDate": "2027-02-26",
+      "time": null,
+      "location": "Stages across Rwanda (route to be announced)",
+      "venue": "Public roads",
+      "address": null,
+      "price": 0,
+      "desc": "Africa's best-known stage race returns with six stages from 21 to 26 February. Total programme about 1,023 km. Free to watch.",
+      "organiser": "Rwanda Cycling Federation (FERWACY)",
+      "status": "verify",
+      "sourceUrls": [
+        "https://veloracycling.com/news/tour-du-rwanda-classics-2027",
+        "https://www.ktpress.rw/?p=133849"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://cdn.sanity.io/images/iocd9e4k/production/25fa034fbe51164731d7dd9f29e0f72fc8d8644f-1920x1280.jpg",
+        "owner": "Velora Cycling (photographer not stated). Copyrighted."
+      },
+      "verifyNote": "One source also lists 29 Sep to 1 Oct 2027. That is the first women's Tour du Rwanda, not this race."
+    },
+    {
+      "title": "Tour du Rwanda 2027: Kigalian Classic",
+      "category": "Sports",
+      "date": "2027-02-28",
+      "time": null,
+      "location": "Circuit around Kigali (about 118 km)",
+      "venue": "Public roads, Kigali",
+      "address": null,
+      "price": 0,
+      "desc": "The 2027 Tour du Rwanda ends with a 118 km one-day race around Kigali. Good for spectators: pick a climb and watch the race come by.",
+      "organiser": "Rwanda Cycling Federation (FERWACY)",
+      "status": "verify",
+      "sourceUrls": [
+        "https://veloracycling.com/news/tour-du-rwanda-classics-2027"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": null
+    },
+    {
+      "title": "Africa Health Agenda International Conference (AHAIC 2027)",
+      "category": "Business",
+      "date": "2027-02-28",
+      "endDate": "2027-03-03",
+      "time": null,
+      "location": "Kigali Convention Centre",
+      "venue": "Kigali Convention Centre",
+      "address": "Kimihurura, Gasabo, Kigali (per OpenStreetMap)",
+      "price": null,
+      "priceNote": "Delegate fees not published on the homepage; group rates for 10+ delegates and scholarships for civil society and community health workers are mentioned.",
+      "desc": "Africa's big health policy conference, convened by Amref Health Africa, Rwanda's Ministry of Health, WHO AFRO and Africa CDC. Youth Conference and Walk for Change on 28 Feb; main conference 1 to 3 March. Hybrid, with some sessions streamed.",
+      "organiser": "Amref Health Africa with MoH Rwanda, WHO AFRO and Africa CDC",
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://ahaic.org/"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://ahaic.org/wp-content/uploads/2025/04/54367301410_0b20bf970c_k.jpg",
+        "owner": "AHAIC / Amref Health Africa (file name suggests Flickr). Copyrighted."
+      }
+    },
+    {
+      "title": "12th East African Petroleum Conference and Exhibition (EAPCE'27)",
+      "category": "Business",
+      "date": "2027-03-09",
+      "endDate": "2027-03-11",
+      "time": null,
+      "location": "Kigali Convention Centre",
+      "venue": "Kigali Convention Centre",
+      "address": "Kimihurura, Gasabo, Kigali (per OpenStreetMap)",
+      "price": null,
+      "priceNote": "Registration fees are in USD: USD 1,000 international delegates, USD 500 East African delegates, USD 100 students (as reported from the conference site). No RWF price published.",
+      "desc": "The East African Community's flagship oil and gas conference, held every two years and hosted by Rwanda in 2027. Organisers expect more than 1,500 delegates. Field trips run 5 to 7 and 12 to 14 March.",
+      "organiser": "East African Community with the Government of Rwanda",
+      "status": "confirmed",
+      "sourceUrls": [
+        "https://eapce.eac.int/index.php/about-eapce27/about-the-eapce27",
+        "https://www.newtimes.co.rw/article/37952/news/featured/rwanda-to-host-12th-east-african-petroleum-conference-and-exhibition-in-2027"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://www.newtimes.co.rw/thenewtimes/uploads/images/2026/08/06/112028.jpg",
+        "owner": "The New Times. Copyrighted."
+      }
+    }
+  ],
+  "announcedJustOutsideWindow": [
+    {
+      "title": "Basketball Africa League 2027: Nile Conference group phase",
+      "category": "Sports",
+      "date": "2027-04-23",
+      "endDate": "2027-05-02",
+      "location": "BK Arena, Kigali",
+      "sourceUrls": [
+        "https://www.nba.com/news/basketball-africa-league-announces-south-africa-rwanda-hosts-2027",
+        "https://www.newtimes.co.rw/article/41060/sports/basketball/kigali-host-bal-2027-nile-conference"
+      ],
+      "checkedOn": "2026-12-10",
+      "image": {
+        "url": "https://cdn.nba.com/manage/2026/12/GettyImages-2218671609.jpg",
+        "owner": "Getty Images via NBA.com. Licensed, do not reuse."
+      }
+    },
+    {
+      "title": "Kigali International Peace Marathon 2027",
+      "category": "Sports",
+      "date": "2027-06-12",
+      "endDate": "2027-06-13",
+      "location": "Kigali, finishing at Amahoro Stadium",
+      "note": "Registration is due to open in January 2027, so a 'registration opens' reminder could go in the app in January.",
+      "sourceUrls": [
+        "https://kigalimarathon.org/"
+      ],
+      "checkedOn": "2026-12-10"
+    }
+  ],
+  "searchedButNotFound": [
+    "No announced Kigali New Year's Eve 2026 countdown line-up yet (last year's was 'The Last Night' at the KCC roundabout). Recheck around 20 Dec.",
+    "No Made-in-Rwanda expo or Christmas market dated for Dec 2026 to Mar 2027. The Women's Christmas Bazaar at Lavana was on 5 Dec, already past.",
+    "No Kigali gallery openings dated for the window.",
+    "Africa Tech Summit 2027 is in Nairobi (10 to 11 Feb 2027), not Kigali."
+  ],
+  "warningAboutCurrentApp": "site/events.html contains STATIC_EVENTS that look like placeholders (for example 'Kigali Jazz Festival 2026-09-05 at Kigali Arena, RWF 25,000' and 'Kigali Tech Summit 2026'). We could not confirm them. Replace them with verified events from this file once Tobi approves."
+}

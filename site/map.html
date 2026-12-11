@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map · Epiphany</title>
+  <meta name="description" content="A map of events, places and sellers around you in Rwanda.">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="ep ep-mappage" data-page="map">
+<header id="ep-header"></header>
+<main class="ep-mapwrap">
+  <div class="ep-maptools">
+    <div class="ep-tabsrow" id="maptypes" role="group" aria-label="Show on map">
+      <button type="button" class="ep-tab" data-v="all" aria-pressed="true">All</button>
+      <button type="button" class="ep-tab" data-v="event" aria-pressed="false">Events</button>
+      <button type="button" class="ep-tab" data-v="place" aria-pressed="false">Places</button>
+      <button type="button" class="ep-tab" data-v="item" aria-pressed="false">Shop</button>
+    </div>
+    <div class="ep-row-btns">
+      <button type="button" class="ep-btn ep-btn-light ep-btn-sm" id="locate">Near me</button>
+      <button type="button" class="ep-btn ep-btn-ghost ep-btn-sm" id="kigali">Kigali</button>
+      <button type="button" class="ep-btn ep-btn-ghost ep-btn-sm" id="rwanda">All Rwanda</button>
+    </div>
+  </div>
+  <div id="bigmap" class="ep-bigmap" aria-label="Map of listings"></div>
+  <div id="peek" class="ep-peek" hidden></div>
+</main>
+<script src="js/ep.js"></script>
+</body>
+</html>

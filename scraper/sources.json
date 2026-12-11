@@ -1,0 +1,208 @@
+{
+  "_readme": "Public pages the scraper reads when Supabase is not configured, and the seed for the scrape_sources table (migration 0006); with Supabase set, admins manage sources in the admin panel and this file only supplies follow patterns and type lists for sources with the same id. enabled:false means we must not scrape it (terms, robots, or nothing readable without JavaScript); the note says why. 'types' limits what is kept from a source. 'follow' fetches links on the page whose path matches 'pattern', up to 'max'. Checked 10 Dec 2026. imagesAllowed (default true, Tobi 10 Dec 2026): the page's own image is shown with photo_credit {author, sourceUrl, license \"Used with credit; ask us to remove\"}; false is an opt-out (for example an owner asked us to remove their photos) and the listing then has no image.",
+  "sources": [
+    {
+      "id": "tour-du-rwanda",
+      "name": "Tour du Rwanda",
+      "url": "https://tourdurwanda.rw/the-race",
+      "types": [
+        "event"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "Organiser (Rwanda Cycling Federation) promoting its own race on its own site.",
+      "note": "Official site of the race (Rwanda Cycling Federation). 2027 edition, 20 to 28 Feb 2027. No JSON-LD, so the AI (Grok) reads it. robots.txt allows all."
+    },
+    {
+      "id": "tour-du-rwanda-side-events",
+      "name": "Tour du Rwanda",
+      "url": "https://tourdurwanda.rw/side-events",
+      "types": [
+        "event"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "Organiser promoting its own side events on its own site.",
+      "note": "Side events around the race. No JSON-LD, so the AI (Grok) reads it."
+    },
+    {
+      "id": "kwita-izina",
+      "name": "Kwita Izina",
+      "url": "https://kwitaizina.rw/",
+      "types": [
+        "event"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "RDB promoting its own ceremony on the event's own site.",
+      "note": "Official site of the gorilla naming ceremony (RDB). Usually only lists the next date a few months ahead; past editions are dropped."
+    },
+    {
+      "id": "kigali-universe-events",
+      "name": "Kigali Universe",
+      "url": "https://kigaliuniverse.com/events",
+      "types": [
+        "event"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "Venue promoting its own events on its own site.",
+      "note": "Kigali venue's own events page. Showed 'No Events Available' on 10 Dec 2026; kept so new events are picked up."
+    },
+    {
+      "id": "kigali-genocide-memorial",
+      "name": "Kigali Genocide Memorial",
+      "url": "https://kgm.rw/visit/",
+      "types": [
+        "place"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "The memorial presenting itself on its own visitor page.",
+      "note": "Official visitor page. robots.txt allows all. No Place JSON-LD, so the AI (Grok) reads it."
+    },
+    {
+      "id": "inema-arts-center",
+      "name": "Inema Arts Center",
+      "url": "https://inemaartcenter.com/",
+      "types": [
+        "place",
+        "event"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "Gallery promoting itself and its own shows on its own site.",
+      "note": "Official site of the Kigali gallery. No JSON-LD, so the AI (Grok) reads it."
+    },
+    {
+      "id": "ishyo-arts-centre",
+      "name": "Ishyo Arts Centre",
+      "url": "https://www.ishyoartscentre.org/",
+      "types": [
+        "event",
+        "place"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "Arts centre promoting its own festivals and venue on its own site.",
+      "note": "Kigali arts NGO that runs Kina Festival and other festivals. Mostly organisation text; may yield nothing until festival dates are posted."
+    },
+    {
+      "id": "azizi-life-experiences",
+      "name": "Azizi Life",
+      "url": "https://visit-rwanda.azizilife.com/",
+      "types": [
+        "place"
+      ],
+      "enabled": true,
+      "imagesAllowed": true,
+      "imagesNote": "Azizi Life promoting its own hotel and experiences on its own site.",
+      "note": "Azizi Life's own page for its hotel and artisan experiences near Muhanga. robots.txt allows * (it blocks AI training crawlers and sets ai-train=no, which we respect: we only extract, never train). No ai-input signal is set."
+    },
+    {
+      "id": "azizi-life-shop",
+      "name": "Azizi Life",
+      "url": "https://www.azizilife.com/shop",
+      "types": [
+        "item"
+      ],
+      "enabled": false,
+      "imagesAllowed": true,
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks.",
+      "follow": {
+        "pattern": "^/products/[a-z0-9-]+$",
+        "max": 12
+      },
+      "note": "Off until this maker agrees to be listed on Epiphany (they're a partnership lead, not a listing yet)."
+    },
+    {
+      "id": "question-coffee",
+      "name": "Question Coffee",
+      "url": "https://www.questioncoffee.com/shop/",
+      "types": [
+        "item"
+      ],
+      "enabled": false,
+      "imagesAllowed": true,
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks.",
+      "follow": {
+        "pattern": "^/product/[a-z0-9-]+/?$",
+        "max": 12
+      },
+      "note": "Off until this maker agrees to be listed on Epiphany (they're a partnership lead, not a listing yet)."
+    },
+    {
+      "id": "eventbrite-kigali",
+      "name": "Eventbrite",
+      "url": "https://www.eventbrite.com/d/rwanda--kigali/events/",
+      "enabled": false,
+      "imagesAllowed": false,
+      "terms": "https://www.eventbrite.com/help/en-us/articles/541960/eventbrite-terms-of-service/",
+      "note": "Terms of Service section 13 forbid scraping, crawling or any automated means to extract data. Do not enable. Ask organisers to list directly instead.",
+      "imagesNote": "Its terms forbid automated extraction of its content, so no reuse of its images."
+    },
+    {
+      "id": "allevents-kigali",
+      "name": "AllEvents",
+      "url": "https://allevents.in/kigali",
+      "enabled": false,
+      "imagesAllowed": true,
+      "note": "Aggregator that republishes other people's events; robots.txt allows generic bots but its terms page could not be checked. Off until Tobi reviews the terms. Prefer the organisers' own pages.",
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+    },
+    {
+      "id": "ticqet",
+      "name": "Ticqet",
+      "url": "https://www.ticqet.rw/",
+      "enabled": false,
+      "imagesAllowed": true,
+      "note": "Direct competitor (confirmed by Tobi). Its events load with JavaScript and BK Arena sells through it. Do not scrape a competitor; approach organisers instead.",
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+    },
+    {
+      "id": "bk-arena-events",
+      "name": "BK Arena",
+      "url": "https://bkarena.rw/events/",
+      "enabled": false,
+      "imagesAllowed": true,
+      "note": "Official page loads, but the events come from a Ticqet widget via JavaScript, so the HTML has no listings. Ask BK Arena for a feed or list them by hand.",
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+    },
+    {
+      "id": "visit-rwanda-events",
+      "name": "Visit Rwanda",
+      "url": "https://visitrwanda.com/events/",
+      "enabled": false,
+      "imagesAllowed": true,
+      "note": "Official RDB page loads, but its event list is built with JavaScript and the HTML has none. The site's event pages found through its sitemap (Ironman, Africa CEO Forum, Move Afrika) were past or had no year.",
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+    },
+    {
+      "id": "rcb-events",
+      "name": "Rwanda Convention Bureau",
+      "url": "https://rcb.rw/events",
+      "enabled": false,
+      "imagesAllowed": true,
+      "note": "Official conference calendar, but it is rendered in the browser (Next.js) with no data in the HTML. Would need a headless browser or an RCB feed.",
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+    },
+    {
+      "id": "kcc-rw",
+      "name": "kcc.rw",
+      "url": "https://www.kcc.rw/",
+      "enabled": false,
+      "imagesAllowed": true,
+      "note": "Not the official Kigali Convention Centre site: it is a travel blog with car hire and gorilla trekking ads, and /events is a 404. Do not use as a source.",
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+    },
+    {
+      "id": "goethe-kigali",
+      "name": "Goethe-Institut Kigali",
+      "url": "https://www.goethe.de/ins/rw/en/ver.cfm",
+      "enabled": false,
+      "imagesAllowed": true,
+      "note": "Returns 403 Forbidden to our bot. Respect the block.",
+      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+    }
+  ]
+}

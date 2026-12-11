@@ -1,0 +1,118 @@
+// One scraper run: sources -> listings -> JSON file (+ Supabase with --push) -> one log line.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { Fetcher } from "./fetcher.js";
+import { Geocoder } from "./geocode.js";
+import { runSources } from "./pipeline.js";
+import { extractListings } from "./ai.js";
+import { makeLLM, estimateCostUsd, DEFAULT_MODELS } from "./providers/index.js";
+import { moderateListing } from "./moderate.js";
+import { readFileSources } from "./control.js";
+import { buildReport, writeReport, syncToSupabase } from "./output.js";
+
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+function addUsage(total, u = {}) {
+  for (const k of ["input_tokens", "output_tokens"]) total[k] = (total[k] || 0) + (u[k] || 0);
+}
+
+/** AI answers cached on disk by content hash, so an unchanged page is never paid for twice. */
+function diskCache(dir) {
+  mkdirSync(dir, { recursive: true });
+  return {
+    get: (k) => (existsSync(join(dir, k + ".json")) ? JSON.parse(readFileSync(join(dir, k + ".json"), "utf8")) : undefined),
+    set: (k, v) => writeFileSync(join(dir, k + ".json"), JSON.stringify(v)),
+  };
+}
+
+/** Pick sources by id (all when ids is empty). A source picked by id runs even if it is switched off. */
+export function pickSources(all, ids = []) {
+  if (!ids.length) return all;
+  const unknown = ids.filter((id) => !all.some((s) => s.id === id));
+  if (unknown.length) throw new Error(`No source with id: ${unknown.join(", ")}.`);
+  return all.filter((s) => ids.includes(s.id)).map((s) => ({ ...s, enabled: true }));
+}
+
+export function loadSources(ids = []) {
+  return pickSources(readFileSources(ROOT), ids);
+}
+
+/**
+ * The AI client for a run, from the admin settings (provider, model); --model wins.
+ * A model meant for the other provider (say grok-* with provider anthropic) falls back to that provider's default.
+ */
+export function llmFor(settings, { env = process.env, model, fetchImpl } = {}) {
+  let m = model || settings.model;
+  const wrong = settings.provider === "anthropic" ? /^grok/i.test(m) : /^claude/i.test(m);
+  if (wrong) m = DEFAULT_MODELS[settings.provider];
+  return makeLLM({ env: { ...env, SCRAPER_PROVIDER: settings.provider }, model: m, ...(fetchImpl ? { fetchImpl } : {}) });
+}
+
+/** Checks settings before a run starts, so the watcher fails fast instead of every 6 hours. */
+export function prepare(args, env = process.env) {
+  const llm = args.dryRun ? null : makeLLM({ env, model: args.model });
+  if (args.push && (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY)) {
+    throw new Error("--push needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.");
+  }
+  return { llm };
+}
+
+/**
+ * @param {{sources:string[], dryRun:boolean, push:boolean, fresh:boolean, geocode:boolean, model?:string, out:string}} args
+ * @returns {Promise<{summary:string, file:string, stats:object, push:object|null, listings:object[]}>}
+ */
+export async function runScrape(args, { env = process.env, log = console.log, llm, sources, settings = { auto_live: true } } = {}) {
+  sources = sources ?? loadSources(args.sources);
+  if (!sources.some((s) => s.enabled)) return { summary: "No enabled sources to run.", stats: {}, push: null, listings: [], counts: { pages: 0, found: 0, failed_sources: 0, live: 0, pending: 0, updated: 0 }, log: [] };
+  if (!args.dryRun && !llm) ({ llm } = prepare(args, env));
+
+  const cache = join(ROOT, ".cache");
+  const fetcher = new Fetcher({ cacheDir: join(cache, "pages"), useCache: !args.fresh, maxAgeMs: 5 * 3600e3 });
+  const geocoder = args.geocode ? new Geocoder({ cacheFile: join(cache, "geocode.json") }) : null;
+  const aiCache = diskCache(join(cache, "ai"));
+  const extract = llm ? ({ page, hints }) => extractListings({ llm, page, hints, cache: aiCache }) : undefined;
+
+  const { listings, stats } = await runSources({ sources, fetcher, geocoder, dryRun: args.dryRun, extract, log });
+  const mode = args.dryRun ? "dry-run (structured data only, no AI)" : `ai (${llm.provider}/${llm.model})`;
+  const file = writeReport(buildReport(listings, { mode, stats }), args.out);
+
+  let push = null;
+  if (args.push) {
+    const moderate = llm ? (l) => moderateListing({ llm, listing: l, cache: aiCache }) : null;
+    push = await syncToSupabase(listings, { url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY, autoLive: settings.auto_live !== false, moderate });
+    addUsage(stats.usage, push.moderation.usage);
+  }
+
+  const enabled = stats.sources.length;
+  const cost = llm ? estimateCostUsd(llm.model, stats.usage) : 0;
+  const parts = [
+    `run ${push?.errors?.length ? "finished with errors" : "ok"}: ${enabled} sources (${stats.failedSources} failed), ${stats.pagesFetched} pages`,
+    `found ${stats.found}, kept ${listings.length} (dropped ${stats.droppedPast} past, ${stats.droppedDuplicates} duplicate), ready for live ${stats.readyForLive}`,
+    push ? `supabase: +${push.insertedLive} live, +${push.insertedReview} review (${push.flagged} flagged by AI), +${push.insertedNeedsPhoto} need a photo, ${push.dropped.length} dropped, ${push.updated} updated, ${push.unchanged} unchanged${settings.auto_live === false ? " (auto-live off)" : ""}${push.errors.length ? `, ${push.errors.length} errors` : ""}` : "supabase: not pushed",
+    llm
+      ? `ai: ${llm.provider}/${llm.model} ${stats.aiCalls + (push?.moderation.calls || 0)} calls, ${stats.aiCached + (push?.moderation.cached || 0)} cached, tokens in ${stats.usage.input_tokens || 0} out ${stats.usage.output_tokens || 0}${cost != null ? `, about $${cost.toFixed(3)}` : ""}`
+      : `ai: off, ${stats.pagesNeedingAi} pages would go to the AI (about ${stats.estimatedAiInputTokens} input tokens)`,
+  ];
+  const summary = parts.join(" | ");
+
+  const logs = join(ROOT, "logs");
+  mkdirSync(logs, { recursive: true });
+  appendFileSync(join(logs, "runs.jsonl"), JSON.stringify({
+    at: new Date().toISOString(), mode, summary,
+    sources: stats.sources, warnings: stats.warnings, dropped: [...stats.dropped, ...(push?.dropped || [])], push, usage: stats.usage, file,
+  }) + "\n");
+  const counts = {
+    pages: stats.pagesFetched, found: stats.found, failed_sources: stats.failedSources,
+    live: push?.insertedLive ?? 0, pending: push?.insertedReview ?? 0, updated: push?.updated ?? 0,
+  };
+  const runLog = [
+    ...stats.sources.map((s) => `${s.id}: ${s.pages} page(s), ${s.found} found${s.errors.length ? `, problems: ${s.errors.join("; ")}` : ""}`),
+    ...stats.warnings.map((w) => `warning: ${w}`),
+    ...stats.dropped.map((d) => `dropped: ${d.title} (${d.reason}) ${d.source_url}`),
+    ...(push?.dropped || []).map((d) => `dropped: ${d.title} (${d.reason}) ${d.source_url}`),
+    ...(push?.decisions || []),
+    ...(push?.errors || []).map((e) => `supabase error: ${e}`),
+  ];
+  return { summary, file, stats, push, listings, counts, log: runLog };
+}
