@@ -12,3 +12,6 @@
 .DS_Store
 Thumbs.db
 node_modules/
+
+# Big original photos (the optimised copies live in web/public/images)
+content/photos-raw/

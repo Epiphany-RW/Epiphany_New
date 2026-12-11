@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Epiphany</title>
+  <meta name="description" content="Epiphany admin.">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="ep" data-page="admin">
+<header id="ep-header"></header>
+<main class="ep-main" id="admin">
+  <div class="ep-banner"><div class="stripe-pattern"></div><h1>Admin</h1><p>Nothing waits for approval: the automatic check decides. Here you take things down and import what the scraper finds.</p></div>
+  <div class="ep-tabsrow" id="admin-tabs" role="group" aria-label="Admin sections">
+    <button type="button" class="ep-tab" data-a="listings" aria-pressed="true">Listings</button>
+    <button type="button" class="ep-tab" data-a="scraper" aria-pressed="false">Scraper import</button>
+    <button type="button" class="ep-tab" data-a="operators" aria-pressed="false">Operators</button>
+  </div>
+  <div id="admin-body" class="ep-panel"></div>
+</main>
+<footer id="ep-footer"></footer>
+<script src="js/ep.js"></script>
+</body>
+</html>

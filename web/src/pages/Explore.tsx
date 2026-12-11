@@ -1,0 +1,211 @@
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Loader2, LocateFixed, Map as MapIcon, Search, SearchX, X } from "lucide-react";
+import { Chip } from "@/components/Chip";
+import { EmptyState } from "@/components/EmptyState";
+import { Layout, PageHeader } from "@/components/Layout";
+import { ListingCard, ListingCardSkeleton } from "@/components/ListingCard";
+import { Button } from "@/components/ui/button";
+import { usePosition, useStoreQuery } from "@/hooks/use-store";
+import { CATEGORIES, CATEGORY_ICON, TYPES } from "@/lib/constants";
+import { eventEndMs, km } from "@/lib/format";
+import { listListings } from "@/lib/store";
+import type { Listing, ListingType } from "@/lib/types";
+
+type When = "today" | "weekend" | "week";
+const WHENS: [When, string][] = [["today", "Today"], ["weekend", "This weekend"], ["week", "Next 7 days"]];
+
+const HEAD: Record<"all" | ListingType, { title: string; sub: string }> = {
+  all: { title: "Explore", sub: "Events, places and things to buy across Rwanda" },
+  event: { title: "Events", sub: "Concerts, sports, classes and festivals" },
+  place: { title: "Places", sub: "Parks, memorials, galleries, markets and more" },
+  item: { title: "Shop", sub: "Crafts, fashion and coffee from local makers" },
+};
+
+/** Is the event on at some point in the window (a 9-day race counts every day it runs)? */
+function inWindow(l: { date?: string | null; endsAt?: string | null }, when: When) {
+  if (!l.date) return false;
+  const now = new Date(), from = new Date(now), to = new Date(now);
+  if (when === "today") to.setHours(23, 59, 59, 999);
+  if (when === "week") to.setDate(to.getDate() + 7);
+  if (when === "weekend") {
+    to.setDate(now.getDate() + ((7 - now.getDay()) % 7));
+    to.setHours(23, 59, 59, 999);
+    from.setTime(to.getTime());
+    from.setDate(to.getDate() - 2);
+    from.setHours(17, 0, 0, 0);
+  }
+  const start = +new Date(l.date);
+  // Without an end date, an event is "on" at its start time only.
+  const over = l.endsAt ? eventEndMs(l) : start;
+  // Today / this week: anything not over yet (past events are already gone).
+  return start <= +to && (when !== "weekend" || over >= +from);
+}
+
+export default function Explore() {
+  const [params, setParams] = useSearchParams();
+  const rawType = params.get("type");
+  const type: "all" | ListingType = rawType === "event" || rawType === "place" || rawType === "item" ? rawType : "all";
+  const cat = params.get("cat");
+  const q = params.get("q") ?? "";
+  const when = (params.get("when") as When | null) ?? null;
+  const { pos, locating, error: posError, toggle } = usePosition();
+  const { data, loading, error } = useStoreQuery(() => listListings(), []);
+
+  const set = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params);
+    next.delete("near");
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    setParams(next, { replace: true });
+  };
+
+  const results = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const list = (data ?? []).filter((l: Listing) => {
+      if (type !== "all" && l.type !== type) return false;
+      if (cat && l.category !== cat) return false;
+      if (needle && !`${l.title} ${l.description} ${l.category} ${l.location?.name ?? ""} ${l.operator?.name ?? ""}`.toLowerCase().includes(needle)) return false;
+      if (when && (l.type !== "event" || !inWindow(l, when))) return false;
+      return true;
+    });
+    return list.sort((a, b) => {
+      if (pos && a.location?.lat != null && b.location?.lat != null) {
+        return km(pos, { lat: a.location.lat, lng: a.location.lng! }) - km(pos, { lat: b.location.lat, lng: b.location.lng! });
+      }
+      if (a.type === "event" && b.type === "event") return new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime();
+      return 0;
+    });
+  }, [data, type, cat, q, when, pos]);
+
+  const head = HEAD[type];
+  const filtersOn = !!(cat || q || when);
+
+  return (
+    <Layout title={head.title}>
+      <PageHeader title={head.title} subtitle={head.sub}>
+        <div className="flex max-w-3xl flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <label htmlFor="explore-q" className="sr-only">Search</label>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input
+              id="explore-q"
+              type="search"
+              value={q}
+              onChange={(e) => set({ q: e.target.value || null })}
+              placeholder={type === "item" ? "Search crafts, coffee, fashion..." : type === "event" ? "Search events..." : "Search by name, area or category..."}
+              enterKeyHint="search"
+              className="h-12 w-full rounded-xl border-0 bg-background pl-9 pr-3 text-base text-foreground shadow-lg placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={toggle}
+              aria-pressed={!!pos}
+              disabled={locating}
+              className={
+                "inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors sm:flex-none " +
+                (pos ? "bg-gold text-gold-foreground" : "bg-background/30 text-white ring-1 ring-white/30 hover:bg-background/50")
+              }
+            >
+              {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="h-4 w-4" aria-hidden="true" />}
+              {locating ? "Finding you..." : pos ? "Nearest first" : "Near me"}
+            </button>
+            <Link
+              to={type === "all" ? "/map" : `/map?type=${type}`}
+              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-background/30 px-4 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-background/50 sm:flex-none"
+            >
+              <MapIcon className="h-4 w-4" aria-hidden="true" />
+              Map
+            </Link>
+          </div>
+        </div>
+        {posError && <p className="mt-2 text-sm text-white" role="alert">{posError}</p>}
+      </PageHeader>
+
+      <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
+        <div className="container space-y-2 py-3">
+          <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="What to show">
+            {(["all", "event", "place", "item"] as const).map((t) => (
+              <Chip key={t} active={type === t} onClick={() => set({ type: t === "all" ? null : t, cat: null, when: null })}>
+                {t === "all" ? "All" : TYPES[t].plural}
+              </Chip>
+            ))}
+            {type === "event" && <span className="mx-1 w-px shrink-0 bg-border" aria-hidden="true" />}
+            {type === "event" &&
+              WHENS.map(([v, label]) => (
+                <Chip key={v} active={when === v} onClick={() => set({ when: when === v ? null : v })}>{label}</Chip>
+              ))}
+          </div>
+          {type !== "all" && (
+            <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Category">
+              {CATEGORIES[type].map((c) => {
+                const Icon = CATEGORY_ICON[c];
+                return (
+                  <Chip key={c} active={cat === c} onClick={() => set({ cat: cat === c ? null : c })} className="h-8 px-3 text-[13px]">
+                    {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {c}
+                  </Chip>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="container py-6 md:py-8">
+        {loading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 4 }, (_, i) => <ListingCardSkeleton key={i} />)}
+          </div>
+        ) : error ? (
+          <EmptyState title="Listings didn't load">{error}</EmptyState>
+        ) : (
+          <>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                {results.length > 0 && `${results.length} ${results.length === 1 ? "result" : "results"}${pos ? ", nearest first" : ""}`}
+              </p>
+              {filtersOn && (
+                <button type="button" onClick={() => set({ cat: null, q: null, when: null })} className="inline-flex items-center gap-1 text-sm font-medium text-gold hover:underline">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  Clear filters
+                </button>
+              )}
+            </div>
+            {results.length ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {results.map((l) => <ListingCard key={l.id} listing={l} pos={pos} />)}
+              </div>
+            ) : (
+              <EmptyState
+                icon={SearchX}
+                title={
+                  filtersOn
+                    ? `Nothing matches${cat ? ` in ${cat}` : ""}${q ? ` for "${q}"` : ""}`
+                    : type === "event" ? "No upcoming events listed yet"
+                    : type === "item" ? "Nothing for sale yet"
+                    : "Nothing listed here yet"
+                }
+                action={
+                  <>
+                    {filtersOn && <Button variant="outline" onClick={() => set({ cat: null, q: null, when: null })}>Clear filters</Button>}
+                    <Button asChild variant="gold">
+                      <Link to={`/post${type !== "all" ? `?type=${type}` : ""}`}>
+                        {type === "event" ? "Post an event" : type === "item" ? "List something to sell" : type === "place" ? "Add your place" : "Post a listing"}
+                      </Link>
+                    </Button>
+                  </>
+                }
+              >
+                {filtersOn
+                  ? "Try another word or category. If you run something that belongs here, you can post it for free."
+                  : "Epiphany is new and listings are being added. If you run something that belongs here, post it for free and it goes live once it passes the automatic check."}
+              </EmptyState>
+            )}
+          </>
+        )}
+      </div>
+    </Layout>
+  );
+}

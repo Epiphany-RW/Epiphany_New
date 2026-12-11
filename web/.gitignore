@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-admin
+.vercel
+*.local
+.env
+.env.*
+vite.config.ts.timestamp-*
+!.env.example

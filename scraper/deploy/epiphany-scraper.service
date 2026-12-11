@@ -1,0 +1,43 @@
+# The scraper worker: a long-running service. Every 60 s it checks scrape_runs for a
+# run an admin queued, and starts a scheduled run when scrape_settings.interval_hours
+# have passed (unless paused). Install: see scraper/README.md, "Run it on the server".
+# Adjust the paths and User if yours differ.
+[Unit]
+Description=Epiphany scraper worker (events, places and products in Rwanda)
+Wants=network-online.target
+After=network-online.target
+# Give up restarting only if it fails 5 times in 10 minutes (say, a bad key file).
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/epiphany/scraper
+# Keys live in this file (chmod 600, owned by root). Never in the repo.
+EnvironmentFile=/etc/epiphany-scraper.env
+ExecStart=/usr/bin/node src/cli.js --watch --push
+Restart=on-failure
+RestartSec=30
+# SIGTERM: the worker releases its lock and exits; a run cut short is marked failed on the next start.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Nice=10
+# Output goes to the journal: journalctl -u epiphany-scraper -f
+StandardOutput=journal
+StandardError=journal
+# Hardening: the scraper only needs to write its own cache, output and logs.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/epiphany/scraper/.cache /home/ubuntu/epiphany/scraper/out /home/ubuntu/epiphany/scraper/logs
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

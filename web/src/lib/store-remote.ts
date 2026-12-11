@@ -1,0 +1,843 @@
+/**
+ * Supabase backend. Same functions as the local backend, backed by Postgres,
+ * Supabase Auth and Storage. Who may read or change what is decided by the
+ * database (row-level security and triggers in supabase/migrations), not
+ * here: this file only shapes data for the pages.
+ */
+import type { PostgrestError, User as AuthUser } from "@supabase/supabase-js";
+import { PRIVACY_VERSION } from "./constants";
+import { type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, StoreError, type TestAccount, validateSignUp } from "./store-core";
+import { PHOTO_BUCKET, supabase } from "./supabase";
+import type { AdminBooking, AdminStats, AdminUser, Booking, Listing, ListingType, OperatorProfile, ModerationResult, Role, ScrapeRun, ScrapeRunStatus, ScrapeSource, User } from "./types";
+
+const sb = () => {
+  if (!supabase) throw new StoreError("The app isn't connected to its database.");
+  return supabase;
+};
+
+/* ── Row shapes ───────────────────────────────────────────────────────────── */
+interface ProfileRow {
+  id: string;
+  name: string;
+  email: string | null;
+  role: string;
+  consent_at: string | null;
+  consent_version: string | null;
+  created_at: string;
+  /** Added in 0005_admin.sql. */
+  suspended?: boolean;
+}
+interface OperatorRow {
+  user_id: string;
+  business: string;
+  kinds: string[];
+  phone: string;
+  whatsapp: string | null;
+  merchant_code: string | null;
+  since: string;
+}
+type DbStatus = "draft" | "needs_fixes" | "pending_review" | "live" | "removed" | "needs_photo";
+interface ListingRow {
+  id: string;
+  type: ListingType;
+  category: string;
+  title: string;
+  description: string;
+  image: string | null;
+  image_small: string | null;
+  photo_credit: Listing["photoCredit"];
+  lat: number | null;
+  lng: number | null;
+  address: string | null;
+  starts_at: string | null;
+  /** From 0005; missing before it's run. */
+  ends_at?: string | null;
+  price: number | null;
+  capacity: number | null;
+  hours: string | null;
+  price_range: string | null;
+  stock: number | null;
+  delivery: boolean;
+  pickup: boolean;
+  source: Listing["source"];
+  source_name: string | null;
+  source_url: string | null;
+  status: DbStatus;
+  check_result: { pass?: boolean; fixes?: string[]; flags?: string[] } | null;
+  /** Added in 0004_review_queue.sql. */
+  image_candidate?: { url: string; owner: string } | null;
+  operator_id: string | null;
+  operator_name: string | null;
+  operator_whatsapp: string | null;
+  operator_merchant_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+interface BookingRow {
+  id: string;
+  code: string;
+  listing_id: string | null;
+  user_id: string;
+  title: string;
+  type: ListingType;
+  name: string;
+  qty: number;
+  day: string | null;
+  fulfilment: "delivery" | "pickup" | null;
+  note: string;
+  total: number | null;
+  created_at: string;
+  /** Added in 0005_admin.sql. */
+  cancelled_at?: string | null;
+}
+
+/* ── Errors people can act on ─────────────────────────────────────────────── */
+const OFFLINE = "We couldn't reach Epiphany. Check your connection and try again.";
+
+function dbError(e: PostgrestError | { message?: string; code?: string } | null, fallback = "That didn't work. Try again."): StoreError {
+  const msg = e?.message ?? "";
+  if (/failed to fetch|network|load failed/i.test(msg)) return new StoreError(OFFLINE);
+  if (e?.code === "PGRST301" || /jwt expired/i.test(msg)) return new StoreError("Your session ended. Sign in again to continue.");
+  if (/row-level security/i.test(msg)) return new StoreError("You don't have permission to do that. Sign in again and retry.");
+  // Messages raised by our own triggers are written for people; pass them on.
+  if ((e?.code === "42501" || e?.code === "23514" || e?.code === "P0001") && msg && !/violates|relation|column/i.test(msg)) {
+    return new StoreError(msg);
+  }
+  if (e?.code === "23514" || e?.code === "22P02" || e?.code === "23502") return new StoreError("Some details aren't valid. Check the form and try again.");
+  return new StoreError(fallback);
+}
+
+function authError(e: { message?: string; code?: string; status?: number }, fallback: string): StoreError {
+  const code = e.code ?? "";
+  const msg = e.message ?? "";
+  if (code === "invalid_credentials" || /invalid login credentials/i.test(msg)) {
+    return new StoreError("That email and password don't match an account. Check them or create an account.");
+  }
+  if (code === "email_not_confirmed") return new StoreError("Confirm your email first: open the link we sent you, then sign in.");
+  if (code === "user_already_exists" || code === "email_exists") return new StoreError("There's already an account with that email. Sign in instead.");
+  if (code === "weak_password") return new StoreError("Choose a stronger password: at least 8 characters, not a common one.");
+  if (code.startsWith("over_") || e.status === 429) return new StoreError("Too many tries. Wait a minute, then try again.");
+  if (/failed to fetch|network/i.test(msg)) return new StoreError(OFFLINE);
+  return new StoreError(fallback);
+}
+
+/* ── Mapping ──────────────────────────────────────────────────────────────── */
+const TAKEN_DOWN = "Taken down by Epiphany.";
+
+function toUser(p: ProfileRow, o: OperatorRow | null, auth: AuthUser | null): User {
+  const email = p.email ?? auth?.email ?? "";
+  return {
+    id: p.id,
+    name: p.name || email.split("@")[0] || "Epiphany user",
+    email,
+    pw: "",
+    role: (p.role === "admin" ? "admin" : "user") as Role,
+    operator: o
+      ? { business: o.business, kinds: o.kinds as ListingType[], phone: o.phone, whatsapp: o.whatsapp, merchantCode: o.merchant_code, since: o.since }
+      : null,
+    consentAt: p.consent_at,
+    consentVersion: p.consent_version,
+    createdAt: p.created_at,
+    isTest: email.endsWith("@test.invalid") || undefined,
+    suspended: p.suspended || undefined,
+  };
+}
+
+/**
+ * `removedAs` decides how a taken-down listing looks: "live" in the admin
+ * table (where removedIds() marks it), "rejected" with a note everywhere else.
+ */
+function toListing(r: ListingRow, removedAs: "live" | "rejected" = "rejected"): Listing {
+  let status: Listing["status"] = r.status === "live" ? "live" : r.status === "pending_review" ? "pending" : r.status === "needs_photo" ? "needs_photo" : "rejected";
+  let lastFixes = r.status === "live" ? null : r.check_result?.fixes ?? null;
+  if (r.status === "removed") {
+    status = removedAs;
+    lastFixes = removedAs === "live" ? null : [TAKEN_DOWN];
+  }
+  return {
+    id: r.id,
+    type: r.type,
+    category: r.category,
+    title: r.title,
+    description: r.description,
+    image: r.image,
+    imageSmall: r.image_small,
+    location: r.address || r.lat != null ? { name: r.address ?? "", lat: r.lat, lng: r.lng } : null,
+    price: r.price,
+    date: r.starts_at,
+    endsAt: r.ends_at ?? null,
+    capacity: r.capacity,
+    hours: r.hours,
+    priceRange: r.price_range,
+    stock: r.stock,
+    delivery: r.delivery,
+    pickup: r.pickup,
+    operator: r.operator_name ? { name: r.operator_name, whatsapp: r.operator_whatsapp, merchantCode: r.operator_merchant_code } : null,
+    ownerId: r.operator_id,
+    source: r.source,
+    sourceName: r.source_name,
+    sourceUrl: r.source_url,
+    photoCredit: r.photo_credit,
+    imageCandidate: r.image_candidate ?? null,
+    flags: r.status === "pending_review" ? r.check_result?.flags ?? null : null,
+    status,
+    lastFixes,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+const int = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? null : Math.round(n));
+
+function toRow(l: Listing): Partial<ListingRow> {
+  const live = l.status === "live";
+  return {
+    id: l.id,
+    type: l.type,
+    category: l.category ?? "",
+    title: l.title ?? "",
+    description: l.description ?? "",
+    image: l.image,
+    image_small: l.imageSmall ?? null,
+    photo_credit: l.photoCredit ?? null,
+    lat: l.location?.lat ?? null,
+    lng: l.location?.lng ?? null,
+    address: l.location?.name?.trim() || null,
+    starts_at: l.date || null,
+    price: int(l.price),
+    capacity: int(l.capacity),
+    hours: l.hours ?? null,
+    price_range: l.priceRange ?? null,
+    stock: int(l.stock),
+    delivery: !!l.delivery,
+    pickup: !!l.pickup,
+    source: l.source,
+    source_name: l.sourceName ?? null,
+    source_url: l.sourceUrl ?? null,
+    status: live ? "live" : l.status === "pending" ? "pending_review" : l.status === "needs_photo" ? "needs_photo" : "needs_fixes",
+    check_result: { pass: live || (l.status === "pending" && !l.lastFixes?.length), fixes: live ? [] : l.lastFixes ?? [], flags: l.flags ?? [] },
+    operator_id: l.ownerId ?? null,
+    operator_name: l.operator?.name ?? null,
+    operator_whatsapp: l.operator?.whatsapp ?? null,
+    operator_merchant_code: l.operator?.merchantCode ?? null,
+    ...(l.createdAt ? { created_at: l.createdAt } : {}),
+    // Needs 0005. Sent for events only (null clears an end date).
+    ...(l.type === "event" && l.endsAt !== undefined ? { ends_at: l.endsAt || null } : {}),
+    // Only sent when set, so operator saves work before 0004 is run.
+    ...(l.imageCandidate !== undefined ? { image_candidate: l.imageCandidate } : {}),
+  };
+}
+
+function toBooking(r: BookingRow): Booking {
+  return {
+    id: r.id,
+    code: r.code,
+    userId: r.user_id,
+    listingId: r.listing_id ?? "",
+    title: r.title,
+    type: r.type,
+    name: r.name,
+    qty: r.qty,
+    day: r.day,
+    fulfilment: r.fulfilment,
+    note: r.note,
+    total: r.total,
+    at: r.created_at,
+    cancelledAt: r.cancelled_at ?? null,
+  };
+}
+
+/* ── Session ──────────────────────────────────────────────────────────────── */
+let me: User | null = null;
+let authUser: AuthUser | null = null;
+
+/** Set before a Google redirect; consent is saved once the person is back. */
+const PENDING_CONSENT = "ep_pending_consent";
+
+async function loadUser(u: AuthUser | null): Promise<User | null> {
+  authUser = u;
+  if (!u) {
+    me = null;
+    emit();
+    return null;
+  }
+  const [p, o] = await Promise.all([
+    sb().from("profiles").select("*").eq("id", u.id).maybeSingle<ProfileRow>(),
+    sb().from("operators").select("user_id,business,kinds,phone,whatsapp,merchant_code,since").eq("user_id", u.id).maybeSingle<OperatorRow>(),
+  ]);
+  if (p.error) throw dbError(p.error, "We couldn't load your account. Try again.");
+  if (o.error) throw dbError(o.error, "We couldn't load your account. Try again.");
+  let profile: ProfileRow = p.data ?? {
+    id: u.id, name: String(u.user_metadata?.name ?? u.user_metadata?.full_name ?? ""), email: u.email ?? null,
+    role: "user", consent_at: null, consent_version: null, created_at: u.created_at,
+  };
+  const pending = localStorage.getItem(PENDING_CONSENT);
+  if (pending && p.data && !p.data.consent_at) {
+    const upd = await sb()
+      .from("profiles")
+      .update({ consent_at: new Date().toISOString(), consent_version: pending })
+      .eq("id", u.id)
+      .select("*")
+      .maybeSingle<ProfileRow>();
+    if (!upd.error && upd.data) profile = upd.data;
+  }
+  if (pending) localStorage.removeItem(PENDING_CONSENT);
+  me = toUser(profile, o.data ?? null, u);
+  emit();
+  return me;
+}
+
+async function requireMe(): Promise<AuthUser> {
+  if (authUser) return authUser;
+  const { data } = await sb().auth.getUser();
+  if (!data.user) throw new StoreError("Sign in again to continue.");
+  return data.user;
+}
+
+async function passwordSignIn(email: string, password: string): Promise<User> {
+  const { data, error } = await sb().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  if (error || !data.user) throw authError(error ?? {}, "Sign in didn't work. Try again.");
+  const u = await loadUser(data.user);
+  if (!u) throw new StoreError("Sign in didn't work. Try again.");
+  return u;
+}
+
+/** Where Supabase sends people back after Google or an email link. */
+const returnUrl = () => `${window.location.origin}/login${window.location.search}`;
+
+/** Google sign-in (shown only when VITE_SUPABASE_GOOGLE=1). Leaves the page. */
+export async function signInWithGoogle(): Promise<void> {
+  localStorage.setItem(PENDING_CONSENT, PRIVACY_VERSION);
+  const { error } = await sb().auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl() } });
+  if (error) {
+    localStorage.removeItem(PENDING_CONSENT);
+    throw authError(error, "Google sign-in didn't start. Try again.");
+  }
+}
+
+/* ── Photos ───────────────────────────────────────────────────────────────── */
+let lastUpload: { dataUrl: string; url: string } | null = null;
+
+/** Upload a resized photo (data URL from shrinkImage) and return its public URL. */
+async function uploadPhoto(dataUrl: string, listingId: string): Promise<string> {
+  if (lastUpload?.dataUrl === dataUrl) return lastUpload.url;
+  const u = await requireMe();
+  const blob = await (await fetch(dataUrl)).blob();
+  const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+  const path = `${u.id}/${listingId}-${Date.now()}.${ext}`;
+  const { error } = await sb().storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: blob.type || "image/jpeg", cacheControl: "31536000", upsert: false });
+  if (error) {
+    throw new StoreError(/payload too large|exceeded/i.test(error.message) ? "That photo is too big. Try a smaller one." : "We couldn't upload the photo. Check your connection and try again.");
+  }
+  const url = sb().storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+  lastUpload = { dataUrl, url };
+  return url;
+}
+
+/* ── Admin helpers ────────────────────────────────────────────────────────── */
+const NO_FUNCTION = "The admin server function isn't deployed yet. See supabase/README.md, \"Admin function\".";
+
+/** Call the "admin" Edge Function. The Supabase client sends the session JWT. */
+async function adminFn<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await sb().functions.invoke("admin", { body });
+  if (!error) return data as T;
+  const ctx = (error as { context?: Response }).context;
+  if (ctx && typeof ctx.json === "function") {
+    if (ctx.status === 404) throw new StoreError(NO_FUNCTION);
+    const msg = await ctx.json().then((j: { error?: string }) => j.error, () => null);
+    if (msg) throw new StoreError(msg);
+  }
+  if (/failed to send|fetch/i.test(error.message)) throw new StoreError(NO_FUNCTION);
+  throw new StoreError("That didn't work on the server. Try again.");
+}
+
+interface FnUser {
+  profile: ProfileRow;
+  operator: OperatorRow | null;
+  email: string;
+  lastSignInAt: string | null;
+  listings: number;
+  bookings: number;
+}
+
+/** Without the Edge Function: build the list from tables admins can read (no sign-in times). */
+async function usersFromTables(): Promise<AdminUser[]> {
+  const [p, o, l, b] = await Promise.all([
+    sb().from("profiles").select("*"),
+    sb().from("operators").select("*"),
+    sb().from("listings").select("operator_id"),
+    sb().from("bookings").select("user_id"),
+  ]);
+  for (const r of [p, o, l, b]) if (r.error) throw dbError(r.error, "We couldn't load accounts.");
+  const ops = new Map((o.data as OperatorRow[]).map((r) => [r.user_id, r]));
+  const n = (rows: Record<string, string | null>[], key: string, id: string) => rows.filter((r) => r[key] === id).length;
+  return (p.data as ProfileRow[]).map((r) => ({
+    ...toUser(r, ops.get(r.id) ?? null, null),
+    listingCount: n(l.data as Record<string, string | null>[], "operator_id", r.id),
+    bookingCount: n(b.data as Record<string, string | null>[], "user_id", r.id),
+  }));
+}
+
+const DB_TO_ADMIN = { live: "live", pending_review: "pending", removed: "removed", draft: "other", needs_fixes: "other", needs_photo: "other" } as const;
+
+/* ── Backend ──────────────────────────────────────────────────────────────── */
+const LISTING_COLS = "*";
+// "*" so the app works both before and after 0005 adds cancelled_at.
+const BOOKING_COLS = "*";
+
+interface SourceRow { id: string; name: string; url: string; kind: ScrapeSource["kind"]; enabled: boolean; images_allowed: boolean; follow_links: number | null; notes: string | null; created_at: string; updated_at: string }
+interface SettingsRow { interval_hours: number; auto_live: boolean; provider: string; model: string; paused: boolean; updated_at: string }
+interface RunRow {
+  id: string; trigger: ScrapeRun["trigger"]; source_id: string | null; requested_by: string | null; requested_at: string; status: ScrapeRunStatus;
+  started_at: string | null; finished_at: string | null; pages: number | null; found: number | null; live: number | null; pending: number | null;
+  updated: number | null; failed_sources: number | null; summary: string | null; error: string | null; log: unknown;
+}
+const toSource = (r: SourceRow): ScrapeSource => ({
+  id: r.id, name: r.name, url: r.url, kind: r.kind, enabled: r.enabled, imagesAllowed: r.images_allowed,
+  followLinks: r.follow_links ?? 0, notes: r.notes, createdAt: r.created_at, updatedAt: r.updated_at,
+});
+/** Friendly message when 0006 hasn't been run yet. */
+function scrapeError(e: PostgrestError, fallback: string): StoreError {
+  if (e.code === "42P01" || e.code === "PGRST205" || /scrape_(sources|settings|runs)/.test(e.message ?? "")) {
+    return new StoreError("The scraper controls need 0006_scraper_control.sql. Run it in the Supabase SQL editor.");
+  }
+  return dbError(e, fallback);
+}
+
+export const remoteBackend: Backend = {
+  async init() {
+    const client = sb();
+    const { data } = await client.auth.getSession();
+    try {
+      await loadUser(data.session?.user ?? null);
+    } catch {
+      // Offline or the database isn't set up yet: carry on signed out of the
+      // profile; the next auth event or page load tries again.
+      me = null;
+    }
+    client.auth.onAuthStateChange((event, session) => {
+      const next = session?.user ?? null;
+      // Don't call Supabase inside this callback (it can deadlock); defer.
+      setTimeout(() => {
+        if (event === "SIGNED_OUT" || !next) {
+          if (me || authUser) void loadUser(null);
+          return;
+        }
+        if (event === "USER_UPDATED" || next.id !== me?.id) void loadUser(next).catch(() => {});
+        else authUser = next;
+      }, 0);
+    });
+  },
+
+  currentUser: () => me,
+
+  signIn: passwordSignIn,
+
+  async signUp(input) {
+    const { name, email } = validateSignUp(input);
+    const { data, error } = await sb().auth.signUp({
+      email,
+      password: input.password,
+      options: { data: { name, consent: true, consent_version: PRIVACY_VERSION }, emailRedirectTo: returnUrl() },
+    });
+    if (error) throw authError(error, "That didn't work. Try again.");
+    if (!data.session || !data.user) {
+      // Email confirmation is on: the account exists once they click the link.
+      throw new NeedsEmailConfirmation(`Almost done: we sent a link to ${email}. Open it to confirm your email, then sign in.`);
+    }
+    const u = await loadUser(data.user);
+    if (!u) throw new StoreError("That didn't work. Try again.");
+    return u;
+  },
+
+  async testSignIn(kind: TestAccount) {
+    const pw = import.meta.env.VITE_TEST_PASSWORD;
+    if (!pw) throw new StoreError("Test accounts aren't set up on this copy of the app.");
+    try {
+      return await passwordSignIn(`${kind}@test.invalid`, pw);
+    } catch (e) {
+      if (e instanceof StoreError && /don't match/.test(e.message)) {
+        throw new StoreError(`The ${kind} test account isn't set up yet. See supabase/seed-test-users.md.`);
+      }
+      throw e;
+    }
+  },
+
+  async signOut() {
+    await sb().auth.signOut();
+    await loadUser(null);
+  },
+
+  async saveOperatorProfile(userId: string, profile: Omit<OperatorProfile, "since">) {
+    const u = await requireMe();
+    if (u.id !== userId) throw new StoreError("Sign in again to continue.");
+    const { error } = await sb().from("operators").upsert(
+      { user_id: u.id, business: profile.business, kinds: profile.kinds, phone: profile.phone, whatsapp: profile.whatsapp, merchant_code: profile.merchantCode },
+      { onConflict: "user_id" },
+    );
+    if (error) throw dbError(error, "We couldn't save your operator details. Try again.");
+    const updated = await loadUser(u);
+    if (!updated) throw new StoreError("Sign in again to continue.");
+    return updated;
+  },
+
+  async listOperators() {
+    const { data, error } = await sb()
+      .from("operators")
+      .select("user_id,business,kinds,phone,whatsapp,merchant_code,since,profiles(*)")
+      .order("since", { ascending: false });
+    if (error) throw dbError(error, "We couldn't load operators.");
+    return (data as unknown as (OperatorRow & { profiles: ProfileRow | null })[])
+      .filter((r) => r.profiles)
+      .map((r) => toUser(r.profiles!, r, null));
+  },
+
+  async listListings(opts = {}) {
+    let q = sb().from("listings").select(LISTING_COLS).order("created_at", { ascending: true });
+    if (!opts.includeHidden) q = q.eq("status", "live");
+    const { data, error } = await q;
+    if (error) throw dbError(error, "We couldn't load listings. Try again.");
+    const rows = (data as ListingRow[]).map((r) => toListing(r, "live"));
+    if (opts.includeHidden) return rows;
+    const now = Date.now();
+    return rows.filter((l) => !isPastEvent(l, now));
+  },
+
+  async getListing(id) {
+    const { data, error } = await sb().from("listings").select(LISTING_COLS).eq("id", id).maybeSingle<ListingRow>();
+    if (error) throw dbError(error, "We couldn't load that listing. Try again.");
+    return data ? toListing(data) : null;
+  },
+
+  async getOwnListing(id, ownerId) {
+    const { data, error } = await sb().from("listings").select(LISTING_COLS).eq("id", id).eq("operator_id", ownerId).maybeSingle<ListingRow>();
+    if (error) throw dbError(error, "We couldn't load that listing. Try again.");
+    return data ? toListing(data) : null;
+  },
+
+  async saveListing(l) {
+    const listing = { ...l };
+    if (listing.image?.startsWith("data:")) listing.image = await uploadPhoto(listing.image, listing.id);
+    let { data, error } = await sb().from("listings").upsert(toRow(listing), { onConflict: "id" }).select(LISTING_COLS).single<ListingRow>();
+    // Before 0007, operators can't save 'pending_review': fall back to the old
+    // flow (the database's own rules decide 'live'; the moderate function then
+    // leaves it as it is).
+    if (error && listing.status === "pending" && !listing.lastFixes?.length && /can't set that status/i.test(error.message)) {
+      ({ data, error } = await sb().from("listings").upsert(toRow({ ...listing, status: "live" }), { onConflict: "id" }).select(LISTING_COLS).single<ListingRow>());
+    }
+    if (error || !data) throw dbError(error, "We couldn't save your listing. Try again.");
+    emit();
+    return toListing(data);
+  },
+
+  async saveListings(list) {
+    if (!list.length) return;
+    const { error } = await sb().from("listings").upsert(list.map(toRow), { onConflict: "id" });
+    if (error) throw dbError(error, "We couldn't save these listings. Try again.");
+    emit();
+  },
+
+  async listMyListings(ownerId) {
+    const { data, error } = await sb().from("listings").select(LISTING_COLS).eq("operator_id", ownerId).order("created_at", { ascending: false });
+    if (error) throw dbError(error, "We couldn't load your listings. Try again.");
+    return (data as ListingRow[]).map((r) => toListing(r));
+  },
+
+  async removedIds() {
+    const { data, error } = await sb().from("listings").select("id").eq("status", "removed");
+    if (error) throw dbError(error, "We couldn't load listings. Try again.");
+    return (data as { id: string }[]).map((r) => r.id);
+  },
+
+  async setTakenDown(id, down) {
+    const { data, error } = await sb().from("listings").update({ status: down ? "removed" : "live" }).eq("id", id).select("id");
+    if (error) throw dbError(error, "That didn't work. Try again.");
+    if (!data?.length) throw new StoreError("Only the Epiphany team can do that.");
+    emit();
+  },
+
+  async reviewListing(id, approve, fixes) {
+    const { data, error } = await sb()
+      .from("listings")
+      .update({ status: approve ? "live" : "needs_fixes", check_result: { pass: approve, fixes: approve ? [] : fixes?.length ? fixes : ["Rejected in review."] } })
+      .eq("id", id)
+      .select("id");
+    if (error) throw dbError(error, "That didn't work. Try again.");
+    if (!data?.length) throw new StoreError("Only the Epiphany team can do that.");
+    emit();
+  },
+
+  async createBooking(b) {
+    const row = {
+      listing_id: b.listingId, user_id: b.userId, title: b.title, type: b.type, name: b.name.trim(),
+      qty: b.qty, day: b.day, fulfilment: b.fulfilment, note: b.note ?? "",
+    };
+    // Booking codes are short; on the rare clash, try again with a new one.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data, error } = await sb().from("bookings").insert(row).select(BOOKING_COLS).single<BookingRow>();
+      if (!error) {
+        emit();
+        return toBooking(data);
+      }
+      if (error.code !== "23505") throw dbError(error, "We couldn't save your booking. Try again.");
+    }
+    throw new StoreError("We couldn't save your booking. Try again.");
+  },
+
+  async listMyBookings(userId) {
+    const { data, error } = await sb().from("bookings").select(BOOKING_COLS).eq("user_id", userId).order("created_at", { ascending: false });
+    if (error) throw dbError(error, "We couldn't load your bookings. Try again.");
+    return (data as BookingRow[]).map(toBooking);
+  },
+  async listSaved(userId) {
+    const { data, error } = await sb()
+      .from("saved")
+      .select(`created_at, listings(${LISTING_COLS})`)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) throw dbError(error, "We couldn't load your saved list. Try again.");
+    const now = Date.now();
+    // Row-level security on listings hides ones that were taken down (null here).
+    return (data as unknown as { listings: ListingRow | null }[])
+      .filter((r) => r.listings?.status === "live")
+      .map((r) => toListing(r.listings!))
+      .filter((l) => !isPastEvent(l, now));
+  },
+
+  async toggleSaved(userId, listingId) {
+    const u = await requireMe();
+    if (u.id !== userId) throw new StoreError("Sign in again to continue.");
+    const del = await sb().from("saved").delete().eq("user_id", u.id).eq("listing_id", listingId).select("listing_id");
+    if (del.error) throw dbError(del.error, "We couldn't update your saved list. Try again.");
+    if (del.data?.length) {
+      emit();
+      return false;
+    }
+    const { error } = await sb().from("saved").insert({ user_id: u.id, listing_id: listingId });
+    // 23505: already saved (a second tap from another tab); that's fine.
+    if (error && error.code !== "23505") throw dbError(error, "We couldn't save that. Try again.");
+    emit();
+    return true;
+  },
+
+  async isSaved(userId, listingId) {
+    const { data, error } = await sb().from("saved").select("listing_id").eq("user_id", userId).eq("listing_id", listingId).maybeSingle();
+    if (error) throw dbError(error, "We couldn't check your saved list.");
+    return !!data;
+  },
+  /* ── Admin area ─────────────────────────────────────────────────────────── */
+  async adminStats() {
+    const { data, error } = await sb().rpc("admin_stats");
+    if (error) {
+      if (/admin_stats|function/i.test(error.message) && error.code !== "42501") {
+        throw new StoreError("The overview needs 0005_admin.sql. Run it in the Supabase SQL editor.");
+      }
+      throw dbError(error, "We couldn't load the overview.");
+    }
+    const raw = data as Omit<AdminStats, "listings"> & { listings: Record<string, number> };
+    const listings = emptyListingCounts();
+    for (const [k, n] of Object.entries(raw.listings ?? {})) {
+      const [type, status] = k.split(":") as [ListingType, keyof typeof DB_TO_ADMIN];
+      if (listings[type]) listings[type][DB_TO_ADMIN[status] ?? "other"] += n;
+    }
+    // Scraper numbers from scrape_runs (0006) when it exists; otherwise the listing-based ones.
+    let scrape: Pick<AdminStats, "scraped24h" | "lastScrapedAt" | "lastRun"> = { scraped24h: raw.scraped24h, lastScrapedAt: raw.lastScrapedAt, lastRun: null };
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const [recent, last] = await Promise.all([
+      sb().from("scrape_runs").select("found").gte("finished_at", since),
+      sb().from("scrape_runs").select("status, requested_at, started_at, finished_at").neq("status", "cancelled").order("requested_at", { ascending: false }).limit(1),
+    ]);
+    if (!recent.error && !last.error) {
+      const l = (last.data ?? [])[0] as { status: ScrapeRunStatus; requested_at: string; started_at: string | null; finished_at: string | null } | undefined;
+      scrape = {
+        scraped24h: ((recent.data ?? []) as { found: number | null }[]).reduce((n, r) => n + (r.found ?? 0), 0),
+        lastScrapedAt: l ? l.finished_at ?? l.started_at ?? l.requested_at : null,
+        lastRun: l ? { at: l.finished_at ?? l.started_at ?? l.requested_at, status: l.status } : null,
+      };
+    }
+    return { ...raw, listings, ...scrape };
+  },
+
+  async adminListUsers() {
+    try {
+      const { users } = await adminFn<{ users: FnUser[] }>({ action: "listUsers" });
+      return users
+        .map((u) => ({
+          ...toUser({ ...u.profile, email: u.email || u.profile.email }, u.operator, null),
+          lastSignInAt: u.lastSignInAt,
+          listingCount: u.listings,
+          bookingCount: u.bookings,
+        }))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    } catch (e) {
+      // Function not deployed yet: admins can still see accounts from the tables.
+      if (e instanceof StoreError && e.message === NO_FUNCTION) return (await usersFromTables()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      throw e;
+    }
+  },
+
+  async adminCreateUser({ name, email, password, role }) {
+    await adminFn({ action: "createUser", name, email, password, role });
+  },
+
+  async adminSetRole(userId, role) {
+    await adminFn({ action: "setRole", userId, role });
+    if (userId === me?.id) await loadUser(authUser);
+    emit();
+  },
+
+  async adminSetSuspended(userId, suspended) {
+    await adminFn({ action: "setSuspended", userId, suspended });
+    emit();
+  },
+
+  async adminDeleteUser(userId) {
+    await adminFn({ action: "deleteUser", userId });
+    emit();
+  },
+
+  async adminSaveOperator(userId, profile) {
+    const { error } = await sb().from("operators").upsert(
+      { user_id: userId, business: profile.business, kinds: profile.kinds, phone: profile.phone, whatsapp: profile.whatsapp, merchant_code: profile.merchantCode },
+      { onConflict: "user_id" },
+    );
+    if (error) throw dbError(error, "We couldn't save the operator details. Try again.");
+    emit();
+  },
+
+  async adminRevokeOperator(userId) {
+    const l = await sb().from("listings").update({ status: "removed" }).eq("operator_id", userId).neq("status", "removed");
+    if (l.error) throw dbError(l.error, "We couldn't take their listings down. Try again.");
+    const { data, error } = await sb().from("operators").delete().eq("user_id", userId).select("user_id");
+    if (error) throw dbError(error, "We couldn't remove operator status. Try again.");
+    if (!data?.length) throw new StoreError("Only Epiphany admins can do that.");
+    emit();
+  },
+
+  async adminListBookings() {
+    const { data, error } = await sb().from("bookings").select("*, listings(operator_id, operator_name)").order("created_at", { ascending: false });
+    if (error) throw dbError(error, "We couldn't load bookings.");
+    return (data as (BookingRow & { listings: { operator_id: string | null; operator_name: string | null } | null })[]).map(
+      (r): AdminBooking => ({ ...toBooking(r), operatorId: r.listings?.operator_id ?? null, operatorName: r.listings?.operator_name ?? null }),
+    );
+  },
+
+  async adminCancelBooking(id) {
+    const { data, error } = await sb().from("bookings").update({ cancelled_at: new Date().toISOString() }).eq("id", id).select("id");
+    if (error) throw dbError(error, "We couldn't cancel that booking. Is 0005_admin.sql run?");
+    if (!data?.length) throw new StoreError("Only Epiphany admins can do that.");
+    emit();
+  },
+
+  async deleteListing(id) {
+    const { data, error } = await sb().from("listings").delete().eq("id", id).select("id");
+    if (error) throw dbError(error, "We couldn't delete that listing. Try again.");
+    if (!data?.length) throw new StoreError("Only Epiphany admins can do that.");
+    emit();
+  },
+
+  /* Scraper control (0006_scraper_control.sql). All three tables are admin-only under RLS. */
+  scraperCanRun: true,
+  async scraperSources() {
+    const { data, error } = await sb().from("scrape_sources").select("*").order("name");
+    if (error) throw scrapeError(error, "We couldn't load the scraper sources.");
+    return (data as SourceRow[]).map(toSource);
+  },
+  async scraperSaveSource(s, isNew) {
+    const row = {
+      id: s.id, name: s.name.trim(), url: s.url.trim(), kind: s.kind, enabled: s.enabled,
+      images_allowed: s.imagesAllowed, follow_links: Math.max(0, Math.round(s.followLinks || 0)), notes: s.notes?.trim() || null,
+    };
+    const { error } = isNew
+      ? await sb().from("scrape_sources").insert(row)
+      : await sb().from("scrape_sources").update(row).eq("id", s.id);
+    if (error) {
+      if (error.code === "23505") throw new StoreError("A source with that ID already exists. Pick another ID.");
+      throw scrapeError(error, "We couldn't save that source.");
+    }
+    emit();
+  },
+  async scraperDeleteSource(id) {
+    const { error } = await sb().from("scrape_sources").delete().eq("id", id);
+    if (error) throw scrapeError(error, "We couldn't delete that source.");
+    emit();
+  },
+  async scraperSettings() {
+    const { data, error } = await sb().from("scrape_settings").select("*").eq("id", 1).maybeSingle();
+    if (error) throw scrapeError(error, "We couldn't load the scraper settings.");
+    if (!data) return null;
+    const r = data as SettingsRow;
+    return { intervalHours: r.interval_hours, autoLive: r.auto_live, provider: r.provider, model: r.model, paused: r.paused, updatedAt: r.updated_at };
+  },
+  async scraperSaveSettings(p) {
+    const row: Partial<SettingsRow> = {};
+    if (p.intervalHours !== undefined) row.interval_hours = p.intervalHours;
+    if (p.autoLive !== undefined) row.auto_live = p.autoLive;
+    if (p.provider !== undefined) row.provider = p.provider.trim();
+    if (p.model !== undefined) row.model = p.model.trim();
+    if (p.paused !== undefined) row.paused = p.paused;
+    const { error } = await sb().from("scrape_settings").update(row).eq("id", 1);
+    if (error) throw scrapeError(error, "We couldn't save the scraper settings.");
+    emit();
+  },
+  async scraperRuns() {
+    const { data, error } = await sb().from("scrape_runs").select("*").order("requested_at", { ascending: false }).limit(50);
+    if (error) throw scrapeError(error, "We couldn't load the scraper runs.");
+    const rows = data as RunRow[];
+    const ids = [...new Set(rows.map((r) => r.requested_by).filter((x): x is string => !!x))];
+    const names = new Map<string, string>();
+    if (ids.length) {
+      const { data: ps } = await sb().from("profiles").select("id, name").in("id", ids);
+      for (const p of (ps ?? []) as { id: string; name: string }[]) names.set(p.id, p.name);
+    }
+    return rows.map((r) => ({
+      id: r.id, trigger: r.trigger, sourceId: r.source_id, requestedBy: r.requested_by,
+      requestedByName: r.requested_by ? names.get(r.requested_by) ?? null : null, requestedAt: r.requested_at,
+      status: r.status, startedAt: r.started_at, finishedAt: r.finished_at, pages: r.pages, found: r.found, live: r.live,
+      pending: r.pending, updated: r.updated, failedSources: r.failed_sources, summary: r.summary, error: r.error, log: r.log,
+    }));
+  },
+  async scraperRequestRun(sourceId) {
+    // 0006: admins may write only trigger and source_id (status defaults to
+    // 'queued'); the database fills requested_by from the session.
+    const { error } = await sb().from("scrape_runs").insert({ trigger: "manual", source_id: sourceId });
+    if (error) {
+      if (error.code === "23505") throw new StoreError("A run is already waiting to start. Wait for it, or cancel it first.");
+      throw scrapeError(error, "We couldn't start a run.");
+    }
+    emit();
+  },
+  async scraperCancelRun(id) {
+    const { data, error } = await sb().from("scrape_runs").update({ status: "cancelled" }).eq("id", id).eq("status", "queued").select("id");
+    if (error) throw scrapeError(error, "We couldn't cancel that run.");
+    if (!data?.length) throw new StoreError("That run has already started, so it can't be cancelled now.");
+    emit();
+  },
+
+  /* Automatic check: the "moderate" Edge Function runs the rules and Grok, then sets the status with the service role. */
+  moderationAvailable: true,
+  async moderateListing(id) {
+    const { data, error } = await sb().functions.invoke("moderate", { body: { listingId: id } });
+    if (error || !data) throw new StoreError(MODERATION_DOWN);
+    const r = data as { status: DbStatus; fixes?: string[]; reasons?: string[] };
+    const status: ModerationResult["status"] = r.status === "live" ? "live" : r.status === "pending_review" ? "pending" : r.status === "needs_photo" ? "needs_photo" : "rejected";
+    emit();
+    return { status, fixes: r.fixes ?? [], reasons: r.reasons ?? [] };
+  },
+  async markModerationUnavailable(id) {
+    // The listing was saved as pending_review; record why it waits for an admin.
+    await sb().from("listings").update({ check_result: { pass: true, fixes: [], flags: [MODERATION_DOWN] } }).eq("id", id).eq("status", "pending_review");
+    emit();
+  },
+  async adminRemovePhoto(id) {
+    const clear = { image: null, image_small: null, photo_credit: null, image_candidate: null, check_result: { pass: false, fixes: [NEEDS_PHOTO_FIX], flags: [] } };
+    let res = await sb().from("listings").update({ ...clear, status: "needs_photo" }).eq("id", id).neq("status", "removed").select("id");
+    // Before 0006 there is no needs_photo status: fall back to "needs fixes".
+    if (res.error && /needs_photo|check constraint|invalid input value/i.test(res.error.message)) {
+      res = await sb().from("listings").update({ ...clear, status: "needs_fixes" }).eq("id", id).neq("status", "removed").select("id");
+    }
+    if (res.error) throw dbError(res.error, "We couldn't remove the photo. Try again.");
+    if (!res.data?.length) throw new StoreError("Only the Epiphany team can do that, and not on a taken-down listing.");
+    emit();
+  },
+};

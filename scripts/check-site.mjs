@@ -2,7 +2,9 @@
 // Epiphany site checks. Zero dependencies: runs with plain Node 18+.
 // Used by CI (.github/workflows/ci.yml) and locally: `node scripts/check-site.mjs`
 // Fails on: JS syntax errors, broken local links/assets, React/TS/Tailwind
-// creeping in, committed .env files or secret-looking strings.
+// creeping into the static site (site/), committed .env files or
+// secret-looking strings anywhere. The React app in web/ is checked by its
+// own build, type check and lint (the "Web app" CI job).
 // Warns on: large images (Rwanda is mobile first and data conscious).
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -31,11 +33,27 @@ function walk(dir, out = []) {
   return out;
 }
 
-const files = walk(ROOT);
+// Only files git tracks (so local .env, caches and build output aren't checked,
+// same as CI). Falls back to walking the folder if git isn't available.
+function tracked() {
+  try {
+    const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.toString('utf8').split('\0').filter(Boolean)
+      .filter((p) => !p.split('/').some((seg) => SKIP_DIRS.has(seg)))
+      .map((p) => join(ROOT, p))
+      .filter((p) => existsSync(p));
+  } catch {
+    return null;
+  }
+}
+const files = tracked() ?? walk(ROOT);
+// The React app (web/) has its own build, type check and lint in CI (web job).
+// The vanilla-only rules below apply to the old static site, not to web/.
+const inWebApp = (f) => rel(f).startsWith('web/');
 const byExt = (...exts) => files.filter((f) => exts.includes(extname(f).toLowerCase()));
 
 // 1. JavaScript syntax
-for (const f of byExt('.js', '.mjs')) {
+for (const f of byExt('.js', '.mjs').filter((f) => !inWebApp(f))) {
   try {
     execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' });
   } catch (e) {
@@ -55,7 +73,7 @@ function checkRef(fromFile, url, line) {
 }
 const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
 
-for (const f of byExt('.html')) {
+for (const f of byExt('.html').filter((f) => !inWebApp(f))) {
   const text = readFileSync(f, 'utf8');
   for (const m of text.matchAll(/\b(?:href|src)\s*=\s*["']([^"']+)["']/gi)) {
     checkRef(f, m[1].trim(), lineOf(text, m.index));
@@ -65,7 +83,7 @@ for (const f of byExt('.html')) {
     errors.push(`${rel(f)} loads React/Tailwind/another framework. Epiphany is vanilla HTML/CSS/JS only.`);
   }
 }
-for (const f of byExt('.js')) {
+for (const f of byExt('.js').filter((f) => !inWebApp(f) && rel(f).startsWith('site/'))) {
   const text = readFileSync(f, 'utf8');
   for (const m of text.matchAll(/["'`]([\w./-]+\.html)(?:[?#][^"'`]*)?["'`]/g)) {
     // JS paths resolve from the page, and all pages live in the web root (site/)
@@ -74,8 +92,8 @@ for (const f of byExt('.js')) {
     }
   }
 }
-for (const f of byExt('.ts', '.tsx', '.jsx')) {
-  errors.push(`${rel(f)}: TypeScript/JSX files are not allowed (vanilla JS only).`);
+for (const f of byExt('.ts', '.tsx', '.jsx').filter((f) => rel(f).startsWith('site/'))) {
+  errors.push(`${rel(f)}: TypeScript/JSX files are not allowed in the static site (site/).`);
 }
 if (existsSync(join(ROOT, 'package.json'))) {
   const pkg = readFileSync(join(ROOT, 'package.json'), 'utf8');
@@ -99,7 +117,7 @@ const SECRET_PATTERNS = [
   [/\bAIza[0-9A-Za-z_-]{35}\b/, 'a Google API key'],
   [/\bgh[pousr]_[0-9A-Za-z]{30,}\b/, 'a GitHub token'],
 ];
-for (const f of byExt('.html', '.js', '.mjs', '.css', '.md', '.json', '.txt', '.yml', '.yaml')) {
+for (const f of byExt('.html', '.js', '.mjs', '.css', '.md', '.json', '.txt', '.yml', '.yaml', '.ts', '.tsx', '.sql', '.toml')) {
   const text = readFileSync(f, 'utf8');
   for (const [re, label] of SECRET_PATTERNS) {
     const m = text.match(re);

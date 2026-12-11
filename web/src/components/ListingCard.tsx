@@ -1,0 +1,119 @@
+import { Link } from "react-router-dom";
+import { Clock, MapPin, MessageCircle, ShieldCheck, Globe } from "lucide-react";
+import { ListingImage } from "@/components/ListingImage";
+import { CATEGORY_ICON, TYPES } from "@/lib/constants";
+import { fmtKm, fmtPrice, fmtWhen, isMultiDay, km, MONTHS } from "@/lib/format";
+import type { GeoPoint, Listing } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  listing: Listing;
+  pos?: GeoPoint | null;
+  className?: string;
+  /** Render without the link (live preview in the post form). */
+  preview?: boolean;
+  sizes?: string;
+}
+
+export function priceLabel(l: Listing): string | null {
+  if (l.type === "place") return l.priceRange || null;
+  if (l.price === 0) return "Free";
+  if (l.price != null && l.price > 0) return fmtPrice(l.price);
+  if (l.type === "event") return "Price TBA";
+  return null;
+}
+
+export function ListingCard({ listing: l, pos, className, preview, sizes }: Props) {
+  const d = l.type === "event" && l.date ? new Date(l.date) : null;
+  const e = d && l.endsAt && isMultiDay(l) ? new Date(l.endsAt) : null;
+  const dist = pos && l.location?.lat != null && l.location.lng != null ? fmtKm(km(pos, { lat: l.location.lat, lng: l.location.lng })) : null;
+  const CatIcon = CATEGORY_ICON[l.category] ?? TYPES[l.type].icon;
+  const price = priceLabel(l);
+
+  const body = (
+    <>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-t-xl">
+        <ListingImage listing={l} sizes={sizes} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" alt="" />
+        {d && (
+          <div className={cn("absolute left-3 top-3 flex flex-col items-center rounded-lg bg-background/90 px-1.5 py-1 leading-none text-foreground shadow backdrop-blur", e ? "min-w-12" : "w-12")} aria-hidden="true">
+            <span className="whitespace-nowrap text-lg font-bold">{d.getDate()}{e && `–${e.getDate()}`}</span>
+            <span className="whitespace-nowrap text-[11px] font-medium text-muted-foreground">
+              {MONTHS[d.getMonth()]}{e && e.getMonth() !== d.getMonth() && `–${MONTHS[e.getMonth()]}`}
+            </span>
+          </div>
+        )}
+        {price && (
+          <span
+            className={cn(
+              "absolute bottom-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow",
+              l.price === 0 ? "bg-success text-success-foreground" : l.price == null ? "bg-background/90 text-foreground backdrop-blur" : "bg-gold text-gold-foreground",
+            )}
+          >
+            {l.type === "event" && l.price && l.price > 0 ? `From ${price}` : price}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <CatIcon className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+          {l.category || TYPES[l.type].label}
+        </p>
+        <h3 className="line-clamp-2 font-semibold leading-snug text-foreground">{l.title || "Untitled listing"}</h3>
+        <ul className="space-y-1 text-sm text-muted-foreground">
+          {d && (
+            <li className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {fmtWhen(l)}
+            </li>
+          )}
+          {l.location?.name && (
+            <li className="flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{l.location.name}</span>
+              {dist && <span className="shrink-0 text-foreground/80">({dist})</span>}
+            </li>
+          )}
+        </ul>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+          {l.operator ? (
+            <span className="truncate">By {l.operator.name}</span>
+          ) : l.source === "scraped" ? (
+            <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5" aria-hidden="true" />Found on the web</span>
+          ) : (
+            <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />Added by Epiphany</span>
+          )}
+          {l.operator?.whatsapp && (
+            <span className="flex items-center gap-1 text-whatsapp" title="Replies on WhatsApp">
+              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">On WhatsApp</span>
+            </span>
+          )}
+        </div>
+      </div>
+    </>
+  );
+
+  const cls = cn(
+    "group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60",
+    className,
+  );
+  if (preview) return <div className={cls}>{body}</div>;
+  return (
+    <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cls} aria-label={`${l.title}${l.location?.name ? `, ${l.location.name}` : ""}`}>
+      {body}
+    </Link>
+  );
+}
+
+export function ListingCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card" aria-hidden="true">
+      <div className="aspect-[4/3] animate-pulse bg-muted" />
+      <div className="space-y-2 p-4">
+        <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
+        <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
+        <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+      </div>
+    </div>
+  );
+}

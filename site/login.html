@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Epiphany</title>
+  <meta name="description" content="Sign in or create an Epiphany account to register for events, book visits and order.">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="ep" data-page="login">
+<header id="ep-header"></header>
+<main class="ep-main ep-narrow" style="max-width:460px;">
+ <div class="ep-auth">
+  <h1 style="text-align:center;">Welcome to Epiphany</h1>
+  <p class="ep-muted" style="text-align:center;margin-top:4px;">Where Rwanda moves, eats, and connects</p>
+  <p class="ep-note" id="why" hidden>Sign in to finish. You'll come straight back to what you were doing.</p>
+
+  <div class="ep-tabsrow" id="auth-tabs" style="margin-top:20px;" role="group" aria-label="Sign in or create account">
+    <button type="button" class="ep-tab" data-m="in" aria-pressed="true">Sign in</button>
+    <button type="button" class="ep-tab" data-m="up" aria-pressed="false">Create account</button>
+  </div>
+
+  <form id="signin" class="ep-form" novalidate>
+    <label class="ep-field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+    <label class="ep-field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="ep-err" role="alert"></p>
+    <button class="ep-btn ep-btn-gold ep-btn-block">Sign in</button>
+  </form>
+
+  <form id="signup" class="ep-form" hidden novalidate>
+    <label class="ep-field"><span>Your name</span><input name="name" autocomplete="name" required></label>
+    <label class="ep-field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+    <label class="ep-field"><span>Password (8+ characters)</span><input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+    <div class="ep-consent">
+      <p>We use your name and email to run your account and send you your bookings. Operators you book with see your name. We don't sell your data. <a href="privacy.html" target="_blank">Read the full privacy policy</a>.</p>
+      <label class="ep-check-line"><input type="checkbox" name="consent"> I have read and agree to the privacy policy</label>
+    </div>
+    <p class="ep-err" role="alert"></p>
+    <button class="ep-btn ep-btn-gold ep-btn-block">Create account</button>
+  </form>
+ </div>
+
+  <div class="ep-testlogin">
+    <p>Quick sign in (testing)</p>
+    <div class="ep-row-btns"><button type="button" class="btn btn-outline" data-test-login="visitor">Visitor</button><button type="button" class="btn btn-outline" data-test-login="operator">Operator</button><button type="button" class="btn btn-outline" data-test-login="admin">Admin</button></div>
+  </div>
+</main>
+<footer id="ep-footer"></footer>
+<script src="js/ep.js"></script>
+</body>
+</html>
