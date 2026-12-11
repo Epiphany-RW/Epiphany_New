@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, Loader2, Search } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useStoreQuery } from "@/hooks/use-store";
@@ -28,8 +29,19 @@ type Filter = "all" | "admin" | "operator" | "suspended";
 export default function Users() {
   const [reload, setReload] = useState(0);
   const users = useStoreQuery(() => adminListUsers(), [reload]);
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  // Search and filter live in the URL (/admin/users?filter=suspended from the Overview).
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const f0 = params.get("filter");
+  const filter: Filter = f0 === "admin" || f0 === "operator" || f0 === "suspended" ? f0 : "all";
+  const set = (k: string, v: string) => {
+    const next = new URLSearchParams(params);
+    if (v && v !== "all") next.set(k, v);
+    else next.delete(k);
+    setParams(next, { replace: true });
+  };
+  const setQ = (v: string) => set("q", v);
+  const setFilter = (v: Filter) => set("filter", v);
   const rows = useMemo(() => {
     const n = q.trim().toLowerCase();
     return (users.data ?? [])
@@ -68,7 +80,7 @@ export default function Users() {
       {users.loading ? (
         <Loader2 className="mt-6 h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : users.error ? (
-        <p className="mt-4 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{users.error}</p>
+        <LoadError title="Accounts didn't load" message={users.error} onRetry={users.reload} className="mt-4" />
       ) : rows.length === 0 ? (
         <EmptyState title="No accounts match" className="mt-4">Try another search.</EmptyState>
       ) : (

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { LogoMark } from "@/components/Logo";
 import { useUser } from "@/hooks/use-store";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 export function SiteFooter() {
   const user = useUser();
@@ -40,6 +41,11 @@ export function SiteFooter() {
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             Events, places to visit and things to buy from local makers across Rwanda.
           </p>
+          {CONTACT_EMAIL && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Contact us: <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center font-medium text-gold hover:underline">{CONTACT_EMAIL}</a>
+            </p>
+          )}
         </div>
         {/* On phones: Explore on the left, the two shorter columns stacked on the right, so no column sits alone. */}
         <FooterCol {...cols[0]} />
@@ -62,10 +68,10 @@ function FooterCol({ title, links }: { title: string; links: { to: string; label
   return (
     <nav aria-label={title}>
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      <ul className="mt-3 space-y-1">
+      <ul className="mt-2">
         {links.map((l) => (
           <li key={l.label}>
-            <Link to={l.to} className="inline-block py-1 text-sm text-muted-foreground hover:text-foreground">
+            <Link to={l.to} className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">
               {l.label}
             </Link>
           </li>

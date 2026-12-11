@@ -66,16 +66,20 @@ test("a source row in pipeline shape: kind, follow pattern from sources.json, or
 });
 
 test("bad or missing settings fall back to the defaults", () => {
-  assert.deepEqual(normaliseSettings(undefined), { interval_hours: 6, auto_live: true, provider: "xai", model: "grok-4.3", paused: false });
+  assert.deepEqual(normaliseSettings(undefined), { interval_hours: 6, auto_live: true, provider: "groq", model: "openai/gpt-oss-120b", paused: false });
   assert.equal(normaliseSettings({ interval_hours: 500 }).interval_hours, 6);
-  assert.equal(normaliseSettings({ provider: "openai" }).provider, "xai");
-  assert.equal(settingsFromEnv({}).model, "grok-4.3");
+  assert.equal(normaliseSettings({ provider: "openai" }).provider, "groq");
+  assert.equal(settingsFromEnv({}).model, "openai/gpt-oss-120b");
+  assert.equal(settingsFromEnv({ SCRAPER_PROVIDER: "xai" }).model, "grok-4.3");
 });
 
 test("the run's provider and model come from the settings; a model for the other provider falls back", () => {
   const env = { XAI_API_KEY: "x", ANTHROPIC_API_KEY: "a" };
   const x = llmFor({ provider: "xai", model: "grok-4.20-0309-non-reasoning" }, { env });
   assert.deepEqual([x.provider, x.model], ["xai", "grok-4.20-0309-non-reasoning"]);
+  const g = llmFor({ provider: "groq", model: "grok-4.3" }, { env: { GROQ_API_KEY: "g" } });
+  assert.deepEqual([g.provider, g.model], ["groq", "openai/gpt-oss-120b"]);
+  assert.throws(() => llmFor({ provider: "groq", model: "openai/gpt-oss-120b" }, { env: {} }), /GROQ_API_KEY is not set/);
   const a = llmFor({ provider: "anthropic", model: "grok-4.3" }, { env });
   assert.deepEqual([a.provider, a.model], ["anthropic", "claude-haiku-5-5"]);
   assert.throws(() => llmFor({ provider: "xai", model: "grok-4.3" }, { env: {} }), /XAI_API_KEY is not set/);

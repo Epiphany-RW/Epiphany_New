@@ -3,6 +3,7 @@ import { AlertTriangle, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery } from "@/hooks/use-store";
 import { TYPES, TYPE_ORDER } from "@/lib/constants";
+import { fmtDate } from "@/lib/format";
 import { adminStats } from "@/lib/store";
 import { AdminPage, StatTile } from "./AdminShell";
 
@@ -10,7 +11,7 @@ const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (m < 60) return `${Math.max(m, 1)} min ago`;
   if (m < 48 * 60) return `${Math.round(m / 60)} h ago`;
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return fmtDate(iso);
 };
 
 const RUN_WORD = { queued: "waiting to start", running: "running now", ok: "finished", failed: "failed", cancelled: "cancelled" } as const;
@@ -47,7 +48,7 @@ export default function Overview() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <StatTile label="Accounts" value={s.users} sub={`${s.admins} admin${s.admins === 1 ? "" : "s"}`} to="/admin/users" />
               <StatTile label="Operators" value={s.operators} to="/admin/operators" />
-              <StatTile label="Suspended" value={s.suspended} tone={s.suspended ? "attention" : undefined} to="/admin/users" />
+              <StatTile label="Suspended" value={s.suspended} tone={s.suspended ? "attention" : undefined} to="/admin/users?filter=suspended" />
               <StatTile label="Saved for later" value={s.saved} sub="Listings saved by visitors" />
             </div>
           </section>
@@ -77,6 +78,7 @@ export default function Overview() {
                     <th scope="col" className="px-4 py-3 font-medium">Type</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Live</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Waiting for review</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Needs a photo</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Taken down</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Needs fixes</th>
                   </tr>
@@ -91,6 +93,7 @@ export default function Overview() {
                         </th>
                         <td className="px-4 py-3 text-right">{r.live}</td>
                         <td className={`px-4 py-3 text-right ${r.pending ? "font-semibold text-gold" : ""}`}>{r.pending}</td>
+                        <td className="px-4 py-3 text-right">{r.needs_photo ? <Link to={`/admin/listings?type=${t}&status=needs_photo`} className="hover:text-gold hover:underline">{r.needs_photo}</Link> : 0}</td>
                         <td className="px-4 py-3 text-right">{r.removed}</td>
                         <td className="px-4 py-3 text-right">{r.other}</td>
                       </tr>

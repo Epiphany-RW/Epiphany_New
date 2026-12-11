@@ -43,8 +43,12 @@ export function loadSources(ids = []) {
  * A model meant for the other provider (say grok-* with provider anthropic) falls back to that provider's default.
  */
 export function llmFor(settings, { env = process.env, model, fetchImpl } = {}) {
+  // Only a Groq key on the server but the panel still says xAI (before 0012 runs): use Groq.
+  if (settings.provider === "xai" && !env.XAI_API_KEY && env.GROQ_API_KEY) settings = { ...settings, provider: "groq", model: DEFAULT_MODELS.groq };
   let m = model || settings.model;
-  const wrong = settings.provider === "anthropic" ? /^grok/i.test(m) : /^claude/i.test(m);
+  // A model name left over from another provider falls back to this provider's default.
+  const owner = /^grok/i.test(m) ? "xai" : /^claude/i.test(m) ? "anthropic" : "groq";
+  const wrong = owner !== settings.provider;
   if (wrong) m = DEFAULT_MODELS[settings.provider];
   return makeLLM({ env: { ...env, SCRAPER_PROVIDER: settings.provider }, model: m, ...(fetchImpl ? { fetchImpl } : {}) });
 }

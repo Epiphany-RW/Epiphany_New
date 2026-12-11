@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { Clock, MapPin, MessageCircle, ShieldCheck, Globe } from "lucide-react";
+import { CalendarClock, Clock, MapPin, MessageCircle, ShieldCheck, Globe } from "lucide-react";
 import { ListingImage } from "@/components/ListingImage";
+import { needsBookingAhead } from "@/lib/booking";
 import { CATEGORY_ICON, TYPES } from "@/lib/constants";
-import { fmtKm, fmtPrice, fmtWhen, isMultiDay, km, MONTHS } from "@/lib/format";
+import { fmtKm, fmtPrice, fmtWhen, isMultiDay, kigaliParts, km, MONTHS } from "@/lib/format";
 import type { GeoPoint, Listing } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +25,9 @@ export function priceLabel(l: Listing): string | null {
 }
 
 export function ListingCard({ listing: l, pos, className, preview, sizes }: Props) {
-  const d = l.type === "event" && l.date ? new Date(l.date) : null;
-  const e = d && l.endsAt && isMultiDay(l) ? new Date(l.endsAt) : null;
+  // Day and month in Kigali time, whatever the visitor's own time zone.
+  const d = l.type === "event" && l.date ? kigaliParts(l.date) : null;
+  const e = d && l.endsAt && isMultiDay(l) ? kigaliParts(l.endsAt) : null;
   const dist = pos && l.location?.lat != null && l.location.lng != null ? fmtKm(km(pos, { lat: l.location.lat, lng: l.location.lng })) : null;
   const CatIcon = CATEGORY_ICON[l.category] ?? TYPES[l.type].icon;
   const price = priceLabel(l);
@@ -36,9 +38,9 @@ export function ListingCard({ listing: l, pos, className, preview, sizes }: Prop
         <ListingImage listing={l} sizes={sizes} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" alt="" />
         {d && (
           <div className={cn("absolute left-3 top-3 flex flex-col items-center rounded-lg bg-background/90 px-1.5 py-1 leading-none text-foreground shadow backdrop-blur", e ? "min-w-12" : "w-12")} aria-hidden="true">
-            <span className="whitespace-nowrap text-lg font-bold">{d.getDate()}{e && `–${e.getDate()}`}</span>
+            <span className="whitespace-nowrap text-lg font-bold">{d.d}{e && `–${e.d}`}</span>
             <span className="whitespace-nowrap text-[11px] font-medium text-muted-foreground">
-              {MONTHS[d.getMonth()]}{e && e.getMonth() !== d.getMonth() && `–${MONTHS[e.getMonth()]}`}
+              {MONTHS[d.m]}{e && e.m !== d.m && `–${MONTHS[e.m]}`}
             </span>
           </div>
         )}
@@ -73,6 +75,12 @@ export function ListingCard({ listing: l, pos, className, preview, sizes }: Prop
               {dist && <span className="shrink-0 text-foreground/80">({dist})</span>}
             </li>
           )}
+          {needsBookingAhead(l) && (
+            <li className="flex items-center gap-1.5 text-gold">
+              <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Book ahead
+            </li>
+          )}
         </ul>
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
           {l.operator ? (
@@ -99,7 +107,7 @@ export function ListingCard({ listing: l, pos, className, preview, sizes }: Prop
   );
   if (preview) return <div className={cls}>{body}</div>;
   return (
-    <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cls} aria-label={`${l.title}${l.location?.name ? `, ${l.location.name}` : ""}`}>
+    <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cls} aria-label={`${l.title}${l.location?.name ? `, ${l.location.name}` : ""}${needsBookingAhead(l) ? ", book ahead" : ""}`}>
       {body}
     </Link>
   );
