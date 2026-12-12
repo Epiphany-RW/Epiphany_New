@@ -8,7 +8,7 @@ import { useUser } from "@/hooks/use-store";
 export default function NotFound() {
   const user = useUser();
   return (
-    <Layout title="Page not found">
+    <Layout title="Page not found" back>
       <div className="container py-16 md:py-24">
         <h1 className="sr-only">Page not found</h1>
         <EmptyState

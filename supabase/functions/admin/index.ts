@@ -119,6 +119,7 @@ Deno.serve(async (req) => {
       case "setRole": {
         const role = body.role === "admin" ? "admin" : body.role === "user" ? "user" : null;
         if (!role) return fail("Role must be user or admin.");
+        if (userId === caller.id) return fail("You can't change your own role. Ask another admin.", 409);
         const t = await target();
         if (!t) return fail("That account doesn't exist.", 404);
         if (t.role === "admin" && role === "user" && !t.suspended && (await activeAdmins()) <= 1) {
@@ -131,7 +132,7 @@ Deno.serve(async (req) => {
 
       case "setSuspended": {
         const suspended = body.suspended === true;
-        if (userId === caller.id && suspended) return fail("You can't suspend your own account.", 409);
+        if (userId === caller.id) return fail("You can't suspend or unsuspend yourself. Ask another admin.", 409);
         const t = await target();
         if (!t) return fail("That account doesn't exist.", 404);
         if (suspended && t.role === "admin" && !t.suspended && (await activeAdmins()) <= 1) {

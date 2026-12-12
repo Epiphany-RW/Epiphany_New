@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_GOOGLE?: string;
   /** Password of the @test.invalid test accounts. Local development only. */
   readonly VITE_TEST_PASSWORD?: string;
+  /** Public app address used by the admin site's "View on site" links. */
+  readonly VITE_PUBLIC_SITE_URL?: string;
 }
 
 /** true in the admin site build (SITE=admin), false in the public app. Set in vite.config.ts. */

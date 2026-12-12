@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, Loader2, LocateFixed, MapPin, X } from "lucide-react";
 import { Chip } from "@/components/Chip";
 import { Layout } from "@/components/Layout";
+import { LoadError } from "@/components/LoadError";
 import { priceLabel } from "@/components/ListingCard";
 import { ListingImage } from "@/components/ListingImage";
 import { OsmMap, type OsmMapHandle } from "@/components/OsmMap";
@@ -46,7 +47,7 @@ export default function MapPage() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("type");
   const type: "all" | ListingType = raw === "event" || raw === "place" || raw === "item" ? raw : "all";
-  const { data, loading } = useStoreQuery(() => listListings(), []);
+  const { data, loading, error: loadError, reload } = useStoreQuery(() => listListings(), []);
   const { pos, locating, error, toggle } = usePosition();
   const [selected, setSelected] = useState<string | null>(null);
   const map = useRef<OsmMapHandle>(null);
@@ -79,7 +80,7 @@ export default function MapPage() {
   };
 
   return (
-    <Layout title="Map" footer={false}>
+    <Layout title="Map" back footer={false}>
       <h1 className="sr-only">Map of listings</h1>
       <div className="flex h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] flex-col md:h-[calc(100dvh-4rem)] md:flex-row">
         {/* Side panel (desktop) / filter bar (mobile). */}
@@ -100,16 +101,17 @@ export default function MapPage() {
             </div>
             {error && <p className="text-xs text-red-300" role="alert">{error}</p>}
             <p className="hidden text-sm text-muted-foreground md:block" aria-live="polite">
-              {loading ? "Loading..." : `${shown.length} on the map`}
+              {loading ? "Loading..." : loadError ? "" : `${shown.length} on the map`}
             </p>
           </div>
+          {loadError && <LoadError title="The map listings didn't load" message={loadError} onRetry={reload} className="mx-3 mb-3 md:mx-4" />}
           <ul className="hidden flex-1 space-y-2 overflow-y-auto px-4 pb-4 md:block">
             {shown.map((l) => (
               <li key={l.id} id={`map-row-${l.id}`}>
                 <Row l={l} pos={pos} active={l.id === selected} onSelect={() => select(l.id)} />
               </li>
             ))}
-            {!loading && !shown.length && (
+            {!loading && !loadError && !shown.length && (
               <li className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                 Nothing to show here yet. <Link to={`/post${type !== "all" ? `?type=${type}` : ""}`} className="font-medium text-gold hover:underline">Post the first one</Link>.
               </li>
@@ -155,7 +157,7 @@ export default function MapPage() {
               </div>
             </div>
           )}
-          {!loading && !shown.length && (
+          {!loading && !loadError && !shown.length && (
             <div className="absolute inset-x-3 bottom-3 z-10 rounded-2xl border border-border bg-card p-4 text-sm shadow-xl md:hidden">
               <MapPin className="mb-1 h-5 w-5 text-gold" aria-hidden="true" />
               Nothing to show here yet. <Link to={`/post${type !== "all" ? `?type=${type}` : ""}`} className="font-medium text-gold hover:underline">Post the first one</Link>.

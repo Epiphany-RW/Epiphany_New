@@ -5,7 +5,8 @@
  * here: this file only shapes data for the pages.
  */
 import type { PostgrestError, User as AuthUser } from "@supabase/supabase-js";
-import { PRIVACY_VERSION } from "./constants";
+import { checkListing } from "./check";
+import { PRIVACY_VERSION, TAKEN_DOWN_NOTE } from "./constants";
 import { type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, StoreError, type TestAccount, validateSignUp } from "./store-core";
 import { PHOTO_BUCKET, supabase } from "./supabase";
 import type { AdminBooking, AdminStats, AdminUser, Booking, Listing, ListingType, OperatorProfile, ModerationResult, Role, ScrapeRun, ScrapeRunStatus, ScrapeSource, User } from "./types";
@@ -62,7 +63,12 @@ interface ListingRow {
   source: Listing["source"];
   source_name: string | null;
   source_url: string | null;
+  /** Added in 0008_booking_links.sql; missing before it's run. */
+  booking_url?: string | null;
+  booking_note?: string | null;
   status: DbStatus;
+  /** 0011: the status a listing had when it was taken down, so restoring puts it back there. */
+  status_before_removal?: DbStatus | null;
   check_result: { pass?: boolean; fixes?: string[]; flags?: string[] } | null;
   /** Added in 0004_review_queue.sql. */
   image_candidate?: { url: string; owner: string } | null;
@@ -122,7 +128,7 @@ function authError(e: { message?: string; code?: string; status?: number }, fall
 }
 
 /* ── Mapping ──────────────────────────────────────────────────────────────── */
-const TAKEN_DOWN = "Taken down by Epiphany.";
+const TAKEN_DOWN = TAKEN_DOWN_NOTE;
 
 function toUser(p: ProfileRow, o: OperatorRow | null, auth: AuthUser | null): User {
   const email = p.email ?? auth?.email ?? "";
@@ -177,6 +183,9 @@ function toListing(r: ListingRow, removedAs: "live" | "rejected" = "rejected"): 
     source: r.source,
     sourceName: r.source_name,
     sourceUrl: r.source_url,
+    // Undefined before 0008 is run, so saves don't send columns that don't exist.
+    ...(r.booking_url !== undefined ? { bookingUrl: r.booking_url } : {}),
+    ...(r.booking_note !== undefined ? { bookingNote: r.booking_note } : {}),
     photoCredit: r.photo_credit,
     imageCandidate: r.image_candidate ?? null,
     flags: r.status === "pending_review" ? r.check_result?.flags ?? null : null,
@@ -223,6 +232,10 @@ function toRow(l: Listing): Partial<ListingRow> {
     ...(l.createdAt ? { created_at: l.createdAt } : {}),
     // Needs 0005. Sent for events only (null clears an end date).
     ...(l.type === "event" && l.endsAt !== undefined ? { ends_at: l.endsAt || null } : {}),
+    // Needs 0008. Only sent when the listing has (or had) a booking link or note.
+    ...(l.bookingUrl !== undefined || l.bookingNote !== undefined
+      ? { booking_url: l.bookingUrl?.trim() || null, booking_note: l.bookingNote?.trim() || null }
+      : {}),
     // Only sent when set, so operator saves work before 0004 is run.
     ...(l.imageCandidate !== undefined ? { image_candidate: l.imageCandidate } : {}),
   };
@@ -335,7 +348,7 @@ async function uploadPhoto(dataUrl: string, listingId: string): Promise<string> 
 }
 
 /* ── Admin helpers ────────────────────────────────────────────────────────── */
-const NO_FUNCTION = "The admin server function isn't deployed yet. See supabase/README.md, \"Admin function\".";
+const NO_FUNCTION = "This action isn't set up on the server yet. Ask the developer to finish the admin setup.";
 
 /** Call the "admin" Edge Function. The Supabase client sends the session JWT. */
 async function adminFn<T>(body: Record<string, unknown>): Promise<T> {
@@ -378,7 +391,7 @@ async function usersFromTables(): Promise<AdminUser[]> {
   }));
 }
 
-const DB_TO_ADMIN = { live: "live", pending_review: "pending", removed: "removed", draft: "other", needs_fixes: "other", needs_photo: "other" } as const;
+const DB_TO_ADMIN = { live: "live", pending_review: "pending", removed: "removed", draft: "other", needs_fixes: "other", needs_photo: "needs_photo" } as const;
 
 /* ── Backend ──────────────────────────────────────────────────────────────── */
 const LISTING_COLS = "*";
@@ -399,7 +412,7 @@ const toSource = (r: SourceRow): ScrapeSource => ({
 /** Friendly message when 0006 hasn't been run yet. */
 function scrapeError(e: PostgrestError, fallback: string): StoreError {
   if (e.code === "42P01" || e.code === "PGRST205" || /scrape_(sources|settings|runs)/.test(e.message ?? "")) {
-    return new StoreError("The scraper controls need 0006_scraper_control.sql. Run it in the Supabase SQL editor.");
+    return new StoreError("The scraper controls aren't set up in the database yet. Ask the developer to run the scraper database update.");
   }
   return dbError(e, fallback);
 }
@@ -457,7 +470,7 @@ export const remoteBackend: Backend = {
       return await passwordSignIn(`${kind}@test.invalid`, pw);
     } catch (e) {
       if (e instanceof StoreError && /don't match/.test(e.message)) {
-        throw new StoreError(`The ${kind} test account isn't set up yet. See supabase/seed-test-users.md.`);
+        throw new StoreError(`The ${kind} test account isn't set up yet. Ask the developer to create it.`);
       }
       throw e;
     }
@@ -550,10 +563,32 @@ export const remoteBackend: Backend = {
   },
 
   async setTakenDown(id, down) {
-    const { data, error } = await sb().from("listings").update({ status: down ? "removed" : "live" }).eq("id", id).select("id");
+    if (down) {
+      // 0011 remembers the status it had (status_before_removal) in a trigger.
+      const { data, error } = await sb().from("listings").update({ status: "removed" }).eq("id", id).select("id");
+      if (error) throw dbError(error, "That didn't work. Try again.");
+      if (!data?.length) throw new StoreError("Only the Epiphany team can do that.");
+      emit();
+      return null;
+    }
+    // Restore: never publish something nobody reviewed. Back to live only if it
+    // was live and still passes the check; otherwise where it was, or review.
+    const { data: row, error: readErr } = await sb().from("listings").select(LISTING_COLS).eq("id", id).maybeSingle<ListingRow>();
+    if (readErr) throw dbError(readErr, "That didn't work. Try again.");
+    if (!row) throw new StoreError("That listing no longer exists.");
+    const before = row.status_before_removal ?? null;
+    const r = checkListing(toListing({ ...row, status: "live" }));
+    const fixes = r.fixes.map((f) => f.text);
+    let patch: Partial<ListingRow>;
+    if (before === "live" && r.pass) patch = { status: "live", check_result: { pass: true, fixes: [] } };
+    else if (before === "live" || before === "needs_fixes" || before === "draft") patch = { status: "needs_fixes", check_result: { pass: false, fixes: fixes.length ? fixes : row.check_result?.fixes ?? [] } };
+    else if (before === "needs_photo") patch = { status: "needs_photo", check_result: row.check_result };
+    else patch = { status: "pending_review", check_result: { pass: r.pass, fixes, flags: ["Restored after a take-down. Check it before it goes live."] } };
+    const { data, error } = await sb().from("listings").update(patch).eq("id", id).select("id");
     if (error) throw dbError(error, "That didn't work. Try again.");
     if (!data?.length) throw new StoreError("Only the Epiphany team can do that.");
     emit();
+    return toListing({ ...row, ...patch } as ListingRow).status;
   },
 
   async reviewListing(id, approve, fixes) {
@@ -588,6 +623,33 @@ export const remoteBackend: Backend = {
     const { data, error } = await sb().from("bookings").select(BOOKING_COLS).eq("user_id", userId).order("created_at", { ascending: false });
     if (error) throw dbError(error, "We couldn't load your bookings. Try again.");
     return (data as BookingRow[]).map(toBooking);
+  },
+
+  async listBookingsForMyListings(ownerId) {
+    // 0001 lets operators read bookings on their own listings.
+    const mine = await sb().from("listings").select("id").eq("operator_id", ownerId);
+    if (mine.error) throw dbError(mine.error, "We couldn't load bookings for your listings. Try again.");
+    const ids = (mine.data as { id: string }[]).map((r) => r.id);
+    if (!ids.length) return [];
+    const { data, error } = await sb().from("bookings").select(BOOKING_COLS).in("listing_id", ids).order("created_at", { ascending: false });
+    if (error) throw dbError(error, "We couldn't load bookings for your listings. Try again.");
+    return (data as BookingRow[]).map(toBooking);
+  },
+
+  async cancelMyBooking(id) {
+    const uidNow = me?.id;
+    if (!uidNow) throw new StoreError("Sign in again to continue.");
+    const { data, error } = await sb().from("bookings").update({ cancelled_at: new Date().toISOString() }).eq("id", id).eq("user_id", uidNow).is("cancelled_at", null).select("id");
+    if (error) throw dbError(error, "We couldn't cancel that booking. Try again.");
+    if (!data?.length) throw new StoreError("That booking is already cancelled, or can't be cancelled here. Contact the organiser.");
+    emit();
+  },
+
+  async bookedCount(listingId) {
+    // 0011: public.listing_booked counts non-cancelled places or items on a live listing.
+    const { data, error } = await sb().rpc("listing_booked", { lid: listingId });
+    if (error || typeof data !== "number") return null;
+    return data;
   },
   async listSaved(userId) {
     const { data, error } = await sb()
@@ -630,7 +692,7 @@ export const remoteBackend: Backend = {
     const { data, error } = await sb().rpc("admin_stats");
     if (error) {
       if (/admin_stats|function/i.test(error.message) && error.code !== "42501") {
-        throw new StoreError("The overview needs 0005_admin.sql. Run it in the Supabase SQL editor.");
+        throw new StoreError("The overview needs a database update that hasn't been run yet. Ask the developer to run it.");
       }
       throw dbError(error, "We couldn't load the overview.");
     }
@@ -706,25 +768,27 @@ export const remoteBackend: Backend = {
   },
 
   async adminRevokeOperator(userId) {
-    const l = await sb().from("listings").update({ status: "removed" }).eq("operator_id", userId).neq("status", "removed");
-    if (l.error) throw dbError(l.error, "We couldn't take their listings down. Try again.");
+    // Operator status first: once it's gone they can't post or edit, even if
+    // taking the listings down then fails (that can be retried from Listings).
     const { data, error } = await sb().from("operators").delete().eq("user_id", userId).select("user_id");
     if (error) throw dbError(error, "We couldn't remove operator status. Try again.");
     if (!data?.length) throw new StoreError("Only Epiphany admins can do that.");
+    const l = await sb().from("listings").update({ status: "removed" }).eq("operator_id", userId).neq("status", "removed");
     emit();
+    if (l.error) throw new StoreError("Operator status is removed, but their listings are still up. Take them down from Listings.");
   },
 
   async adminListBookings() {
     const { data, error } = await sb().from("bookings").select("*, listings(operator_id, operator_name)").order("created_at", { ascending: false });
     if (error) throw dbError(error, "We couldn't load bookings.");
     return (data as (BookingRow & { listings: { operator_id: string | null; operator_name: string | null } | null })[]).map(
-      (r): AdminBooking => ({ ...toBooking(r), operatorId: r.listings?.operator_id ?? null, operatorName: r.listings?.operator_name ?? null }),
+      (r): AdminBooking => ({ ...toBooking(r), operatorId: r.listings?.operator_id ?? null, operatorName: r.listings?.operator_name ?? null, listingExists: !!r.listings }),
     );
   },
 
   async adminCancelBooking(id) {
     const { data, error } = await sb().from("bookings").update({ cancelled_at: new Date().toISOString() }).eq("id", id).select("id");
-    if (error) throw dbError(error, "We couldn't cancel that booking. Is 0005_admin.sql run?");
+    if (error) throw dbError(error, "We couldn't cancel that booking. Try again.");
     if (!data?.length) throw new StoreError("Only Epiphany admins can do that.");
     emit();
   },
@@ -732,7 +796,7 @@ export const remoteBackend: Backend = {
   async deleteListing(id) {
     const { data, error } = await sb().from("listings").delete().eq("id", id).select("id");
     if (error) throw dbError(error, "We couldn't delete that listing. Try again.");
-    if (!data?.length) throw new StoreError("Only Epiphany admins can do that.");
+    if (!data?.length) throw new StoreError("That listing can't be deleted here. A listing taken down by Epiphany can only be removed by the Epiphany team.");
     emit();
   },
 
@@ -813,8 +877,20 @@ export const remoteBackend: Backend = {
     if (!data?.length) throw new StoreError("That run has already started, so it can't be cancelled now.");
     emit();
   },
+  async scraperFailRun(id) {
+    // 0011 lets admins move a run from 'running' to 'failed' (status, finished_at, error only).
+    const { data, error } = await sb()
+      .from("scrape_runs")
+      .update({ status: "failed", finished_at: new Date().toISOString(), error: "Marked as failed by an admin: the worker stopped mid-run." })
+      .eq("id", id)
+      .eq("status", "running")
+      .select("id");
+    if (error) throw scrapeError(error, "We couldn't mark that run as failed. Ask the developer to run the latest database update.");
+    if (!data?.length) throw new StoreError("That run isn't running any more. Refresh to see how it ended.");
+    emit();
+  },
 
-  /* Automatic check: the "moderate" Edge Function runs the rules and Grok, then sets the status with the service role. */
+  /* Automatic check: the "moderate" Edge Function runs the rules and the AI check, then sets the status with the service role. */
   moderationAvailable: true,
   async moderateListing(id) {
     const { data, error } = await sb().functions.invoke("moderate", { body: { listingId: id } });

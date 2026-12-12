@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { checkListing } from "@/lib/check";
-import { saveListings } from "@/lib/store";
+import { listListings, saveListings } from "@/lib/store";
 import type { Listing } from "@/lib/types";
 import { uid } from "@/lib/utils";
 import { AdminPage } from "./AdminShell";
@@ -61,9 +61,18 @@ function ScraperImport() {
         ? (items as { listings: Partial<Listing>[] }).listings
         : [items as Partial<Listing>];
     setBusy(true);
+    // Skip anything already on Epiphany from the same source page (re-running an import).
+    let known = new Set<string>();
+    try {
+      known = new Set((await listListings({ includeHidden: true })).map((l) => l.sourceUrl).filter((u): u is string => !!u));
+    } catch {
+      /* can't check: import all, admins review each one anyway */
+    }
+    const fresh = arr.filter((it) => !it.sourceUrl || !known.has(it.sourceUrl));
+    const skipped = arr.length - fresh.length;
     const now = new Date().toISOString();
     const out: Listing[] = [];
-    const res = arr.map((it) => {
+    const res = fresh.map((it) => {
       const l = {
         ...it, id: uid("s"), source: "scraped", operator: null, ownerId: null, createdAt: now,
         price: it.price ?? null, image: it.image ?? null, status: "pending",
@@ -77,7 +86,9 @@ function ScraperImport() {
     try {
       await saveListings(out);
       setRows(res);
-      toast.success(`Imported ${res.length} for review`, { description: "Open \"Waiting for review\" to approve or reject them." });
+      toast.success(`Imported ${res.length} for review`, {
+        description: `${skipped ? `Skipped ${skipped} already on Epiphany. ` : ""}Open "Waiting for review" to approve or reject them.`,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed.");
     } finally {

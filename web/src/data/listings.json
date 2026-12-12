@@ -22,7 +22,9 @@
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kigali_Memorial_Centre_3.jpg"
       },
       "imageSmall": "/images/places/kgm-640.webp",
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://kgm.rw/visit/book-now/",
+      "bookingNote": "Free entry. Book guided tours at least a week ahead; booking is required for groups over 15."
     },
     {
       "id": "p-vnp",
@@ -46,7 +48,9 @@
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Volcanoes_National_Park_Rwanda.jpg"
       },
       "imageSmall": "/images/places/vnp-640.webp",
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://visitrwandabookings.rdb.rw/rdbportal/web/rdb/tourist-permit",
+      "bookingNote": "Gorilla permits (US$1,500 for foreign visitors) are sold on RDB's portal, first come first served. Book early."
     },
     {
       "id": "p-kivu",
@@ -94,7 +98,9 @@
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Inema_Art_Center.jpg"
       },
       "imageSmall": "/images/places/inema-640.webp",
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://inemaartcenter.com/visit/",
+      "bookingNote": "Free entry with no ticket needed. Groups of 10 or more should book ahead using the form on this page."
     },
     {
       "id": "p-kimironko",
@@ -142,7 +148,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nyungwe_canopy_walk.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://visitnyungwe.org/book-now/",
+      "bookingNote": "Book activities like chimp tracking and the canopy walk on the park's own booking page before you go."
     },
     {
       "id": "p-akagera",
@@ -166,7 +174,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Akagera_National_Park_Giraffes.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://visitakagera.org/book-now",
+      "bookingNote": "You can pay entry on arrival. Book game drives and boat trips ahead with the park."
     },
     {
       "id": "p-gishwati",
@@ -190,7 +200,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gishwati_Natural_Forest_01.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://fharwanda.org/?How-to-visit-Gishwati-Mukura-National-Park",
+      "bookingNote": "Book in advance by email with Forest of Hope Association. A stay at its guesthouse or campsite is required."
     },
     {
       "id": "p-kcc",
@@ -238,7 +250,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nyamata_Genocide_Memorial_Church_-_Flickr_-_Dave_Proffer_(11).jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Free. Apply on IremboGov ('Visiting Genocide Memorial Sites') at least 2 days before your visit."
     },
     {
       "id": "p-murambi",
@@ -262,7 +276,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Murambi_Genocide_Memorial_130.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Free. Apply on IremboGov ('Visiting Genocide Memorial Sites') at least 2 days before your visit."
     },
     {
       "id": "p-ntarama",
@@ -286,7 +302,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Exterior_of_Ntarama_Genocide_Memorial_Site_-_Rwanda_-_01.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Free. Apply on IremboGov ('Visiting Genocide Memorial Sites') at least 2 days before your visit."
     },
     {
       "id": "p-cag",
@@ -310,7 +328,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:An_aerial_view_of_new_look_of_Rwanda_Parliament_Building_in_Kimihurura,_Kigali_on_May_16,_2019._Emmanuel_Kwizera.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Entry is paid through IremboGov. Use 'Schedule Visit' under Rwanda Museum to book and pay online."
     },
     {
       "id": "p-kings-palace",
@@ -334,7 +354,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:King%27s_Palace_Museum_2022-1.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Entry is paid through IremboGov. Use 'Schedule Visit' under Rwanda Museum to book and pay online."
     },
     {
       "id": "p-ethnographic",
@@ -358,7 +380,9 @@
         "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:RwandaNationalMuseum.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Entry is paid through IremboGov. Use 'Schedule Visit' under Rwanda Museum to book and pay online."
     },
     {
       "id": "p-kandt",
@@ -382,7 +406,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kandt_House_Museum_(8).jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Entry is paid through IremboGov. Use 'Schedule Visit' under Rwanda Museum to book and pay online."
     },
     {
       "id": "p-art-museum",
@@ -406,7 +432,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Outside_Presidential_Palace_Museum_Kigali_Rwanda_29.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Entry is paid through IremboGov. Use 'Schedule Visit' under Rwanda Museum to book and pay online."
     },
     {
       "id": "p-nyamirambo",
@@ -574,7 +602,9 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bisesero_Genocide_Memorial_-_Near_Karongi-Kibuye_-_Western_Rwanda.jpg"
       },
-      "status": "live"
+      "status": "live",
+      "bookingUrl": "https://irembo.gov.rw/home/citizen/all_services",
+      "bookingNote": "Free. Apply on IremboGov ('Visiting Genocide Memorial Sites') at least 2 days before your visit."
     },
     {
       "id": "e-pfl-africa-finals-2026",
@@ -601,7 +631,9 @@
       "sourceName": "Professional Fighters League (PFL Africa)",
       "sourceUrl": "https://www.newtimes.co.rw/article/39631/sports/kigali-to-host-2026-pfl-africa-finals-in-december",
       "photoCredit": null,
-      "status": "pending"
+      "status": "pending",
+      "bookingUrl": "https://ticqet.rw/#/event/Vck3exOXsBYBOWqBmaUP",
+      "bookingNote": "Buy tickets on Ticqet through PFL's official link. Fight night is Saturday 12 December at BK Arena."
     },
     {
       "id": "e-kivumbi-king-cyacyana",
@@ -655,7 +687,9 @@
       "sourceName": "Amref Health Africa with MoH Rwanda, WHO AFRO and Africa CDC",
       "sourceUrl": "https://ahaic.org/",
       "photoCredit": null,
-      "status": "pending"
+      "status": "pending",
+      "bookingUrl": "https://ahaic.org/register-ahaic-2027/",
+      "bookingNote": "Register online as a delegate. The early-bird rate ends 31 December 2026."
     },
     {
       "id": "e-eapce-2027",
@@ -680,9 +714,11 @@
       "operator": null,
       "source": "scraped",
       "sourceName": "East African Community with the Government of Rwanda",
-      "sourceUrl": "https://eapce.eac.int/index.php/about-eapce27/about-the-eapce27",
+      "sourceUrl": "https://eapce.eac.int/",
       "photoCredit": null,
-      "status": "pending"
+      "status": "pending",
+      "bookingUrl": "https://qtems.qtsoftwareltd.com/p/EMS-EVT-ORG-qt-global-software-ltd-the-12th-east-african-petroleu-other-8185c4e5c2c447629c0d80cc98c699fa-70248",
+      "bookingNote": "Register online. Passes cost US$1,000 (international), US$500 (East African) and US$100 (students)."
     }
   ]
 }

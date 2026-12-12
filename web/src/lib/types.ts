@@ -1,6 +1,6 @@
 export type ListingType = "event" | "place" | "item";
 /** "pending": imported (scraper) and waiting for an admin to review. Never shown publicly. */
-/** pending: waiting for an admin (Grok flagged it). needs_photo: found by the scraper with no image at all. */
+/** pending: waiting for an admin (the AI check flagged it). needs_photo: found by the scraper with no image at all. */
 export type ListingStatus = "live" | "pending" | "rejected" | "needs_photo";
 export type ListingSource = "admin" | "operator" | "scraped";
 
@@ -63,6 +63,14 @@ export interface Listing {
   source: ListingSource;
   sourceName?: string | null;
   sourceUrl?: string | null;
+  /**
+   * Official page to book, buy tickets or register (https only). For places
+   * that need booking ahead (gorilla permits, canopy walk) and events that
+   * sell tickets elsewhere. Undefined: not loaded / not sent (before 0008).
+   */
+  bookingUrl?: string | null;
+  /** Short guidance, e.g. "Permits must be booked in advance". Max 200 characters. */
+  bookingNote?: string | null;
   photoCredit?: PhotoCredit | null;
   /**
    * Scraped events: a photo the source used, kept as a link for the admin
@@ -72,7 +80,7 @@ export interface Listing {
   imageCandidate?: { url: string; owner: string } | null;
   status: ListingStatus;
   lastFixes?: string[] | null;
-  /** Why the automatic check (Grok) sent it to an admin. */
+  /** Why the automatic check (AI) sent it to an admin. */
   flags?: string[] | null;
   createdAt?: string;
   updatedAt?: string;
@@ -140,9 +148,11 @@ export interface AdminUser extends User {
 export interface AdminBooking extends Booking {
   operatorId: string | null;
   operatorName: string | null;
+  /** False once the listing was deleted (the booking keeps its title and code). */
+  listingExists: boolean;
 }
 
-export type AdminListingStatus = "live" | "pending" | "removed" | "other";
+export type AdminListingStatus = "live" | "pending" | "needs_photo" | "removed" | "other";
 
 export interface AdminStats {
   users: number;

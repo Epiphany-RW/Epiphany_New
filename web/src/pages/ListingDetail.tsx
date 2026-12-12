@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle, Bookmark, CalendarDays, Clock, ExternalLink, Globe, MapPin, MessageCircle, Navigation, Package, Share2,
-  ImageOff, ShieldCheck, Truck, Users, Wallet,
+  ImageOff, ShieldCheck, Ticket, Truck, Users, Wallet,
 } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
@@ -14,9 +14,10 @@ import { OsmMap } from "@/components/OsmMap";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery, usePosition, useStoreQuery, useUser } from "@/hooks/use-store";
+import { bookingHost, bookingLabel, bookingLinkOf } from "@/lib/booking";
 import { CATEGORY_ICON, TYPES } from "@/lib/constants";
-import { eventEndMs, fmtKm, fmtLongDay, fmtPrice, fmtStart, fmtTime, fmtWhen, hasStartTime, initials, isMultiDay, km } from "@/lib/format";
-import { adminRemovePhoto, getListing, isSaved, listMyBookings, toggleSaved } from "@/lib/store";
+import { eventEndMs, fmtKm, fmtLongDay, fmtPrice, fmtStart, fmtTime, fmtWhen, hasStartTime, initials, isMultiDay, kigaliDayCount, kigaliParts, km } from "@/lib/format";
+import { adminRemovePhoto, bookedCount, getListing, isSaved, listMyBookings, toggleSaved } from "@/lib/store";
 import type { Listing } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,12 @@ function priceText(l: Listing) {
   return l.type === "event" ? "Price TBA" : "Ask the organiser";
 }
 
+/** A one-off event closes at its start; one with an end stays open until it ends. */
+function eventEnded(l: Listing): boolean {
+  if (l.type !== "event" || !l.date) return false;
+  return l.endsAt ? eventEndMs(l) < Date.now() : new Date(l.date).getTime() < Date.now();
+}
+
 export default function ListingDetail() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
@@ -52,6 +59,8 @@ export default function ListingDetail() {
   const { data: l, loading } = useStoreQuery(() => getListing(id), [id]);
   const bookings = useStoreQuery(() => (user ? listMyBookings(user.id) : Promise.resolve([])), [user?.id]);
   const saved = useStoreQuery(() => (user ? isSaved(user.id, id) : Promise.resolve(false)), [user?.id, id]);
+  // Places or items already booked (0011), for "Only N left" and "Sold out".
+  const taken = useStoreQuery(() => bookedCount(id), [id]);
   const [sheet, setSheet] = useState(false);
   const [saving, setSaving] = useState(false);
   const autoSaved = useRef(false);
@@ -59,7 +68,7 @@ export default function ListingDetail() {
 
   const toggleSave = async (opts: { onlyAdd?: boolean } = {}) => {
     if (!user) {
-      navigate(`/login?next=${encodeURIComponent(`${pathname}?save=1`)}`);
+      navigate(`/login?next=${encodeURIComponent(`${pathname}?save=1`)}`, { replace: true });
       return;
     }
     if (opts.onlyAdd && (await isSaved(user.id, id))) {
@@ -90,9 +99,18 @@ export default function ListingDetail() {
       next.delete("save");
       setParams(next, { replace: true });
     }
-    if (params.get("book") && user && l && l.status === "live" && l.operator) {
-      if (!desktop) setSheet(true);
-      else document.getElementById("book-box")?.focus();
+    if (params.get("book") && user && l && !bookings.loading && !taken.loading) {
+      // Only open the form when booking is actually possible.
+      const mine = bookings.data?.find((b) => b.listingId === l.id && !b.cancelledAt);
+      const lim = l.type === "event" ? l.capacity : l.type === "item" ? l.stock : null;
+      const gone = lim != null && taken.data != null && lim - taken.data <= 0;
+      if (mine) toast(`You've already booked this. Your code is ${mine.code}.`);
+      else if (eventEnded(l)) toast("This event has ended, so it isn't taking bookings.");
+      else if (gone) toast("Sorry, it's sold out.");
+      else if (l.status === "live" && l.operator) {
+        if (!desktop) setSheet(true);
+        else document.getElementById("book-box")?.focus();
+      }
       const next = new URLSearchParams(params);
       next.delete("book");
       setParams(next, { replace: true });
@@ -105,11 +123,11 @@ export default function ListingDetail() {
     }
     // toggleSave is recreated each render; the ref stops a second save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params, user, l, desktop, setParams]);
+  }, [params, user, l, desktop, setParams, bookings.loading, bookings.data, taken.loading, taken.data]);
 
   if (loading) {
     return (
-      <Layout back hideBottomNav bottomPad="pb-24 lg:pb-0">
+      <Layout back="/explore" hideBottomNav bottomPad="pb-24 lg:pb-0">
         <div className="container py-6" aria-busy="true">
           <div className="aspect-[16/9] animate-pulse rounded-2xl bg-muted lg:w-2/3" />
           <div className="mt-6 h-8 w-2/3 animate-pulse rounded bg-muted" />
@@ -121,7 +139,7 @@ export default function ListingDetail() {
   const isOwner = !!(user && l && l.ownerId === user.id);
   if (!l || (l.status !== "live" && !isOwner && user?.role !== "admin")) {
     return (
-      <Layout back title="Listing not found">
+      <Layout back="/explore" title="Listing not found">
         <div className="container py-16">
           <EmptyState icon={AlertTriangle} title="This listing isn't available" action={<Button asChild variant="gold"><Link to="/explore">Explore what's on</Link></Button>}>
             It may have ended or been taken down.
@@ -139,18 +157,26 @@ export default function ListingDetail() {
   const live = l.status === "live";
   // A one-off event closes at its start; a multi-day one stays open until it ends.
   const started = l.type === "event" && l.date ? new Date(l.date).getTime() < Date.now() : false;
-  const ended = l.type === "event" && l.date ? (l.endsAt ? eventEndMs(l) < Date.now() : started) : false;
+  const ended = eventEnded(l);
   const multi = isMultiDay(l);
-  const canBook = live && !ended;
+  // Capacity (events) or stock (items) minus what's booked; null when there's no limit or it can't be read.
+  const limit = l.type === "event" ? l.capacity ?? null : l.type === "item" ? l.stock ?? null : null;
+  const left = limit != null && taken.data != null ? Math.max(0, limit - taken.data) : null;
+  const soldOut = left === 0;
+  const fewLeft = left != null && left > 0 && left <= 10;
+  const canBook = live && !ended && !soldOut;
   const label = actionLabel(l);
   // Places with no operator never receive a booking, so a code would mean
   // nothing. Offer directions and "Save for later" instead.
   const bookable = !!l.operator;
   const route = directionsUrl(l);
+  // The official page to book, buy tickets or register (0008). Not offered
+  // once an event has ended or while the listing isn't live.
+  const official = canBook ? bookingLinkOf(l) : null;
 
   const startBooking = () => {
     if (!user) {
-      navigate(`/login?next=${encodeURIComponent(`${pathname}?book=1`)}`);
+      navigate(`/login?next=${encodeURIComponent(`${pathname}?book=1`)}`, { replace: true });
       return;
     }
     if (desktop) document.getElementById("book-box")?.focus();
@@ -179,7 +205,7 @@ export default function ListingDetail() {
   );
 
   return (
-    <Layout title={l.title} back hideBottomNav bottomPad="pb-28 lg:pb-0">
+    <Layout title={l.title} back={`/explore?type=${l.type}`} hideBottomNav bottomPad="pb-28 lg:pb-0">
       {dialog}
       {!live && (
         <div className="border-b border-destructive/40 bg-destructive/15">
@@ -259,10 +285,10 @@ export default function ListingDetail() {
               {l.type === "event" && l.date && (
                 <Fact
                   icon={CalendarDays}
-                  main={multi ? `${new Date(l.date).getFullYear() === new Date(l.endsAt!).getFullYear() ? fmtLongDay(l.date).replace(/ \d{4}$/, "") : fmtLongDay(l.date)} to ${fmtLongDay(l.endsAt!)}` : fmtLongDay(l.date)}
+                  main={multi ? `${kigaliParts(l.date).y === kigaliParts(l.endsAt!).y ? fmtLongDay(l.date).replace(/ \d{4}$/, "") : fmtLongDay(l.date)} to ${fmtLongDay(l.endsAt!)}` : fmtLongDay(l.date)}
                   sub={[
                     multi
-                      ? `${Math.round((new Date(l.endsAt!).setHours(12) - new Date(l.date).setHours(12)) / 864e5) + 1} days${hasStartTime(l.date) ? `, starts ${fmtStart(l.date)}` : ""}`
+                      ? `${kigaliDayCount(l.date, l.endsAt!)} days${hasStartTime(l.date) ? `, starts ${fmtStart(l.date)}` : ""}`
                       : hasStartTime(l.date)
                         ? `Starts ${fmtStart(l.date)}${l.endsAt && hasStartTime(l.endsAt) ? `, ends ${fmtTime(l.endsAt)}` : ""}`
                         : "Start time not announced yet",
@@ -290,6 +316,23 @@ export default function ListingDetail() {
               {l.type === "place" && <Fact icon={Clock} main={l.hours || "Opening hours not listed"} sub={l.hours ? "Opening hours" : "Check with the place before you go"} />}
               {l.type === "event" && <Fact icon={Users} main={l.capacity ? `${l.capacity} places` : "No set limit"} sub="Capacity" />}
               {l.type === "item" && <Fact icon={Package} main={l.stock ? `${l.stock} in stock` : "Ask about stock"} sub="Availability" />}
+              {(official || l.bookingNote) && (
+                <Fact
+                  icon={Ticket}
+                  main={l.bookingNote || (l.type === "event" ? "Tickets and registration on the official site" : "Book on the official site")}
+                  sub={
+                    official ? (
+                      <a href={official} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-gold hover:underline">
+                        {bookingHost(official)}
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      "Booking"
+                    )
+                  }
+                />
+              )}
               {l.type === "item" && (l.delivery || l.pickup) && (
                 <Fact icon={Truck} main={[l.pickup && "Pick up", l.delivery && "Delivery"].filter(Boolean).join(" or ")} sub="How you get it" />
               )}
@@ -371,12 +414,16 @@ export default function ListingDetail() {
         <aside className="hidden lg:block" aria-label={bookable ? label : "Plan your visit"}>
           {!bookable ? (
             <div className="sticky top-24 rounded-2xl border border-border bg-card p-6 shadow-xl">
-              <p className="text-xl font-bold">Plan your visit</p>
-              {l.location?.name && <p className="text-sm text-muted-foreground">{l.location.name}{dist && `, ${dist}`}</p>}
+              {l.type === "event" ? summary : <p className="text-xl font-bold">Plan your visit</p>}
+              {l.type !== "event" && l.location?.name && <p className="text-sm text-muted-foreground">{l.location.name}{dist && `, ${dist}`}</p>}
               <div className="my-5 h-px bg-border" />
-              <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} stacked />
+              {ended && <p className="mb-4 text-sm text-muted-foreground">This event has ended.</p>}
+              {official && <OfficialBooking listing={l} url={official} className="mb-3" />}
+              <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} stacked secondary={!!official} />
               <p className="mt-4 text-sm text-muted-foreground">
-                {l.title} doesn't take bookings through Epiphany. Check opening hours and prices with them before you go.
+                {official
+                  ? `Booking happens on ${bookingHost(official)}, not through Epiphany. Check the details there before you pay.`
+                  : `${l.title} doesn't take bookings through Epiphany. Check opening hours and prices with them before you go.`}
               </p>
             </div>
           ) : (
@@ -384,13 +431,24 @@ export default function ListingDetail() {
             {summary}
             <div className="my-5 h-px bg-border" />
             {!canBook ? (
-              <p className="text-sm text-muted-foreground">{ended ? "This event has ended." : "Booking opens when this listing is live."}</p>
+              <p className="text-sm text-muted-foreground">{ended ? "This event has ended." : soldOut ? (l.type === "item" ? "Sold out. Check back later or message the seller." : "Sold out. Every place is taken.") : "Booking opens when this listing is live."}</p>
             ) : myBooking ? (
               <BookedNote code={myBooking.code} done={t.done} />
             ) : user ? (
-              desktop && <BookingPanel listing={l} user={user} />
+              desktop && (
+                <>
+                  {fewLeft && <p className="mb-3 text-sm font-medium text-gold">Only {left} left</p>}
+                  <BookingPanel listing={l} user={user} left={left} />
+                </>
+              )
             ) : (
               <SignInToBook label={label} onClick={startBooking} />
+            )}
+            {official && (
+              <>
+                <div className="my-5 h-px bg-border" />
+                <OfficialBooking listing={l} url={official} secondary />
+              </>
             )}
           </div>
           )}
@@ -401,15 +459,33 @@ export default function ListingDetail() {
       <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur lg:hidden">
         {!bookable ? (
           <div className="container py-3">
-            <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} />
+            {official ? (
+              <div className="flex items-stretch gap-2">
+                <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} compact />
+                <OfficialBooking listing={l} url={official} compact />
+              </div>
+            ) : (
+              <>
+                <p className="mb-2 text-xs text-muted-foreground">{l.type === "event" ? "No booking through Epiphany. Just turn up, or check with the organiser." : "No booking needed through Epiphany. Check hours with them before you go."}</p>
+                <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} />
+              </>
+            )}
           </div>
         ) : (
-        <div className="container flex items-center justify-between gap-4 py-3">
-          {summary}
+        <div className="container flex items-center justify-between gap-3 py-3">
+          <div className="min-w-0 flex-1">{summary}</div>
+          {official && (
+            <Button asChild variant="outline" size="lg" className="shrink-0 px-3">
+              <a href={official} target="_blank" rel="noopener noreferrer" aria-label={`Official site: ${bookingLabel(l)} on ${bookingHost(official)} (opens in a new tab)`}>
+                <ExternalLink aria-hidden="true" />
+                <span className="hidden min-[400px]:inline">Official</span>
+              </a>
+            </Button>
+          )}
           {myBooking ? (
-            <Button asChild variant="outline" size="lg"><Link to="/account">Code {myBooking.code}</Link></Button>
+            <Button asChild variant="outline" size="lg" className="shrink-0"><Link to="/account">Code {myBooking.code}</Link></Button>
           ) : (
-            <Button variant="gold" size="lg" onClick={startBooking} disabled={!canBook}>{ended ? "Ended" : label}</Button>
+            <Button variant="gold" size="lg" className="shrink-0" onClick={startBooking} disabled={!canBook}>{ended ? "Ended" : soldOut ? "Sold out" : label}</Button>
           )}
         </div>
         )}
@@ -421,7 +497,8 @@ export default function ListingDetail() {
               <SheetTitle>{label}</SheetTitle>
               <SheetDescription className="line-clamp-1">{l.title}</SheetDescription>
             </SheetHeader>
-            <BookingPanel listing={l} user={user} onClose={() => setSheet(false)} />
+            {fewLeft && <p className="mb-3 text-sm font-medium text-gold">Only {left} left</p>}
+            <BookingPanel listing={l} user={user} left={left} onClose={() => setSheet(false)} />
           </SheetContent>
         </Sheet>
       )}
@@ -432,10 +509,38 @@ export default function ListingDetail() {
 /**
  * No operator: directions first, "Save for later" second. Stacked in the
  * desktop box; side by side in the phone bar, directions under the thumb.
+ * secondary: an official booking link is the main action, so directions
+ * step down to an outline button. compact: icon buttons beside that link in
+ * the phone bar.
  */
-function VisitActions({ route, saved, saving, onSave, stacked }: { route: string | null; saved: boolean; saving: boolean; onSave: () => void; stacked?: boolean }) {
+function VisitActions({ route, saved, saving, onSave, stacked, secondary, compact }: { route: string | null; saved: boolean; saving: boolean; onSave: () => void; stacked?: boolean; secondary?: boolean; compact?: boolean }) {
+  if (compact) {
+    return (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className={cn("h-auto min-h-11 w-11 shrink-0", saved && "border-gold/60 text-gold hover:text-gold")}
+          onClick={onSave}
+          disabled={saving}
+          aria-label={saved ? "Saved for later" : "Save for later"}
+          aria-pressed={saved}
+        >
+          <Bookmark className={cn(saved && "fill-current")} aria-hidden="true" />
+        </Button>
+        {route && (
+          <Button asChild variant="outline" size="icon" className="h-auto min-h-11 w-11 shrink-0">
+            <a href={route} target="_blank" rel="noopener noreferrer" aria-label="Get directions (opens Google Maps)">
+              <Navigation aria-hidden="true" />
+            </a>
+          </Button>
+        )}
+      </>
+    );
+  }
   const go = route && (
-    <Button asChild variant="gold" size="lg" className={stacked ? "w-full" : "min-w-0 flex-1"}>
+    <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className={stacked ? "w-full" : "min-w-0 flex-1"}>
       <a href={route} target="_blank" rel="noopener noreferrer">
         <Navigation aria-hidden="true" /> Get directions
       </a>
@@ -455,6 +560,42 @@ function VisitActions({ route, saved, saving, onSave, stacked }: { route: string
     </Button>
   );
   return stacked ? <div className="flex flex-col gap-3">{go}{keep}</div> : <div className="flex gap-3">{keep}{go}</div>;
+}
+
+/**
+ * The official page to book, buy tickets or register, always in a new tab.
+ * Primary (gold) when Epiphany doesn't take the booking; secondary (outline)
+ * under an operator's in-app booking. compact: the phone bar, label and host
+ * stacked in one button.
+ */
+function OfficialBooking({ listing: l, url, secondary, compact, className }: { listing: Listing; url: string; secondary?: boolean; compact?: boolean; className?: string }) {
+  const host = bookingHost(url);
+  const label = secondary ? "Official site" : bookingLabel(l, compact);
+  const a11y = `${secondary ? "Official site: " : ""}${bookingLabel(l)} on ${host} (opens in a new tab)`;
+  if (compact) {
+    return (
+      <Button asChild variant="gold" size="lg" className={cn("h-auto min-h-11 min-w-0 flex-1 flex-col gap-0 py-1.5", className)}>
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={a11y}>
+          <span className="inline-flex items-center gap-1.5">{label}<ExternalLink className="h-4 w-4" aria-hidden="true" /></span>
+          <span className="max-w-full truncate text-xs font-normal opacity-80">{host}</span>
+        </a>
+      </Button>
+    );
+  }
+  return (
+    <div className={className}>
+      <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className="w-full">
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={a11y}>
+          {label}
+          <ExternalLink aria-hidden="true" />
+        </a>
+      </Button>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        {secondary ? `${l.type === "event" ? "Tickets also" : "Also bookable"} on ${host}` : `Opens ${host}`}
+        {l.bookingNote ? <span className="mt-1 block text-sm text-foreground/90">{l.bookingNote}</span> : null}
+      </p>
+    </div>
+  );
 }
 
 function SignInToBook({ label, onClick }: { label: string; onClick: () => void }) {

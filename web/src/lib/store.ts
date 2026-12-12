@@ -65,13 +65,16 @@ export const saveListing = (l: Listing): Promise<Listing> => backend().saveListi
 export const saveListings = (list: Listing[]): Promise<void> => backend().saveListings(list);
 export const listMyListings = (ownerId: string): Promise<Listing[]> => backend().listMyListings(ownerId);
 export const removedIds = (): Promise<string[]> => backend().removedIds();
-export const setTakenDown = (id: string, down: boolean): Promise<void> => backend().setTakenDown(id, down);
+export const setTakenDown = (id: string, down: boolean): Promise<Listing["status"] | null> => backend().setTakenDown(id, down);
 /** Admins: approve (goes live) or reject a listing that is waiting for review. Run checkListing first. */
 export const reviewListing = (id: string, approve: boolean, fixes?: string[]): Promise<void> => backend().reviewListing(id, approve, fixes);
 
 /* ── Bookings ─────────────────────────────────────────────────────────────── */
 export const createBooking = (b: Omit<Booking, "id" | "code" | "at">): Promise<Booking> => backend().createBooking(b);
 export const listMyBookings = (userId: string): Promise<Booking[]> => backend().listMyBookings(userId);
+export const listBookingsForMyListings = (ownerId: string): Promise<Booking[]> => backend().listBookingsForMyListings(ownerId);
+export const cancelMyBooking = (id: string): Promise<void> => backend().cancelMyBooking(id);
+export const bookedCount = (listingId: string): Promise<number | null> => backend().bookedCount(listingId);
 
 /* ── Saved for later ──────────────────────────────────────────────────────── */
 export const listSaved = (userId: string): Promise<Listing[]> => backend().listSaved(userId);
@@ -101,8 +104,9 @@ export const scraperSaveSettings = (patch: Partial<ScrapeSettings>): Promise<voi
 export const scraperRuns = (): Promise<ScrapeRun[]> => backend().scraperRuns();
 export const scraperRequestRun = (sourceId: string | null): Promise<void> => backend().scraperRequestRun(sourceId);
 export const scraperCancelRun = (id: string): Promise<void> => backend().scraperCancelRun(id);
+export const scraperFailRun = (id: string): Promise<void> => backend().scraperFailRun(id);
 
-/* Automatic check (Grok) */
+/* Automatic check (rules + AI) */
 export const moderationAvailable = (): boolean => backend().moderationAvailable;
 export const moderateListing = (id: string): Promise<ModerationResult> => backend().moderateListing(id);
 export const markModerationUnavailable = (id: string): Promise<void> => backend().markModerationUnavailable(id);

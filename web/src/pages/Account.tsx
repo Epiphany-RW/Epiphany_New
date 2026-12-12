@@ -1,38 +1,99 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bookmark, CalendarCheck, ChevronRight, LogOut, MessageCircle, Pencil, Phone, PlusCircle, ShieldCheck, Smartphone, Store, Ticket } from "lucide-react";
+import { Bookmark, CalendarCheck, ChevronRight, Eye, Inbox, LogOut, Mail, MessageCircle, Pencil, Phone, PlusCircle, ShieldCheck, Smartphone, Store, Ticket, Trash2 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Layout, PageHeader } from "@/components/Layout";
 import { ListingImage } from "@/components/ListingImage";
+import { LoadError } from "@/components/LoadError";
 import { SavedList } from "@/components/SavedList";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useStoreQuery, useUser } from "@/hooks/use-store";
-import { TYPES } from "@/lib/constants";
+import { signingOut, useStoreQuery, useUser } from "@/hooks/use-store";
+import { CONTACT_EMAIL, ownerStatus, TYPES } from "@/lib/constants";
 import { fmtDay, fmtPhone, fmtRwf, initials } from "@/lib/format";
-import { listMyBookings, listMyListings, listSaved, signOut } from "@/lib/store";
+import { cancelMyBooking, deleteListing, listBookingsForMyListings, listMyBookings, listMyListings, listSaved, signOut } from "@/lib/store";
+import type { Booking } from "@/lib/types";
+
+/** "2 people, Sat 12 Dec, pick up, RWF 10,000" */
+function bookingLine(b: Booking) {
+  return [
+    b.type === "item" ? `${b.qty} ordered` : `${b.qty} ${b.qty === 1 ? "person" : "people"}`,
+    b.day && fmtDay(b.day),
+    b.fulfilment && (b.fulfilment === "pickup" ? "pick up" : "delivery"),
+    b.total ? fmtRwf(b.total) : "",
+  ].filter(Boolean).join(", ");
+}
 
 export default function Account() {
   const user = useUser()!;
   const navigate = useNavigate();
-  const bookings = useStoreQuery(() => listMyBookings(user.id), [user.id]);
-  const listings = useStoreQuery(() => listMyListings(user.id), [user.id]);
-  const saved = useStoreQuery(() => listSaved(user.id), [user.id]);
   const op = user.operator;
+  const bookings = useStoreQuery(() => listMyBookings(user.id), [user.id]);
+  const listings = useStoreQuery(() => (op ? listMyListings(user.id) : Promise.resolve([])), [user.id, !!op]);
+  const incoming = useStoreQuery(() => (op ? listBookingsForMyListings(user.id) : Promise.resolve([])), [user.id, !!op]);
+  const saved = useStoreQuery(() => listSaved(user.id), [user.id]);
   const { hash } = useLocation();
+  const { confirm, dialog } = useConfirm();
 
   // /account#saved (from "See saved") jumps to the list once it has loaded.
   useEffect(() => {
     if (hash === "#saved" && !saved.loading) document.getElementById("saved")?.scrollIntoView({ block: "start" });
   }, [hash, saved.loading]);
 
+  // Bookings people made on my listings, grouped by listing, newest first.
+  const byListing = useMemo(() => {
+    const groups = new Map<string, { title: string; listingId: string; items: Booking[] }>();
+    for (const b of incoming.data ?? []) {
+      const key = b.listingId || `gone-${b.title}`;
+      const g = groups.get(key) ?? { title: b.title, listingId: b.listingId, items: [] };
+      g.items.push(b);
+      groups.set(key, g);
+    }
+    return [...groups.values()];
+  }, [incoming.data]);
+
   const out = async () => {
+    // No flash of the sign-in page while the account page unmounts.
+    signingOut.current = true;
     await signOut();
     navigate("/", { replace: true });
+    window.setTimeout(() => (signingOut.current = false), 0);
   };
+
+  const askCancel = (b: Booking) =>
+    confirm({
+      title: `Cancel booking ${b.code}?`,
+      body: (
+        <>
+          <p>Your booking for "{b.title}" is cancelled straight away and the code stops working.</p>
+          <p>Epiphany doesn't hold payments. If you already paid, ask the organiser about a refund.</p>
+        </>
+      ),
+      confirmLabel: "Cancel booking",
+      destructive: true,
+      success: `Booking ${b.code} cancelled`,
+      onConfirm: () => cancelMyBooking(b.id),
+    });
+
+  const askDelete = (id: string, title: string) =>
+    confirm({
+      title: `Delete "${title || "Untitled"}"?`,
+      body: (
+        <>
+          <p>It disappears from Epiphany for good. This can't be undone.</p>
+          <p>Bookings already made keep their code, so honour them or contact the people who booked.</p>
+        </>
+      ),
+      confirmLabel: "Delete listing",
+      destructive: true,
+      success: "Listing deleted",
+      onConfirm: () => deleteListing(id),
+    });
 
   return (
     <Layout title="My account">
+      {dialog}
       <PageHeader
         title={
           <span className="flex items-center gap-4">
@@ -52,41 +113,62 @@ export default function Account() {
 
       {user.suspended && (
         <div className="border-b border-destructive/40 bg-destructive/15">
-          <p className="container py-3 text-sm"><strong>Your account is suspended.</strong> You can browse, but you can't post or book right now. Contact Epiphany if you think this is a mistake.</p>
+          <p className="container py-3 text-sm">
+            <strong>Your account is suspended.</strong> You can browse, but you can't post or book right now.{" "}
+            {CONTACT_EMAIL ? (
+              <>If you think this is a mistake, email <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-gold underline">{CONTACT_EMAIL}</a>.</>
+            ) : (
+              "Contact Epiphany if you think this is a mistake."
+            )}
+          </p>
         </div>
       )}
       <div className="container grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:py-12">
-        <div className="space-y-10">
+        <div className="min-w-0 space-y-10">
           <section aria-labelledby="bookings">
             <h2 id="bookings" className="text-xl font-bold tracking-tight">My bookings</h2>
             {bookings.loading ? (
               <div className="mt-4 h-20 animate-pulse rounded-xl bg-muted" />
+            ) : bookings.error ? (
+              <LoadError title="Your bookings didn't load" message={bookings.error} onRetry={bookings.reload} className="mt-4" />
             ) : bookings.data?.length ? (
               <ul className="mt-4 space-y-3">
-                {bookings.data.map((b) => (
-                  <li key={b.id}>
-                    <Link to={`/listing/${encodeURIComponent(b.listingId)}`} className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 hover:border-primary/60">
+                {bookings.data.map((b) => {
+                  const inner = (
+                    <>
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-secondary">
                         <CalendarCheck className="h-5 w-5 text-gold" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{b.title}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          {b.type === "item" ? `${b.qty} ordered` : `${b.qty} ${b.qty === 1 ? "person" : "people"}`}
-                          {b.day && `, ${fmtDay(b.day)}`}
-                          {b.fulfilment && `, ${b.fulfilment === "pickup" ? "pick up" : "delivery"}`}
-                          {b.total ? `, ${fmtRwf(b.total)}` : ""}
-                        </span>
+                        <span className="block text-sm text-muted-foreground">{bookingLine(b)}</span>
+                        {!b.listingId && <span className="block text-xs text-muted-foreground">This listing is no longer on Epiphany.</span>}
                       </span>
                       <span className="text-right">
                         <span className="block text-xs text-muted-foreground">Code</span>
                         <span className={b.cancelledAt ? "font-mono font-bold text-muted-foreground line-through" : "font-mono font-bold text-gold"}>{b.code}</span>
                         {b.cancelledAt && <span className="block text-xs text-red-300">Cancelled</span>}
                       </span>
-                      <ChevronRight className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={b.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center">
+                      {b.listingId ? (
+                        <Link to={`/listing/${encodeURIComponent(b.listingId)}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-lg hover:text-gold">
+                          {inner}
+                          <ChevronRight className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden="true" />
+                        </Link>
+                      ) : (
+                        <div className="flex min-w-0 flex-1 items-center gap-4">{inner}</div>
+                      )}
+                      {!b.cancelledAt && (
+                        <Button type="button" variant="ghost" size="sm" className="min-h-11 self-end text-red-300 hover:bg-destructive/15 hover:text-red-200 sm:self-auto" onClick={() => askCancel(b)} aria-label={`Cancel booking ${b.code}`}>
+                          Cancel
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <EmptyState icon={Ticket} title="No bookings yet" className="mt-4" action={<Button asChild variant="gold"><Link to="/explore">Find something to do</Link></Button>}>
@@ -100,7 +182,7 @@ export default function Account() {
             {saved.loading ? (
               <div className="mt-4 h-20 animate-pulse rounded-xl bg-muted" />
             ) : saved.error ? (
-              <p className="mt-4 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{saved.error}</p>
+              <LoadError title="Your saved list didn't load" message={saved.error} onRetry={saved.reload} className="mt-4" />
             ) : saved.data?.length ? (
               <SavedList items={saved.data} userId={user.id} className="mt-4" />
             ) : (
@@ -111,40 +193,106 @@ export default function Account() {
           </section>
 
           {op && (
+            <section aria-labelledby="incoming">
+              <h2 id="incoming" className="text-xl font-bold tracking-tight">Bookings for my listings</h2>
+              <p className="mt-1 text-sm text-muted-foreground">People who registered, planned a visit or ordered. Ask for their code when they arrive or when you hand over.</p>
+              {incoming.loading ? (
+                <div className="mt-4 h-20 animate-pulse rounded-xl bg-muted" />
+              ) : incoming.error ? (
+                <LoadError title="Bookings for your listings didn't load" message={incoming.error} onRetry={incoming.reload} className="mt-4" />
+              ) : byListing.length ? (
+                <div className="mt-4 space-y-4">
+                  {byListing.map((g) => {
+                    const active = g.items.filter((b) => !b.cancelledAt);
+                    const n = active.reduce((sum, b) => sum + b.qty, 0);
+                    return (
+                      <section key={g.listingId || g.title} className="rounded-xl border border-border bg-card" aria-label={g.title}>
+                        <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+                          <h3 className="min-w-0 truncate font-semibold">
+                            {g.listingId ? <Link to={`/listing/${encodeURIComponent(g.listingId)}`} className="hover:text-gold hover:underline">{g.title}</Link> : g.title}
+                          </h3>
+                          <span className="text-sm text-muted-foreground">
+                            {n} {g.items[0].type === "item" ? "ordered" : n === 1 ? "person" : "people"}
+                          </span>
+                        </header>
+                        <ul className="divide-y divide-border">
+                          {g.items.map((b) => (
+                            <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                              <span className={b.cancelledAt ? "w-20 font-mono font-bold text-muted-foreground line-through" : "w-20 font-mono font-bold text-gold"}>{b.code}</span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block font-medium">{b.name}</span>
+                                <span className="block text-muted-foreground">{bookingLine(b)}{b.note ? `. ${b.fulfilment === "delivery" ? "Deliver to" : "Note"}: ${b.note}` : ""}</span>
+                              </span>
+                              <span className="text-muted-foreground">{b.cancelledAt ? <span className="text-red-300">Cancelled</span> : `Booked ${fmtDay(b.at)}`}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })}
+                </div>
+              ) : (
+                <EmptyState icon={Inbox} title="No bookings yet" className="mt-4">
+                  When someone registers, plans a visit or orders from one of your listings, their name and code show here.
+                </EmptyState>
+              )}
+            </section>
+          )}
+
+          {op && (
             <section aria-labelledby="listings">
               <div className="flex items-center justify-between gap-4">
                 <h2 id="listings" className="text-xl font-bold tracking-tight">My listings</h2>
                 <Button asChild variant="gold" size="sm"><Link to="/post"><PlusCircle aria-hidden="true" />Post a listing</Link></Button>
               </div>
-              {listings.data?.length ? (
+              {listings.loading ? (
+                <div className="mt-4 h-20 animate-pulse rounded-xl bg-muted" />
+              ) : listings.error ? (
+                <LoadError title="Your listings didn't load" message={listings.error} onRetry={listings.reload} className="mt-4" />
+              ) : listings.data?.length ? (
                 <ul className="mt-4 space-y-3">
-                  {listings.data.map((l) => (
-                    <li key={l.id} className="flex items-center gap-4 rounded-xl border border-border bg-card p-3">
-                      <ListingImage listing={l} className="h-16 w-20 shrink-0 rounded-lg" alt="" sizes="80px" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{l.title || "Untitled"}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                          {l.status === "live" ? (
-                            <Badge className="bg-success/20 text-emerald-300 hover:bg-success/20">Live</Badge>
-                          ) : (
-                            <Badge className="bg-destructive/20 text-red-300 hover:bg-destructive/20">Needs fixes</Badge>
+                  {listings.data.map((l) => {
+                    const st = ownerStatus(l);
+                    const down = st.key === "removed";
+                    const reason = down
+                      ? "Epiphany took this down. You can't edit it; contact us if you think it's a mistake."
+                      : st.key === "pending"
+                        ? l.flags?.[0] ?? "A person checks it shortly."
+                        : st.key !== "live"
+                          ? l.lastFixes?.[0] ?? null
+                          : null;
+                    return (
+                      <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 sm:flex-nowrap sm:gap-4">
+                        <ListingImage listing={l} className="h-16 w-20 shrink-0 rounded-lg" alt="" sizes="80px" />
+                        <div className="min-w-0 flex-1 basis-40">
+                          <p className="truncate font-semibold">{l.title || "Untitled"}</p>
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                            <Badge className={st.cls}>{st.label}</Badge>
+                            {TYPES[l.type].label}
+                          </p>
+                          {reason && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{reason}</p>}
+                        </div>
+                        <div className="ml-auto flex shrink-0 gap-1">
+                          <Button asChild variant="ghost" size="sm" className="min-h-11">
+                            <Link to={`/listing/${encodeURIComponent(l.id)}`}><Eye aria-hidden="true" />View</Link>
+                          </Button>
+                          {!down && (
+                            <Button asChild variant="outline" size="sm" className="min-h-11">
+                              <Link to={`/post?edit=${encodeURIComponent(l.id)}`}><Pencil aria-hidden="true" />{st.key === "live" || st.key === "pending" ? "Edit" : "Fix"}</Link>
+                            </Button>
                           )}
-                          {TYPES[l.type].label}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        {l.status === "live" && (
-                          <Button asChild variant="ghost" size="sm"><Link to={`/listing/${encodeURIComponent(l.id)}`}>View</Link></Button>
-                        )}
-                        <Button asChild variant="outline" size="sm">
-                          <Link to={`/post?edit=${encodeURIComponent(l.id)}`}><Pencil aria-hidden="true" />{l.status === "live" ? "Edit" : "Fix"}</Link>
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
+                          {!down && (
+                            <Button type="button" variant="ghost" size="sm" className="min-h-11 text-red-300 hover:bg-destructive/15 hover:text-red-200" onClick={() => askDelete(l.id, l.title)} aria-label={`Delete ${l.title || "untitled listing"}`}>
+                              <Trash2 aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
-                <EmptyState title="Nothing posted yet" className="mt-4">Post an event, a place or something to sell. It goes live as soon as it passes the automatic check.</EmptyState>
+                <EmptyState title="Nothing posted yet" className="mt-4">Post an event, a place or something to sell. It's usually live within a minute; some wait for a quick review.</EmptyState>
               )}
             </section>
           )}
@@ -193,7 +341,14 @@ export default function Account() {
           <section aria-labelledby="acct" className="rounded-xl border border-border bg-card p-5">
             <h2 id="acct" className="font-semibold">Account</h2>
             <ul className="mt-3 space-y-1 text-sm">
-              <li><Link to="/privacy" className="text-muted-foreground hover:text-foreground">Privacy policy</Link></li>
+              <li><Link to="/privacy" className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground">Privacy policy</Link></li>
+              {CONTACT_EMAIL && (
+                <li>
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center gap-2 text-muted-foreground hover:text-foreground">
+                    <Mail className="h-4 w-4" aria-hidden="true" />Contact Epiphany
+                  </a>
+                </li>
+              )}
               {user.consentAt && <li className="text-muted-foreground">Agreed to the privacy policy on {fmtDay(user.consentAt)}</li>}
             </ul>
             <Button variant="outline" className="mt-4 w-full" onClick={out}><LogOut aria-hidden="true" />Sign out</Button>

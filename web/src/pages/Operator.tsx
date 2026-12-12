@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Loader2, MapPin, MessageCircle, ShoppingBag, Smartphone, Ticket } from "lucide-react";
 import { toast } from "sonner";
+import { useGoBack } from "@/components/BackButton";
 import { Layout, PageHeader } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,6 +26,7 @@ type Errors = Partial<Record<"business" | "kinds" | "phone" | "whatsapp" | "merc
 export default function Operator() {
   const user = useUser()!;
   const navigate = useNavigate();
+  const goBack = useGoBack("/account");
   const o = user.operator;
   const [business, setBusiness] = useState(o?.business ?? "");
   const [kinds, setKinds] = useState<ListingType[]>(o?.kinds ?? []);
@@ -60,7 +62,9 @@ export default function Operator() {
     try {
       await saveOperatorProfile(user.id, { business: business.trim(), kinds, phone: p!, whatsapp: w, merchantCode: merchant.trim() || null });
       toast.success(o ? "Operator details saved" : "You're an operator", { description: o ? undefined : "Now post your first listing." });
-      navigate(o ? "/account" : "/post", { replace: true });
+      // New operators go on to post; edits return to where they came from (account, or the post form).
+      if (o) goBack({ replace: true });
+      else navigate("/post", { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "That didn't save. Try again.");
       setBusy(false);
@@ -71,7 +75,7 @@ export default function Operator() {
     errors[k] ? <p id={`op-${k}-err`} className="mt-1.5 text-sm text-red-300" role="alert">{errors[k]}</p> : null;
 
   return (
-    <Layout title={o ? "Operator details" : "Become an operator"}>
+    <Layout title={o ? "Operator details" : "Become an operator"} back="/account">
       <PageHeader
         title={o ? "Operator details" : "Become an operator"}
         subtitle={o ? "Changes show on all your listings." : "Tell people who you are and how to reach you. It takes about two minutes."}
@@ -173,7 +177,7 @@ export default function Operator() {
           </div>
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button asChild variant="ghost" size="lg"><Link to="/account">Cancel</Link></Button>
+            <Button type="button" variant="ghost" size="lg" onClick={() => goBack()}>Cancel</Button>
             <Button type="submit" variant="gold" size="lg" disabled={busy}>
               {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
               {o ? "Save details" : "Become an operator"}

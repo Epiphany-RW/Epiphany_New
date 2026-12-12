@@ -1,3 +1,4 @@
+import { BOOKING_NOTE_MAX, isBookingUrl } from "./booking";
 import { CATEGORIES, PRICE_RANGES } from "./constants";
 import { eventEndMs } from "./format";
 import type { Listing } from "./types";
@@ -62,6 +63,8 @@ export function checkListing(l: Partial<Listing>): CheckResult {
     if (!l.delivery && !l.pickup) add("details", "Choose delivery, pickup or both so buyers know how they get it.");
   }
   if (l.price != null && (l.price < 0 || l.price > 50_000_000)) add("details", "The price looks wrong. Enter it in RWF, numbers only.");
+  if (l.bookingUrl?.trim() && !isBookingUrl(l.bookingUrl)) add("details", "The booking link must be the full address of the official page, starting with https://.");
+  if ((l.bookingNote?.trim().length ?? 0) > BOOKING_NOTE_MAX) add("details", `Shorten the booking note to ${BOOKING_NOTE_MAX} characters or fewer.`);
 
   const hit = BANNED.find((w) => text.includes(w));
   if (hit) add("basics", `This looks like something we don't allow on Epiphany ("${hit}"). Listings must be events, places or goods.`);

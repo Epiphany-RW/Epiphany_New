@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { CalendarPlus, PackagePlus } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { ListingCard, ListingCardSkeleton } from "@/components/ListingCard";
 import { Button } from "@/components/ui/button";
 import { usePosition, useStoreQuery } from "@/hooks/use-store";
@@ -49,7 +50,7 @@ function Row({ title, all, type, items, pos }: { title: string; all: string; typ
 /** Rows of live listings by type, with honest empty states that invite operators to post. */
 export function DiscoverRows() {
   const { pos } = usePosition();
-  const { data, loading, error } = useStoreQuery(() => listListings(), []);
+  const { data, loading, error, reload } = useStoreQuery(() => listListings(), []);
 
   if (loading) {
     return (
@@ -59,7 +60,7 @@ export function DiscoverRows() {
     );
   }
   if (error || !data) {
-    return <EmptyState title="Listings didn't load">{error || "Refresh the page to try again."}</EmptyState>;
+    return <LoadError title="Listings didn't load" message={error} onRetry={reload} />;
   }
 
   const by = (t: ListingType) => data.filter((l) => l.type === t);

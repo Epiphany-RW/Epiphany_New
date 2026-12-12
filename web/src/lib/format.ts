@@ -8,12 +8,53 @@ export function fmtPrice(p: number | null | undefined): string {
   return fmtRwf(p);
 }
 
+/*
+ * Kigali time everywhere. Rwanda is UTC+2 all year (no daylight saving), so
+ * dates and times show the same for a visitor abroad as for someone in Kigali.
+ */
+export const TZ = "Africa/Kigali";
+const KIGALI_MS = 2 * 3600e3;
+
+/** Year, month (0-11), day, hours, minutes and weekday (0 = Sunday) of a moment, in Kigali. */
+export function kigaliParts(when: string | number | Date) {
+  const d = new Date(+new Date(when) + KIGALI_MS);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), min: d.getUTCMinutes(), dow: d.getUTCDay() };
+}
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** "YYYY-MM-DD" of a moment in Kigali (for date inputs). */
+export function kigaliDate(when: string | number | Date): string {
+  const p = kigaliParts(when);
+  return `${p.y}-${pad2(p.m + 1)}-${pad2(p.d)}`;
+}
+/** "HH:MM" of a moment in Kigali (for time inputs). */
+export function kigaliTime(when: string | number | Date): string {
+  const p = kigaliParts(when);
+  return `${pad2(p.h)}:${pad2(p.min)}`;
+}
+/** Today's date in Kigali, "YYYY-MM-DD". */
+export const todayKigali = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+/** A date ("YYYY-MM-DD") and optional time ("HH:MM") entered as Kigali time, as an ISO instant. */
+export function kigaliIso(date: string, time = "00:00"): string | null {
+  const d = new Date(`${date}T${time}:00+02:00`);
+  return Number.isNaN(+d) ? null : d.toISOString();
+}
+/** Calendar days from a to b, both counted, in Kigali (Mon to Wed = 3). */
+export function kigaliDayCount(a: string, b: string): number {
+  return Math.round((Date.parse(kigaliDate(b)) - Date.parse(kigaliDate(a))) / 864e5) + 1;
+}
+
 export const fmtDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
 export const fmtLongDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ });
 export const fmtTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+/** "12 Dec, 18:05" in Kigali time, for admin lists. */
+export const fmtDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+/** "12 Dec 2026" in Kigali time. */
+export const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 /**
  * Imported events whose start time isn't announced are stored at midnight
  * Kigali time (UTC+2, no daylight saving). Show "Time TBA" for those.
@@ -31,7 +72,7 @@ export function eventEndMs(l: { date?: string | null; endsAt?: string | null }):
   if (l.endsAt) return +new Date(l.endsAt) + (hasStartTime(l.endsAt) ? 0 : 864e5);
   return l.date ? +new Date(l.date) + 6 * 3600e3 : 0;
 }
-const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString();
+const sameDay = (a: string, b: string) => kigaliDate(a) === kigaliDate(b);
 /** Runs over more than one day? */
 export const isMultiDay = (l: { date?: string | null; endsAt?: string | null }) => !!(l.date && l.endsAt && !sameDay(l.date, l.endsAt));
 
