@@ -13,7 +13,7 @@ function UL({ children }: { children: ReactNode }) {
 
 export default function Privacy() {
   return (
-    <Layout title="Privacy policy">
+    <Layout title="Privacy policy" back>
       <PageHeader title="Privacy policy" subtitle="How Epiphany collects, uses and protects your personal data. Version: December 2026 draft." />
       <article className="container max-w-3xl py-10 md:py-14">
         <p className="leading-relaxed text-muted-foreground">

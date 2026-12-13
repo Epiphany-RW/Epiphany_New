@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_MODELS } from "./providers/index.js";
 
-export const DEFAULT_SETTINGS = Object.freeze({ interval_hours: 6, auto_live: true, provider: "xai", model: DEFAULT_MODELS.xai, paused: false });
+export const DEFAULT_SETTINGS = Object.freeze({ interval_hours: 6, auto_live: true, provider: "groq", model: DEFAULT_MODELS.groq, paused: false });
 const LOG_LINES = 200;
 const LOG_LINE_CHARS = 300;
 
@@ -73,7 +73,7 @@ export function normaliseSettings(row) {
   return {
     interval_hours: Number.isInteger(hours) && hours >= 1 && hours <= 168 ? hours : DEFAULT_SETTINGS.interval_hours,
     auto_live: s.auto_live !== false,
-    provider: ["xai", "anthropic"].includes(s.provider) ? s.provider : DEFAULT_SETTINGS.provider,
+    provider: ["xai", "groq", "anthropic"].includes(s.provider) ? s.provider : DEFAULT_SETTINGS.provider,
     model: typeof s.model === "string" && s.model.trim() ? s.model.trim() : DEFAULT_SETTINGS.model,
     paused: s.paused === true,
   };

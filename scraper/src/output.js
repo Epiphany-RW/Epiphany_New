@@ -8,6 +8,17 @@ import { normText } from "./validate.js";
 const int = (n) => (n == null || Number.isNaN(n) ? null : Math.round(n));
 const cut = (s, max) => (s == null || s === "" ? null : String(s).trim().slice(0, max) || null);
 
+/** An official booking / tickets link, as 0008_booking_links.sql allows it: https, a host with a dot, at most 500 characters. */
+export function bookingUrlOf(u) {
+  const v = typeof u === "string" ? u.trim() : "";
+  if (!v || v.length > 500 || !/^https:\/\/[^\s/?#]+\.\S*$/i.test(v)) return null;
+  try {
+    return new URL(v).protocol === "https:" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Listing -> row for public.listings, matching supabase/migrations/0001_init.sql and
  * 0004_review_queue.sql (image_candidate). id, created_at and updated_at come from the database.
@@ -39,6 +50,9 @@ export function toRow(l, status = "pending_review", reasons = l.lastFixes ?? [])
     source_url: cut(l.sourceUrl, 2048),
     status,
     check_result: { pass: status === "live", fixes: reasons },
+    // 0008: only written when the listing has a valid official booking link, so
+    // pushes keep working against a database where 0008 hasn't been run yet.
+    ...(bookingUrlOf(l.bookingUrl) ? { booking_url: bookingUrlOf(l.bookingUrl), booking_note: cut(l.bookingNote, 200) } : {}),
   };
 }
 

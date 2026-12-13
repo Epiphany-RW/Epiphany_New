@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardCheck, ExternalLink, ImageOff, Loader2, MapPin, Pencil, Wallet, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardCheck, ExternalLink, ImageOff, Loader2, MapPin, Pencil, Ticket, Wallet, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
 import { ListingImage } from "@/components/ListingImage";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery } from "@/hooks/use-store";
+import { bookingHost, bookingLinkOf } from "@/lib/booking";
 import { checkListing } from "@/lib/check";
 import { TYPES } from "@/lib/constants";
 import { fmtLongDay, fmtPrice, fmtStart, fmtWhen } from "@/lib/format";
@@ -13,12 +14,13 @@ import { listListings, reviewListing } from "@/lib/store";
 import type { Listing } from "@/lib/types";
 import { MODERATION_DOWN } from "@/lib/store-core";
 import { AdminPage } from "./AdminShell";
+import { RejectDialog } from "./RejectDialog";
 
 export default function Review() {
   const all = useStoreQuery(() => listListings({ includeHidden: true }), []);
   const pending = (all.data ?? []).filter((l) => l.status === "pending");
   return (
-    <AdminPage title="Waiting for review" subtitle="Only what Grok flagged, or couldn't check, waits here. Read its reasons, then approve or reject. Approve works once the rules pass.">
+    <AdminPage title="Waiting for review" subtitle="Only what the AI check flagged, or couldn't check, waits here. Read its reasons, then approve or reject. Approve works once the rules pass.">
       {all.loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : all.error ? (
@@ -38,7 +40,7 @@ export default function Review() {
 
 /** One pending item: what it is, where it came from, what the check says, and approve / reject. */
 function ReviewCard({ listing: l }: { listing: Listing }) {
-  const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
+  const [busy, setBusy] = useState<"approve" | null>(null);
   const [blocked, setBlocked] = useState(false);
   const check = checkListing(l);
   const fixesId = `fixes-${l.id}`;
@@ -60,16 +62,10 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
       setBusy(null);
     }
   };
-  const reject = async () => {
-    setBusy("reject");
-    try {
-      await reviewListing(l.id, false, ["Rejected in review."]);
-      toast(`Rejected "${l.title}"`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "That didn't work. Try again.");
-    } finally {
-      setBusy(null);
-    }
+  const [rejecting, setRejecting] = useState(false);
+  const reject = async (fixes: string[]) => {
+    await reviewListing(l.id, false, fixes);
+    toast(`Rejected "${l.title}"`, { description: "The operator sees your reasons and can fix it." });
   };
 
   return (
@@ -86,7 +82,7 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
         <div>
           <p className="text-xs text-muted-foreground">{TYPES[l.type]?.label}, {l.category || "no category"}</p>
           <h3 className="font-semibold leading-snug">
-            <Link to={`/listing/${encodeURIComponent(l.id)}`} className="hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
+            <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
           </h3>
         </div>
         <ul className="space-y-1 text-sm text-muted-foreground">
@@ -103,6 +99,18 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
               <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer" className="truncate text-gold hover:underline">{l.sourceName || "Source"}</a>
             </li>
           )}
+          {(bookingLinkOf(l) || l.bookingNote) && (
+            <li className="flex items-start gap-2">
+              <Ticket className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">
+                {bookingLinkOf(l) ? (
+                  <>Books on <a href={bookingLinkOf(l)!} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">{bookingHost(l.bookingUrl)}</a>{l.bookingNote ? `. ${l.bookingNote}` : ""}</>
+                ) : (
+                  l.bookingNote
+                )}
+              </span>
+            </li>
+          )}
         </ul>
         {l.imageCandidate && (
           <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm">
@@ -112,7 +120,7 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
         )}
         {!!l.flags?.length && (
           <div className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm">
-            <p className="font-medium text-amber-100">{l.flags.length === 1 && l.flags[0] === MODERATION_DOWN ? "Grok couldn't check this" : "Grok flagged this"}</p>
+            <p className="font-medium text-amber-100">{l.flags.length === 1 && l.flags[0] === MODERATION_DOWN ? "The AI check couldn't check this" : "The AI check flagged this"}</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-50/90">{l.flags.map((f) => <li key={f}>{f}</li>)}</ul>
           </div>
         )}
@@ -131,9 +139,10 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
           <Button type="button" variant="gold" onClick={approve} disabled={!!busy}>
             {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />} Approve
           </Button>
-          <Button type="button" variant="outline" className="border-destructive/60 text-red-300 hover:bg-destructive/15" onClick={reject} disabled={!!busy}>
-            {busy === "reject" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <XCircle aria-hidden="true" />} Reject
+          <Button type="button" variant="outline" className="border-destructive/60 text-red-300 hover:bg-destructive/15" onClick={() => setRejecting(true)} disabled={!!busy}>
+            <XCircle aria-hidden="true" /> Reject
           </Button>
+          <RejectDialog open={rejecting} onOpenChange={setRejecting} title={l.title} onReject={reject} />
         </div>
       </div>
     </li>

@@ -19,6 +19,8 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
   const [role, setRole] = useState<Role>("user");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Admin accounts get full control, so creating one takes a second, explicit click.
+  const [adminAsked, setAdminAsked] = useState(false);
 
   const reset = () => {
     setName("");
@@ -27,11 +29,16 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
     setShow(false);
     setRole("user");
     setError(null);
+    setAdminAsked(false);
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (role === "admin" && !adminAsked) {
+      setAdminAsked(true);
+      return;
+    }
     setBusy(true);
     try {
       await adminCreateUser({ name, email, password, role });
@@ -81,7 +88,10 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
                 <button
                   key={r}
                   type="button"
-                  onClick={() => setRole(r)}
+                  onClick={() => {
+                    setRole(r);
+                    setAdminAsked(false);
+                  }}
                   aria-pressed={role === r}
                   className={cn("rounded-lg border p-3 text-left text-sm", role === r ? "border-gold bg-secondary" : "border-border hover:bg-secondary/60")}
                 >
@@ -91,11 +101,16 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
               ))}
             </div>
           </fieldset>
+          {adminAsked && (
+            <p className="rounded-lg border border-gold/50 bg-gold/10 px-3 py-2 text-sm" role="alert">
+              <strong>Make {name.trim() || "this person"} an admin?</strong> Admins can see every account, suspend people, delete listings and make other admins. Click "Yes, create admin" to go ahead.
+            </p>
+          )}
           {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
           <DialogFooter>
             <Button type="submit" variant="gold" disabled={busy}>
               {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
-              Create account
+              {role === "admin" ? (adminAsked ? "Yes, create admin" : "Create admin account") : "Create account"}
             </Button>
           </DialogFooter>
         </form>

@@ -9,7 +9,8 @@ interface LayoutProps {
   children: ReactNode;
   /** Page title for the browser tab. */
   title?: string;
-  back?: boolean;
+  /** Back control in the header; a string is the parent page when there is no history (see SiteHeader). */
+  back?: boolean | string | { to: string; direct: true };
   /** Hide the mobile bottom nav on pages with their own fixed action bar. */
   hideBottomNav?: boolean;
   /** Extra bottom padding class for pages with their own fixed bar on mobile. */

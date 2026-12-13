@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toRow, buildReport } from "../src/output.js";
+import { toRow, buildReport, bookingUrlOf } from "../src/output.js";
 
 const l = {
   type: "event", category: "Sports", title: "Tour du Rwanda 2027", description: "Eight days of racing.",
@@ -44,4 +44,15 @@ test("rows match the migrations: no id (DB default), text cut to the column limi
     "address", "category", "check_result", "delivery", "description", "ends_at", "hours", "image", "image_small", "image_candidate", "lat", "lng",
     "photo_credit", "pickup", "price", "price_range", "source", "source_name", "source_url", "starts_at", "status", "stock", "title", "type", "capacity",
   ].sort());
+});
+
+test("an official booking link is written only when it is a valid https link (0008)", () => {
+  assert.equal("booking_url" in toRow(l), false);
+  const r = toRow({ ...l, bookingUrl: " https://visitrwanda.com/book ", bookingNote: "Permits must be booked in advance" });
+  assert.equal(r.booking_url, "https://visitrwanda.com/book");
+  assert.equal(r.booking_note, "Permits must be booked in advance");
+  assert.equal("booking_url" in toRow({ ...l, bookingUrl: "http://visitrwanda.com/book" }), false);
+  assert.equal(bookingUrlOf("javascript:alert(1)"), null);
+  assert.equal(bookingUrlOf("https://localhost"), null);
+  assert.equal(bookingUrlOf(`https://x.rw/${"a".repeat(500)}`), null);
 });

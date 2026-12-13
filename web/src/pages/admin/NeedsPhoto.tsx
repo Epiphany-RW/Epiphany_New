@@ -27,7 +27,7 @@ export default function NeedsPhoto() {
             <li key={l.id} className="flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap">
               <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><ImageOff className="h-5 w-5" aria-hidden="true" /></span>
               <div className="min-w-0 flex-1">
-                <Link to={`/listing/${encodeURIComponent(l.id)}`} className="block truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
+                <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="block truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
                 <p className="truncate text-sm text-muted-foreground">
                   {TYPES[l.type].label}
                   {l.type === "event" && l.date ? `, ${fmtWhen(l)}` : ""}

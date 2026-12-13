@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Loader2, Search, Ticket } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,9 +16,18 @@ const selectCls = "h-10 w-full rounded-lg border border-input bg-background px-3
 
 export default function Bookings() {
   const bookings = useStoreQuery(() => adminListBookings(), []);
-  const [q, setQ] = useState("");
-  const [listing, setListing] = useState("");
-  const [operator, setOperator] = useState("");
+  // Search and filters live in the URL so Back from a user or listing keeps them.
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const listing = params.get("listing") ?? "";
+  const operator = params.get("operator") ?? "";
+  const set = (k: string) => (v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set(k, v);
+    else next.delete(k);
+    setParams(next, { replace: true });
+  };
+  const setQ = set("q"), setListing = set("listing"), setOperator = set("operator");
   const { confirm, dialog } = useConfirm();
   const all = useMemo(() => bookings.data ?? [], [bookings.data]);
   const listings = useMemo(() => [...new Map(all.map((b) => [b.listingId, b.title])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [all]);
@@ -58,7 +68,7 @@ export default function Bookings() {
       {bookings.loading ? (
         <Loader2 className="mt-6 h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : bookings.error ? (
-        <p className="mt-4 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{bookings.error}</p>
+        <LoadError title="Bookings didn't load" message={bookings.error} onRetry={bookings.reload} className="mt-4" />
       ) : rows.length === 0 ? (
         <EmptyState icon={Ticket} title={all.length ? "No bookings match" : "No bookings yet"} className="mt-4">
           {all.length ? "Change the search or filters." : "When visitors register, plan a visit or order, their bookings show here."}
@@ -69,12 +79,20 @@ export default function Bookings() {
             <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
               <span className="w-20 font-mono font-bold text-gold">{b.code}</span>
               <div className="min-w-0 flex-1 basis-48">
-                <Link to={`/listing/${encodeURIComponent(b.listingId)}`} className="block truncate font-medium hover:text-gold hover:underline">{b.title}</Link>
+                {b.listingExists ? (
+                  <Link to={`/admin/listings/${encodeURIComponent(b.listingId)}/edit`} className="block truncate font-medium hover:text-gold hover:underline">{b.title}</Link>
+                ) : (
+                  <p className="truncate font-medium">{b.title} <span className="text-xs font-normal text-muted-foreground">(listing deleted)</span></p>
+                )}
                 <p className="text-sm text-muted-foreground">
-                  {b.name}, {b.type === "item" ? `${b.qty} ordered` : `${b.qty} ${b.qty === 1 ? "person" : "people"}`}
+                  {b.userId ? <Link to={`/admin/users/${encodeURIComponent(b.userId)}`} className="text-foreground hover:text-gold hover:underline">{b.name}</Link> : b.name}, {b.type === "item" ? `${b.qty} ordered` : `${b.qty} ${b.qty === 1 ? "person" : "people"}`}
                   {b.day && `, visit ${fmtDay(b.day)}`}
                   {b.total ? `, ${fmtRwf(b.total)}` : ""}
-                  {b.operatorName && <>. {b.operatorName}</>}
+                  {b.operatorName && (
+                    <>
+                      . {b.operatorId ? <Link to={`/admin/users/${encodeURIComponent(b.operatorId)}`} className="hover:text-gold hover:underline">{b.operatorName}</Link> : b.operatorName}
+                    </>
+                  )}
                 </p>
               </div>
               <span className="text-sm text-muted-foreground">{fmtDay(b.at)}</span>

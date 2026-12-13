@@ -18,7 +18,7 @@
 --
 -- Prices are whole numbers in Rwandan francs (RWF).
 
--- Stop early if this is the old Lovable project, whose "bookings" table has a
+-- Stop early if this is the old project, whose "bookings" table has a
 -- different shape. See supabase/README.md, "Reusing the old project".
 do $$
 begin

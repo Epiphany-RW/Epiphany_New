@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
-import { useUser } from "@/hooks/use-store";
+import { signingOut, useUser } from "@/hooks/use-store";
 import { signOut } from "@/lib/store";
 import Landing from "@/pages/Landing";
 import Explore from "@/pages/Explore";
@@ -16,6 +16,7 @@ const Operator = lazy(() => import("@/pages/Operator"));
 const Post = lazy(() => import("@/pages/Post"));
 // Only the admin site build contains the admin pages; the public app has none.
 const Admin = __ADMIN_SITE__ ? lazy(() => import("@/pages/admin")) : null;
+const AdminLogin = __ADMIN_SITE__ ? lazy(() => import("@/pages/admin/AdminLogin")) : null;
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
@@ -29,20 +30,32 @@ function Root() {
 export function RequireAuth({ children }: { children: ReactNode }) {
   const user = useUser();
   const { pathname, search } = useLocation();
+  // Signing out on purpose: the page that signed out moves on; no flash of the sign-in page.
+  if (!user && signingOut.current) return null;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   return <>{children}</>;
 }
 
-/** Admin site: anyone who isn't an active admin is signed out on the spot. */
+/**
+ * Admin site: anyone who isn't an active admin is signed out on the spot and
+ * sent to the sign-in page, which says why (not a silent bounce).
+ */
 function NoAccess() {
+  const navigate = useNavigate();
   useEffect(() => {
-    void signOut();
-  }, []);
+    signingOut.current = true;
+    void signOut()
+      .catch(() => undefined)
+      .finally(() => {
+        navigate("/login?denied=1", { replace: true });
+        window.setTimeout(() => (signingOut.current = false), 0);
+      });
+  }, [navigate]);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center" role="status">
       <ShieldAlert className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
       <h1 className="text-xl font-semibold">No access</h1>
-      <p className="max-w-sm text-sm text-muted-foreground">This site is for the Epiphany team only. You've been signed out.</p>
+      <p className="max-w-sm text-sm text-muted-foreground">This account isn't an Epiphany admin. Signing you out...</p>
     </div>
   );
 }
@@ -50,6 +63,7 @@ function NoAccess() {
 function RequireAdmin({ children }: { children: ReactNode }) {
   const user = useUser();
   const { pathname, search } = useLocation();
+  if (!user && signingOut.current) return <PageLoading />;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   if (user.role !== "admin" || user.suspended) return <NoAccess />;
   return <>{children}</>;
@@ -64,23 +78,13 @@ function PageLoading() {
   );
 }
 
+/** Admin site: its own sign-in and the admin area only. No public pages. */
 function AdminSiteRoutes() {
-  const A = (el: ReactNode) => <RequireAdmin>{el}</RequireAdmin>;
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/" element={<Navigate to="/admin" replace />} />
-      {Admin && <Route path="/admin/*" element={A(<Admin />)} />}
-      {/* Public pages stay reachable here so admin links to them work, but only for admins. */}
-      <Route path="/home" element={A(<Home />)} />
-      <Route path="/explore" element={A(<Explore />)} />
-      <Route path="/listing/:id" element={A(<ListingDetail />)} />
-      <Route path="/map" element={A(<MapPage />)} />
-      <Route path="/account" element={A(<Account />)} />
-      <Route path="/account/operator" element={A(<Operator />)} />
-      <Route path="/post" element={A(<Post />)} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="*" element={A(<NotFound />)} />
+      {AdminLogin && <Route path="/login" element={<AdminLogin />} />}
+      {Admin && <Route path="/admin/*" element={<RequireAdmin><Admin /></RequireAdmin>} />}
+      <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
   );
 }

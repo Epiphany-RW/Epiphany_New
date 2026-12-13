@@ -11,8 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useStoreQuery } from "@/hooks/use-store";
+import { fmtDateTime } from "@/lib/format";
 import {
-  scraperCancelRun, scraperCanRun, scraperDeleteSource, scraperRequestRun, scraperRuns, scraperSaveSettings, scraperSaveSource, scraperSettings, scraperSources,
+  scraperCancelRun, scraperCanRun, scraperFailRun, scraperDeleteSource, scraperRequestRun, scraperRuns, scraperSaveSettings, scraperSaveSource, scraperSettings, scraperSources,
 } from "@/lib/store";
 import { NO_SCRAPER_LOCAL } from "@/lib/store-core";
 import type { ScrapeKind, ScrapeRun, ScrapeRunStatus, ScrapeSettings, ScrapeSource } from "@/lib/types";
@@ -27,11 +28,14 @@ const STATUS: Record<ScrapeRunStatus, { label: string; cls: string }> = {
   cancelled: { label: "Cancelled", cls: "bg-secondary text-muted-foreground" },
 };
 const KINDS: [ScrapeKind, string][] = [["event", "Events"], ["place", "Places"], ["item", "Shop items"], ["mixed", "Mixed"]];
-const WORKER_GRACE = 10 * 60e3;
+/** The "Run queued" toast says the worker starts within a minute; warn after two. */
+const WORKER_GRACE = 2 * 60e3;
+/** A run "running" for longer than this has almost certainly stopped (the worker restarted mid-run). */
+const RUN_STUCK = 45 * 60e3;
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => fmtDateTime(iso);
 const mins = (ms: number) => (ms < 60e3 ? `${Math.max(1, Math.round(ms / 1e3))} s` : ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
-const PROVIDERS: [string, string][] = [["xai", "Grok (xAI)"], ["anthropic", "Claude (Anthropic)"]];
+const PROVIDERS: [string, string][] = [["groq", "Groq"], ["xai", "Grok (xAI)"], ["anthropic", "Claude (Anthropic)"]];
 const providerName = (p: string) => PROVIDERS.find(([k]) => k === p)?.[1] ?? p;
 const host = (u: string) => {
   try {
@@ -62,7 +66,7 @@ export default function Scraper() {
         <p className="mb-6 flex items-start gap-2 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
           <span>
-            {NO_SCRAPER_LOCAL} The sources below are the starting list from the scraper. To run it, connect Supabase (see supabase/README.md) and start the worker on the server.
+            {NO_SCRAPER_LOCAL} The sources below are the starting list the scraper reads.
           </span>
         </p>
       )}
@@ -91,7 +95,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
     setBusy(true);
     try {
       await scraperRequestRun(pick || null);
-      toast.success("Run queued. The worker picks it up within a minute.");
+      toast.success("Run queued. It starts within a minute.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "That didn't work.");
     } finally {
@@ -100,6 +104,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
   };
   const nameOf = (sid: string | null) => (sid ? sources.find((s) => s.id === sid)?.name ?? sid : "All enabled sources");
   const stale = active?.status === "queued" && Date.now() - +new Date(active.requestedAt) > WORKER_GRACE;
+  const stuck = active?.status === "running" && Date.now() - +new Date(active.startedAt ?? active.requestedAt) > RUN_STUCK;
 
   return (
     <section aria-labelledby={`${id}-h`}>
@@ -139,9 +144,36 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
             <p className="mt-3 flex items-start gap-2 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-100" role="alert">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                <strong>The worker hasn't picked this up.</strong> It's been waiting over 10 minutes, so the scraper worker on the server is probably stopped. Start it again (see scraper/README.md), or cancel this run.
+                <strong>The scraper worker on the server isn't running.</strong> This run has waited over 2 minutes without starting. Ask the developer to start it, or cancel this run.
               </span>
             </p>
+          )}
+          {stuck && (
+            <div className="mt-3 flex flex-col gap-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-100 sm:flex-row sm:items-center" role="alert">
+              <p className="flex flex-1 items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  <strong>This run looks stuck.</strong> It has been running for over 45 minutes, so the worker probably stopped part way. Mark it as failed to start a new run, and ask the developer to check the scraper worker.
+                </span>
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0 border-destructive/60 text-red-100 hover:bg-destructive/15"
+                onClick={() =>
+                  confirm({
+                    title: "Mark this run as failed?",
+                    body: <p>Listings it already added stay. Nothing else changes; you can start a new run straight away.</p>,
+                    confirmLabel: "Mark as failed",
+                    destructive: true,
+                    success: "Run marked as failed",
+                    onConfirm: () => scraperFailRun(active.id),
+                  })
+                }
+              >
+                Mark as failed
+              </Button>
+            </div>
           )}
         </div>
       ) : (
@@ -214,7 +246,7 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
         <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{state.error}</p>
       ) : (
         <div className="mt-4 space-y-5">
-          {!s && <p className="text-sm text-muted-foreground">Settings are kept in Supabase. Defaults on the server: every 6 hours, Grok (xAI), good finds go live.</p>}
+          {!s && <p className="text-sm text-muted-foreground">Settings are kept in Supabase. Defaults on the server: every 6 hours, Groq, good finds go live.</p>}
           <form onSubmit={saveHours}>
             <Label htmlFor={`${id}-hrs`}>Run on its own every</Label>
             <div className="mt-1.5 flex gap-2">
@@ -265,9 +297,9 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
                 </div>
                 <div>
                   <Label htmlFor={`${id}-model`} className="text-xs">Model</Label>
-                  <Input id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)} className="mt-1" placeholder="grok-4.3" />
+                  <Input id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)} className="mt-1" placeholder="openai/gpt-oss-120b" />
                 </div>
-                <p className="text-xs text-muted-foreground">The worker needs that provider's API key in its own settings.</p>
+                <p className="text-xs text-muted-foreground">The scraper on the server needs a key for that service. Ask the developer if you switch.</p>
                 <div className="flex gap-2">
                   <Button type="submit" size="sm" variant="gold" disabled={busy}>Save</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setEditingAi(false)}>Cancel</Button>
@@ -276,7 +308,7 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
             ) : (
               <div className="mt-1 flex items-center justify-between gap-3">
                 <p className="min-w-0 text-sm">
-                  {s ? providerName(s.provider) : "Grok (xAI)"}
+                  {s ? providerName(s.provider) : "Groq"}
                   <span className="block truncate text-xs text-muted-foreground">{s?.model ?? "Set on the server"}</span>
                 </p>
                 <Button size="sm" variant="outline" onClick={() => setEditingAi(true)} disabled={off}><Pencil aria-hidden="true" />Edit</Button>

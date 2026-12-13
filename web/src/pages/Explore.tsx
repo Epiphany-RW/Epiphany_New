@@ -3,12 +3,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Loader2, LocateFixed, Map as MapIcon, Search, SearchX, X } from "lucide-react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { Layout, PageHeader } from "@/components/Layout";
 import { ListingCard, ListingCardSkeleton } from "@/components/ListingCard";
 import { Button } from "@/components/ui/button";
 import { usePosition, useStoreQuery } from "@/hooks/use-store";
 import { CATEGORIES, CATEGORY_ICON, TYPES } from "@/lib/constants";
-import { eventEndMs, km } from "@/lib/format";
+import { eventEndMs, kigaliIso, kigaliParts, km, todayKigali } from "@/lib/format";
 import { listListings } from "@/lib/store";
 import type { Listing, ListingType } from "@/lib/types";
 
@@ -25,21 +26,21 @@ const HEAD: Record<"all" | ListingType, { title: string; sub: string }> = {
 /** Is the event on at some point in the window (a 9-day race counts every day it runs)? */
 function inWindow(l: { date?: string | null; endsAt?: string | null }, when: When) {
   if (!l.date) return false;
-  const now = new Date(), from = new Date(now), to = new Date(now);
-  if (when === "today") to.setHours(23, 59, 59, 999);
-  if (when === "week") to.setDate(to.getDate() + 7);
+  // Days are Kigali days, whatever the visitor's own time zone.
+  const now = Date.now();
+  const midnight = +new Date(kigaliIso(todayKigali())!); // start of today in Kigali
+  let from = now, to = midnight + 864e5 - 1; // today: until 23:59:59 Kigali
+  if (when === "week") to = now + 7 * 864e5;
   if (when === "weekend") {
-    to.setDate(now.getDate() + ((7 - now.getDay()) % 7));
-    to.setHours(23, 59, 59, 999);
-    from.setTime(to.getTime());
-    from.setDate(to.getDate() - 2);
-    from.setHours(17, 0, 0, 0);
+    const toSunday = (7 - kigaliParts(now).dow) % 7;
+    to = midnight + (toSunday + 1) * 864e5 - 1; // Sunday 23:59:59
+    from = midnight + (toSunday - 2) * 864e5 + 17 * 3600e3; // Friday 17:00
   }
   const start = +new Date(l.date);
   // Without an end date, an event is "on" at its start time only.
   const over = l.endsAt ? eventEndMs(l) : start;
   // Today / this week: anything not over yet (past events are already gone).
-  return start <= +to && (when !== "weekend" || over >= +from);
+  return start <= to && (when !== "weekend" || over >= from);
 }
 
 export default function Explore() {
@@ -50,7 +51,7 @@ export default function Explore() {
   const q = params.get("q") ?? "";
   const when = (params.get("when") as When | null) ?? null;
   const { pos, locating, error: posError, toggle } = usePosition();
-  const { data, loading, error } = useStoreQuery(() => listListings(), []);
+  const { data, loading, error, reload } = useStoreQuery(() => listListings(), []);
 
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -159,7 +160,7 @@ export default function Explore() {
             {Array.from({ length: 4 }, (_, i) => <ListingCardSkeleton key={i} />)}
           </div>
         ) : error ? (
-          <EmptyState title="Listings didn't load">{error}</EmptyState>
+          <LoadError title="Listings didn't load" message={error} onRetry={reload} />
         ) : (
           <>
             <div className="mb-4 flex items-center justify-between gap-3">

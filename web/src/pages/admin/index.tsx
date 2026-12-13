@@ -1,6 +1,5 @@
 import { lazy } from "react";
-import { Route, Routes } from "react-router-dom";
-import NotFound from "@/pages/NotFound";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 const Overview = lazy(() => import("./Overview"));
 const Listings = lazy(() => import("./Listings"));
@@ -30,7 +29,7 @@ export default function AdminRoutes() {
       <Route path="import" element={<Import />} />
       <Route path="scraper" element={<Scraper />} />
       <Route path="needs-photo" element={<NeedsPhoto />} />
-      <Route path="*" element={<NotFound />} />
+      <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
   );
 }

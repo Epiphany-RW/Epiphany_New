@@ -42,3 +42,22 @@ export const KIGALI: GeoPoint = { lat: -1.95, lng: 30.09 };
 export const RWANDA: GeoPoint = { lat: -1.95, lng: 29.9 };
 
 export const PRIVACY_VERSION = "2026-12-draft";
+
+/**
+ * Where people can reach Epiphany (account problems, suspensions, privacy
+ * requests). Empty until Tobi confirms the address; every place that shows
+ * it hides itself while it's empty.
+ */
+export const CONTACT_EMAIL = "";
+
+/** Marker the stores put on a listing an admin took down (as the owner sees it). */
+export const TAKEN_DOWN_NOTE = "Taken down by Epiphany.";
+
+/** Owner-facing status of a listing: label and badge colours. */
+export function ownerStatus(l: { status: string; lastFixes?: string[] | null }): { key: "live" | "pending" | "needs_photo" | "removed" | "rejected"; label: string; cls: string } {
+  if (l.lastFixes?.includes(TAKEN_DOWN_NOTE)) return { key: "removed", label: "Taken down", cls: "bg-secondary text-muted-foreground hover:bg-secondary" };
+  if (l.status === "live") return { key: "live", label: "Live", cls: "bg-success/20 text-emerald-300 hover:bg-success/20" };
+  if (l.status === "pending") return { key: "pending", label: "Waiting for review", cls: "bg-gold/20 text-gold hover:bg-gold/20" };
+  if (l.status === "needs_photo") return { key: "needs_photo", label: "Needs a photo", cls: "bg-sky-400/15 text-sky-200 hover:bg-sky-400/15" };
+  return { key: "rejected", label: "Needs fixes", cls: "bg-destructive/20 text-red-300 hover:bg-destructive/20" };
+}

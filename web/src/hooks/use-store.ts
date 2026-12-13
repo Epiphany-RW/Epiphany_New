@@ -18,15 +18,22 @@ export interface AsyncState<T> {
   error: string | null;
 }
 
-/** Load data from the store and reload it whenever the store changes. */
-export function useStoreQuery<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T> {
+/**
+ * Set while signing out on purpose, so pages that need an account don't
+ * flash the sign-in page before the app moves on (RequireAuth, RequireAdmin).
+ */
+export const signingOut = { current: false };
+
+/** Load data from the store and reload it whenever the store changes. `reload` tries again after an error. */
+export function useStoreQuery<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T> & { reload: () => void } {
   const v = useStoreVersion();
+  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<AsyncState<T>>({ data: undefined, loading: true, error: null });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(fn, deps);
   useEffect(() => {
     let alive = true;
-    setState((s) => ({ ...s, loading: s.data === undefined, error: null }));
+    setState((s) => ({ ...s, loading: s.data === undefined || s.error !== null, error: null }));
     run().then(
       (data) => alive && setState({ data, loading: false, error: null }),
       (e: unknown) => alive && setState({ data: undefined, loading: false, error: e instanceof Error ? e.message : "Something went wrong." }),
@@ -34,8 +41,9 @@ export function useStoreQuery<T>(fn: () => Promise<T>, deps: unknown[]): AsyncSt
     return () => {
       alive = false;
     };
-  }, [run, v]);
-  return state;
+  }, [run, v, attempt]);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  return { ...state, reload };
 }
 
 /** "Near me": the saved position plus a toggle that asks the browser for it. */

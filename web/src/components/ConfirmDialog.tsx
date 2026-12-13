@@ -14,7 +14,7 @@ export interface ConfirmOptions {
   /** Runs on confirm. Throw to keep the dialog open and show the error. */
   onConfirm: () => Promise<void>;
   /** Toast shown when onConfirm succeeds. */
-  success: string;
+  success?: string;
 }
 
 /**
@@ -37,7 +37,7 @@ export function useConfirm() {
     setError(null);
     try {
       await opts.onConfirm();
-      toast.success(opts.success);
+      if (opts.success) toast.success(opts.success);
       setOpts(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't work. Try again.");

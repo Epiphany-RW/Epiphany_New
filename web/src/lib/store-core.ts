@@ -93,11 +93,22 @@ export interface Backend {
   saveListings(list: Listing[]): Promise<void>;
   listMyListings(ownerId: string): Promise<Listing[]>;
   removedIds(): Promise<string[]>;
-  setTakenDown(id: string, down: boolean): Promise<void>;
+  /**
+   * Take down (hide) or restore. Restoring puts it back where it was before:
+   * live only if it was live and still passes the check, otherwise waiting
+   * for review or needing fixes. Resolves to the status it now has.
+   */
+  setTakenDown(id: string, down: boolean): Promise<Listing["status"] | null>;
   /** Admin review of a pending listing: approve makes it live, reject hides it with the reasons. */
   reviewListing(id: string, approve: boolean, fixes?: string[]): Promise<void>;
   createBooking(b: Omit<Booking, "id" | "code" | "at">): Promise<Booking>;
   listMyBookings(userId: string): Promise<Booking[]>;
+  /** Operators: bookings people made on this operator's listings, newest first. */
+  listBookingsForMyListings(ownerId: string): Promise<Booking[]>;
+  /** Visitors cancel their own booking (sets cancelled_at; needs 0011). */
+  cancelMyBooking(id: string): Promise<void>;
+  /** Places or items already taken on a listing (non-cancelled bookings). Null when it can't be read. */
+  bookedCount(listingId: string): Promise<number | null>;
   /** Listings this person saved for later, newest first. Hidden or ended ones are left out. */
   listSaved(userId: string): Promise<Listing[]>;
   /** Save or unsave a listing. Resolves to true when it is now saved. */
@@ -118,12 +129,12 @@ export interface Backend {
   adminRevokeOperator(userId: string): Promise<void>;
   adminListBookings(): Promise<AdminBooking[]>;
   adminCancelBooking(id: string): Promise<void>;
-  /** Deletes a listing for good. Bookings keep their title and code. */
+  /** Deletes a listing for good (admins, or the operator who owns it). Bookings keep their title and code. */
   deleteListing(id: string): Promise<void>;
 
-  /* Automatic check (Grok, in the "moderate" Edge Function). Local mode has the rules only. */
+  /* Automatic check (the AI check, in the "moderate" Edge Function). Local mode has the rules only. */
   moderationAvailable: boolean;
-  /** Runs the server check on a saved listing and sets its status. Throws if the function or xAI is down. */
+  /** Runs the server check on a saved listing and sets its status. Throws if the function or the AI service is down. */
   moderateListing(id: string): Promise<ModerationResult>;
   /** The check couldn't run: the listing waits for an admin with that reason. */
   markModerationUnavailable(id: string): Promise<void>;
@@ -142,18 +153,20 @@ export interface Backend {
   /** Queue a manual run of one source, or all when sourceId is null. */
   scraperRequestRun(sourceId: string | null): Promise<void>;
   scraperCancelRun(id: string): Promise<void>;
+  /** A run stuck in "running" (the worker stopped): mark it failed so a new run can start. Needs 0011. */
+  scraperFailRun(id: string): Promise<void>;
 }
 
 export const MODERATION_DOWN = "Automatic check unavailable";
 export const NEEDS_PHOTO_FIX = "Add a photo.";
-export const NO_SCRAPER_LOCAL = "Running the scraper needs Supabase and the scraper worker on the server. This copy of the app has no Supabase keys, so nothing here can run.";
+export const NO_SCRAPER_LOCAL = "This copy of the app isn't connected to the Epiphany database, so the scraper can't run from here. Ask the developer to connect it.";
 
 export const LAST_ADMIN = "This is the last active admin. Make someone else an admin first.";
 export const SUSPENDED = "Your account is suspended, so you can't post or book right now. Contact Epiphany if you think this is a mistake.";
 
 /** An empty per-type, per-status table for AdminStats.listings. */
 export function emptyListingCounts(): Record<ListingType, Record<AdminListingStatus, number>> {
-  const row = () => ({ live: 0, pending: 0, removed: 0, other: 0 });
+  const row = () => ({ live: 0, pending: 0, needs_photo: 0, removed: 0, other: 0 });
   return { event: row(), place: row(), item: row() };
 }
 

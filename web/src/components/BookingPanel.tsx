@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TYPES } from "@/lib/constants";
-import { fmtRwf } from "@/lib/format";
+import { fmtRwf, todayKigali } from "@/lib/format";
 import { createBooking } from "@/lib/store";
 import type { Booking, Listing, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -32,10 +32,12 @@ interface Props {
   listing: Listing;
   user: User;
   onClose?: () => void;
+  /** Places or items still available, when known (0011). */
+  left?: number | null;
 }
 
 /** The register / plan / order form, then the confirmation with code, MoMo and WhatsApp. */
-export function BookingPanel({ listing: l, user, onClose }: Props) {
+export function BookingPanel({ listing: l, user, onClose, left }: Props) {
   const id = useId();
   const [name, setName] = useState(user.name);
   const [qty, setQty] = useState(1);
@@ -46,10 +48,11 @@ export function BookingPanel({ listing: l, user, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Booking | null>(null);
 
-  const max = Math.max(1, Math.min(20, l.type === "item" ? l.stock ?? 20 : l.type === "event" ? l.capacity ?? 20 : 20));
+  // left: what's still available after other bookings (capacity or stock minus booked), when known.
+  const max = Math.max(1, Math.min(20, left ?? 20, l.type === "item" ? l.stock ?? 20 : l.type === "event" ? l.capacity ?? 20 : 20));
   const unit = l.price && l.price > 0 ? l.price : 0;
   const total = unit * qty;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKigali();
   const t = TYPES[l.type];
 
   const submit = async (e: FormEvent) => {

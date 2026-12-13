@@ -5,8 +5,10 @@
  * fresh checkout. Nothing here is shared between devices.
  */
 import seedData from "@/data/listings.json";
+import { BOOKING_NOTE_MAX, isBookingUrl } from "./booking";
 import { PRIVACY_VERSION } from "./constants";
-import { eventEndMs } from "./format";
+import { checkListing } from "./check";
+import { eventEndMs, hasStartTime, todayKigali } from "./format";
 import seedSources from "@/data/scrape-sources.json";
 import type { ScrapeSource } from "./types";
 import { type Backend, NEEDS_PHOTO_FIX, NO_SCRAPER_LOCAL, emit, emptyListingCounts, isPastEvent, LAST_ADMIN, load, save, StoreError, SUSPENDED, type TestAccount, validateSignUp } from "./store-core";
@@ -163,6 +165,9 @@ export const localBackend: Backend = {
   async saveListing(l) {
     const u = me();
     if (u?.suspended && u.role !== "admin") throw new StoreError(SUSPENDED);
+    // Same rules as the database constraints in 0008_booking_links.sql.
+    if (l.bookingUrl?.trim() && !isBookingUrl(l.bookingUrl)) throw new StoreError("The booking link must start with https://.");
+    if ((l.bookingNote?.trim().length ?? 0) > BOOKING_NOTE_MAX) throw new StoreError(`The booking note can be at most ${BOOKING_NOTE_MAX} characters.`);
     const all = load<Listing[]>(K.listings, []).filter((x) => x.id !== l.id);
     all.push(l);
     try {
@@ -184,7 +189,12 @@ export const localBackend: Backend = {
   },
 
   async listMyListings(ownerId) {
-    return load<Listing[]>(K.listings, []).filter((l) => l.ownerId === ownerId).reverse();
+    // Taken-down listings show as such to their owner, as in Supabase mode.
+    const removed = load<string[]>(K.removed, []);
+    return load<Listing[]>(K.listings, [])
+      .filter((l) => l.ownerId === ownerId)
+      .map((l) => (removed.includes(l.id) ? { ...l, status: "rejected" as const, lastFixes: ["Taken down by Epiphany."] } : l))
+      .reverse();
   },
 
   async removedIds() {
@@ -192,9 +202,26 @@ export const localBackend: Backend = {
   },
 
   async setTakenDown(id, down) {
+    requireAdmin();
     const r = load<string[]>(K.removed, []).filter((x) => x !== id);
-    if (down) r.push(id);
+    if (down) {
+      r.push(id);
+      save(K.removed, r);
+      return null;
+    }
+    // The listing keeps its own status while it's down. Restore it to that,
+    // but a live one only goes live again if it still passes the check.
+    const l = (await listListings({ includeHidden: true })).find((x) => x.id === id);
     save(K.removed, r);
+    if (!l) return null;
+    if (l.status === "live") {
+      const c = checkListing(l);
+      if (!c.pass) {
+        save(K.listings, [...posted().filter((x) => x.id !== id), { ...l, status: "rejected", lastFixes: c.fixes.map((f) => f.text) }]);
+        return "rejected";
+      }
+    }
+    return l.status;
   },
 
   async reviewListing(id, approve, fixes) {
@@ -206,6 +233,20 @@ export const localBackend: Backend = {
 
   async createBooking(b) {
     if (me()?.suspended) throw new StoreError(SUSPENDED);
+    // Same rules as private.bookings_guard (0001, 0011).
+    const l = (await listListings()).find((x) => x.id === b.listingId);
+    if (!l) throw new StoreError("This listing isn't taking bookings right now.");
+    if (!l.operator) throw new StoreError("This listing doesn't take bookings through Epiphany.");
+    if (l.type === "event" && l.date) {
+      const end = l.endsAt ? +new Date(l.endsAt) + (hasStartTime(l.endsAt) ? 0 : 864e5) : +new Date(l.date);
+      if (end < Date.now()) throw new StoreError("This event has ended, so it isn't taking bookings.");
+    }
+    if (l.type === "place" && (!b.day || b.day < todayKigali())) throw new StoreError("Choose the day you plan to visit (today or later).");
+    const limit = l.type === "event" ? l.capacity : l.type === "item" ? l.stock : null;
+    if (limit != null) {
+      const taken = load<Booking[]>(K.bookings, []).filter((x) => x.listingId === l.id && !x.cancelledAt).reduce((n, x) => n + x.qty, 0);
+      if (taken + b.qty > limit) throw new StoreError(limit - taken <= 0 ? "Sorry, it's sold out." : `Only ${limit - taken} left. Choose fewer.`);
+    }
     const booking: Booking = { ...b, id: uid("b"), code: code(), at: new Date().toISOString() };
     save(K.bookings, [...load<Booking[]>(K.bookings, []), booking]);
     return booking;
@@ -213,6 +254,23 @@ export const localBackend: Backend = {
 
   async listMyBookings(userId) {
     return load<Booking[]>(K.bookings, []).filter((b) => b.userId === userId).reverse();
+  },
+
+  async listBookingsForMyListings(ownerId) {
+    const mine = new Set(posted().filter((l) => l.ownerId === ownerId).map((l) => l.id));
+    return load<Booking[]>(K.bookings, []).filter((b) => mine.has(b.listingId)).reverse();
+  },
+
+  async cancelMyBooking(id) {
+    const u = me();
+    const all = load<Booking[]>(K.bookings, []);
+    const b = all.find((x) => x.id === id);
+    if (!u || !b || b.userId !== u.id || b.cancelledAt) throw new StoreError("That booking is already cancelled, or can't be cancelled here. Contact the organiser.");
+    save(K.bookings, all.map((x) => (x.id === id ? { ...x, cancelledAt: new Date().toISOString() } : x)));
+  },
+
+  async bookedCount(listingId) {
+    return load<Booking[]>(K.bookings, []).filter((b) => b.listingId === listingId && !b.cancelledAt).reduce((n, b) => n + b.qty, 0);
   },
 
   async listSaved(userId) {
@@ -239,7 +297,7 @@ export const localBackend: Backend = {
     const removed = new Set(load<string[]>(K.removed, []));
     const listings = emptyListingCounts();
     for (const l of all) {
-      const st: AdminListingStatus = removed.has(l.id) ? "removed" : l.status === "live" ? "live" : l.status === "pending" ? "pending" : "other";
+      const st: AdminListingStatus = removed.has(l.id) ? "removed" : l.status === "live" ? "live" : l.status === "pending" ? "pending" : l.status === "needs_photo" ? "needs_photo" : "other";
       listings[l.type][st]++;
     }
     const now = Date.now();
@@ -277,7 +335,7 @@ export const localBackend: Backend = {
   },
 
   async adminSetRole(userId, role) {
-    requireAdmin();
+    if (requireAdmin().id === userId) throw new StoreError("You can't change your own role. Ask another admin.");
     const u = allUsers().find((x) => x.id === userId);
     if (!u) throw new StoreError("That account doesn't exist.");
     if (u.role === "admin" && role !== "admin" && !u.suspended && activeAdmins(u.id) === 0) throw new StoreError(LAST_ADMIN);
@@ -346,7 +404,7 @@ export const localBackend: Backend = {
     const all = await listListings({ includeHidden: true });
     const byId = new Map(all.map((l) => [l.id, l]));
     return load<Booking[]>(K.bookings, [])
-      .map((b): AdminBooking => ({ ...b, operatorId: byId.get(b.listingId)?.ownerId ?? null, operatorName: byId.get(b.listingId)?.operator?.name ?? null }))
+      .map((b): AdminBooking => ({ ...b, operatorId: byId.get(b.listingId)?.ownerId ?? null, operatorName: byId.get(b.listingId)?.operator?.name ?? null, listingExists: byId.has(b.listingId) }))
       .reverse();
   },
 
@@ -358,7 +416,12 @@ export const localBackend: Backend = {
   },
 
   async deleteListing(id) {
-    requireAdmin();
+    // Admins, or the operator who owns it (not once Epiphany took it down), as in 0001.
+    const u = me();
+    const own = posted().find((l) => l.id === id && l.ownerId === u?.id);
+    if (!(u && u.role === "admin" && !u.suspended) && !(own && !load<string[]>(K.removed, []).includes(id))) {
+      throw new StoreError("That listing can't be deleted here. A listing taken down by Epiphany can only be removed by the Epiphany team.");
+    }
     save(K.listings, posted().filter((l) => l.id !== id));
     if (seed.some((l) => l.id === id)) save(K.deleted, [...new Set([...load<string[]>(K.deleted, []), id])]);
     save(K.removed, load<string[]>(K.removed, []).filter((x) => x !== id));
@@ -395,8 +458,11 @@ export const localBackend: Backend = {
   async scraperCancelRun() {
     throw new StoreError(NO_SCRAPER_LOCAL);
   },
+  async scraperFailRun() {
+    throw new StoreError(NO_SCRAPER_LOCAL);
+  },
 
-  // Grok runs only in the Supabase "moderate" function; here the rules decide alone.
+  // The AI check runs only in the Supabase "moderate" function; here the rules decide alone.
   moderationAvailable: false,
   async moderateListing() {
     throw new StoreError("The automatic check runs once Supabase is connected.");

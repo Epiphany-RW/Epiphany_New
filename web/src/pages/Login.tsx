@@ -39,6 +39,8 @@ export default function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
+  // "Sign in to continue" only when an action (book, save, post) sent them here.
+  const fromAction = !!next && (/[?&](book|save)=1$/.test(next) || next.startsWith("/post") || next.startsWith("/account") || next.startsWith("/home"));
   // The admin site only signs existing admins in: no sign-up, no Google.
   const [mode, setMode] = useState(!__ADMIN_SITE__ && params.get("mode") === "signup" ? "signup" : "signin");
   const HOME = __ADMIN_SITE__ ? "/admin" : "/home";
@@ -114,7 +116,8 @@ export default function Login() {
   };
 
   return (
-    <Layout title={mode === "signup" ? "Create an account" : "Sign in"}>
+    // Sent here from another page (to book, save or post): offer the way back without signing in.
+    <Layout title={mode === "signup" ? "Create an account" : "Sign in"} back={next ? { to: next.replace(/[?&](book|save)=1$/, ""), direct: true } : false}>
       <div className="relative overflow-hidden bg-gradient-to-br from-primary via-primary to-primary/80">
         <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="container relative grid gap-10 py-8 md:py-16 lg:grid-cols-[1fr_440px] lg:items-center">
@@ -130,7 +133,7 @@ export default function Login() {
 
           <div className="mx-auto w-full max-w-md">
             <h1 className="sr-only">{mode === "signup" ? "Create an account" : "Sign in"}</h1>
-            {next && (
+            {next && fromAction && (
               <p className="mb-4 flex gap-2 rounded-xl bg-background/40 p-3 text-sm text-white backdrop-blur" role="note">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                 Sign in to continue. You'll go straight back to where you were.
@@ -138,9 +141,9 @@ export default function Login() {
             )}
             <div className="rounded-2xl border border-border bg-card p-6 shadow-2xl md:p-8">
               <Tabs value={mode} onValueChange={switchMode}>
-                <TabsList className={`${__ADMIN_SITE__ ? "hidden" : "grid"} h-11 w-full grid-cols-2 rounded-xl bg-secondary p-1`}>
-                  <TabsTrigger value="signin" className="rounded-lg data-[state=active]:bg-background">Sign in</TabsTrigger>
-                  <TabsTrigger value="signup" className="rounded-lg data-[state=active]:bg-background">Create account</TabsTrigger>
+                <TabsList className={`${__ADMIN_SITE__ ? "hidden" : "grid"} h-12 w-full grid-cols-2 rounded-xl bg-secondary p-1`}>
+                  <TabsTrigger value="signin" className="min-h-10 rounded-lg data-[state=active]:bg-background">Sign in</TabsTrigger>
+                  <TabsTrigger value="signup" className="min-h-10 rounded-lg data-[state=active]:bg-background">Create account</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="signin" className="mt-6">

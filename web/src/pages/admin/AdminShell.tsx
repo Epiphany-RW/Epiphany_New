@@ -1,69 +1,34 @@
 import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { Layout, PageHeader } from "@/components/Layout";
-import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-store";
 import { cn } from "@/lib/utils";
-
-const SECTIONS = [
-  { to: "/admin", label: "Overview", end: true },
-  { to: "/admin/listings", label: "Listings" },
-  { to: "/admin/review", label: "Review" },
-  { to: "/admin/needs-photo", label: "Needs a photo" },
-  { to: "/admin/users", label: "Users" },
-  { to: "/admin/operators", label: "Operators" },
-  { to: "/admin/bookings", label: "Bookings" },
-  { to: "/admin/scraper", label: "Scraper" },
-  { to: "/admin/import", label: "Import" },
-];
+import { AdminFrame, AdminHeading } from "./AdminFrame";
 
 /**
- * Frame for every admin page. Hiding these pages is only for convenience:
- * the database (row-level security, admin_stats) and the admin Edge
- * Function refuse the same actions for anyone who isn't an admin.
+ * Frame for every admin page: the admin site's own layout (AdminFrame).
+ * Hiding these pages is only for convenience: the database (row-level
+ * security, admin_stats) and the admin Edge Function refuse the same actions
+ * for anyone who isn't an admin.
  */
-export function AdminPage({ title, subtitle, actions, children }: { title: string; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+/** back: on child pages, the /admin page to return to when there's no history (see AdminHeading). */
+export function AdminPage({ title, subtitle, actions, children, back }: { title: string; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; back?: string }) {
   const user = useUser();
   if (!user || user.role !== "admin" || user.suspended) {
     return (
-      <Layout title="Admin">
-        <div className="container py-16">
-          <EmptyState icon={ShieldAlert} title="Admins only" action={<Button asChild variant="gold"><Link to="/home">Back to home</Link></Button>}>
-            This part of Epiphany is for the Epiphany team.
-          </EmptyState>
+      <AdminFrame title="No access">
+        <div className="px-4 py-16 md:px-8">
+          <EmptyState icon={ShieldAlert} title="Admins only">This site is for the Epiphany team.</EmptyState>
         </div>
-      </Layout>
+      </AdminFrame>
     );
   }
   return (
-    <Layout title={`${title} | Admin`}>
-      <PageHeader title={title} subtitle={subtitle}>
-        {actions}
-      </PageHeader>
-      <nav aria-label="Admin sections" className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <ul className="container flex gap-1 overflow-x-auto py-2 [scrollbar-width:none]">
-          {SECTIONS.map((s) => (
-            <li key={s.to} className="shrink-0">
-              <NavLink
-                to={s.to}
-                end={s.end}
-                className={({ isActive }) =>
-                  cn(
-                    "inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors",
-                    isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                  )
-                }
-              >
-                {s.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="container py-6 md:py-8">{children}</div>
-    </Layout>
+    <AdminFrame title={title}>
+      <AdminHeading title={title} subtitle={subtitle} back={back}>{actions}</AdminHeading>
+      <div className="px-4 py-6 md:px-8 md:py-8">{children}</div>
+    </AdminFrame>
   );
 }
 

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Ban, Loader2, MessageCircle, Phone, ShieldCheck, ShieldOff, Smartphone, Store, Trash2, UserCheck } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { ListingImage } from "@/components/ListingImage";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery, useUser } from "@/hooks/use-store";
@@ -28,13 +29,20 @@ export default function UserDetail() {
   const self = me?.id === id;
 
   if (users.loading) {
-    return <AdminPage title="User"><Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" /></AdminPage>;
+    return <AdminPage title="User" back="/admin/users"><Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" /></AdminPage>;
+  }
+  if (users.error) {
+    return (
+      <AdminPage title="User" back="/admin/users">
+        <LoadError title="This account didn't load" message={users.error} onRetry={users.reload} />
+      </AdminPage>
+    );
   }
   if (!u) {
     return (
-      <AdminPage title="User">
+      <AdminPage title="User" back="/admin/users">
         <EmptyState title="That account doesn't exist" action={<Button asChild variant="gold"><Link to="/admin/users">All users</Link></Button>}>
-          {users.error ?? "It may have been deleted."}
+          It may have been deleted.
         </EmptyState>
       </AdminPage>
     );
@@ -45,14 +53,13 @@ export default function UserDetail() {
     confirm({
       title: isAdmin ? `Remove admin from ${u.name}?` : `Make ${u.name} an admin?`,
       body: isAdmin
-        ? <p>They keep their account, bookings and listings, but lose access to this admin area.{self ? " That includes you: you'll leave this page." : ""}</p>
+        ? <p>They keep their account, bookings and listings, but lose access to this admin area.</p>
         : <p>Admins can see and change everything on Epiphany: every listing, account and booking. Only do this for people on the Epiphany team.</p>,
       confirmLabel: isAdmin ? "Remove admin" : "Make admin",
       destructive: isAdmin,
       success: isAdmin ? `${u.name} is no longer an admin` : `${u.name} is now an admin`,
       onConfirm: async () => {
         await adminSetRole(u.id, isAdmin ? "user" : "admin");
-        if (self) navigate("/home");
       },
     });
   const suspend = () =>
@@ -104,7 +111,7 @@ export default function UserDetail() {
     });
 
   return (
-    <AdminPage title={u.name} subtitle={u.email}>
+    <AdminPage title={u.name} subtitle={u.email} back="/admin/users">
       {dialog}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-8">
@@ -151,12 +158,14 @@ export default function UserDetail() {
 
           <section aria-labelledby="ud-listings">
             <h2 id="ud-listings" className="text-lg font-semibold">Listings</h2>
-            {listings.data?.length ? (
+            {listings.error ? (
+              <LoadError title="Their listings didn't load" message={listings.error} onRetry={listings.reload} className="mt-3" />
+            ) : listings.data?.length ? (
               <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
                 {listings.data.map((l) => (
                   <li key={l.id} className="flex items-center gap-3 p-3">
                     <ListingImage listing={l} className="h-10 w-14 shrink-0 rounded-md" alt="" sizes="56px" />
-                    <Link to={`/listing/${encodeURIComponent(l.id)}`} className="min-w-0 flex-1 truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
+                    <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="min-w-0 flex-1 truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
                     <Button asChild size="sm" variant="outline"><Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}>Edit</Link></Button>
                   </li>
                 ))}
@@ -168,7 +177,9 @@ export default function UserDetail() {
 
           <section aria-labelledby="ud-bookings">
             <h2 id="ud-bookings" className="text-lg font-semibold">Bookings</h2>
-            {bookings.data?.length ? (
+            {bookings.error ? (
+              <LoadError title="Their bookings didn't load" message={bookings.error} onRetry={bookings.reload} className="mt-3" />
+            ) : bookings.data?.length ? (
               <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
                 {bookings.data.map((b) => (
                   <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-sm">
@@ -189,22 +200,29 @@ export default function UserDetail() {
         <aside aria-label="Account actions" className="space-y-3">
           <div className="space-y-2 rounded-xl border border-border bg-card p-4">
             <h2 className="font-semibold">Actions</h2>
-            <Button variant="outline" className="w-full justify-start" onClick={roleChange}>
-              {isAdmin ? <ShieldOff aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}{isAdmin ? "Remove admin" : "Make admin"}
-            </Button>
-            <Button variant="outline" className="w-full justify-start" onClick={suspend} disabled={self && !u.suspended}>
-              {u.suspended ? <UserCheck aria-hidden="true" /> : <Ban aria-hidden="true" />}{u.suspended ? "Unsuspend" : "Suspend"}
-            </Button>
-            {u.operator && (
+            {self ? (
+              <p className="text-sm text-muted-foreground">This is your own account. You can't change your own role, suspend or delete yourself; another admin has to.</p>
+            ) : (
+              <>
+                <Button variant="outline" className="w-full justify-start" onClick={roleChange}>
+                  {isAdmin ? <ShieldOff aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}{isAdmin ? "Remove admin" : "Make admin"}
+                </Button>
+                <Button variant="outline" className="w-full justify-start" onClick={suspend}>
+                  {u.suspended ? <UserCheck aria-hidden="true" /> : <Ban aria-hidden="true" />}{u.suspended ? "Unsuspend" : "Suspend"}
+                </Button>
+              </>
+            )}
+            {u.operator && !self && (
               <Button variant="outline" className="w-full justify-start" onClick={revoke}><Store aria-hidden="true" />Remove operator status</Button>
             )}
           </div>
-          <div className="space-y-2 rounded-xl border border-destructive/40 p-4">
-            <h2 className="font-semibold text-red-200">Delete account</h2>
-            <p className="text-sm text-muted-foreground">Deletes the account, bookings and saved list for good. Listings are taken down, not deleted.</p>
-            <Button variant="destructive" className="w-full" onClick={del} disabled={self}><Trash2 aria-hidden="true" />Delete account</Button>
-            {self && <p className="text-xs text-muted-foreground">You can't suspend or delete your own account here.</p>}
-          </div>
+          {!self && (
+            <div className="space-y-2 rounded-xl border border-destructive/40 p-4">
+              <h2 className="font-semibold text-red-200">Delete account</h2>
+              <p className="text-sm text-muted-foreground">Deletes the account, bookings and saved list for good. Listings are taken down, not deleted.</p>
+              <Button variant="destructive" className="w-full" onClick={del}><Trash2 aria-hidden="true" />Delete account</Button>
+            </div>
+          )}
         </aside>
       </div>
     </AdminPage>
