@@ -5,80 +5,85 @@
 /*
  * Epiphany design tokens. All colours are HSL.
  *
- * Dark (navy) is the original look and stays the default for anyone who
- * hasn't chosen: no class, or html.dark. html.light switches the page to the
- * light palette (chosen in the theme menu; set before first paint by the
- * script in index.html). Any element with class "dark" brings the dark
- * palette back for everything inside it: the blue header and page bands and
- * the photo hero stay dark-on-blue in both modes.
+ * Three colours: the yellow (--gold), the blue (--primary), and black or white
+ * depending on theme. Everything else is one of those at an opacity, or a grey
+ * with no hue in it. No second blue. Red and WhatsApp green are kept only for
+ * errors and the WhatsApp button.
  *
- * Gold is the accent in both modes. Bright gold is for fills (buttons,
- * badges); text and focus rings use --gold-ink, which is the same bright gold
- * on navy and a deep gold on light backgrounds so it stays readable (WCAG AA).
+ * Light is the base (:root, html.light). html.dark switches to the dark
+ * palette; the script in index.html sets one or the other before first paint.
+ * Any element with class "dark" brings the dark palette back for everything
+ * inside it.
+ *
+ * --gold-ink is for gold-coloured text and icons: the yellow on black, the
+ * blue on white, where yellow text would be unreadable.
  */
 @layer base {
   :root,
-  .dark {
-    --background: 220 70% 8%;
-    --foreground: 0 0% 98%;
-    --card: 220 70% 12%;
-    --card-foreground: 0 0% 98%;
-    --popover: 220 70% 12%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 220 70% 50%;
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 217 77% 32%;
     --primary-foreground: 0 0% 100%;
-    --gold: 45 95% 55%;
-    --gold-foreground: 220 70% 8%;
-    --gold-ink: 45 95% 55%;
-    --navy: 220 70% 8%;
-    --secondary: 220 30% 20%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 220 30% 20%;
-    --muted-foreground: 220 20% 70%;
-    --accent: 45 95% 55%;
-    --accent-foreground: 220 70% 8%;
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 152 60% 45%;
-    --success-foreground: 220 70% 8%;
-    --whatsapp: 142 70% 40%;
+    --gold: 45 94% 49%;
+    --gold-foreground: 0 0% 0%;
+    --gold-ink: 217 77% 32%;
+    --navy: 217 77% 32%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 35%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 4 72% 37%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 217 77% 32%;
+    --success-foreground: 0 0% 100%;
+    --whatsapp: 142 70% 29%;
     --whatsapp-foreground: 0 0% 100%;
-    --border: 220 30% 20%;
-    --input: 220 30% 24%;
-    --ring: 45 95% 55%;
-    --radius: 1rem;
-    color-scheme: dark;
+    --border: 0 0% 88%;
+    --input: 0 0% 88%;
+    --ring: 217 77% 32%;
+    --radius: 0.75rem;
+    color-scheme: light;
   }
 
-  .light {
-    --background: 220 33% 97%;
-    --foreground: 222 62% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 62% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 62% 11%;
-    --primary: 220 70% 46%;
-    --primary-foreground: 0 0% 100%;
-    --gold: 45 95% 55%;
-    --gold-foreground: 220 70% 8%;
-    --gold-ink: 36 100% 26%;
-    --navy: 220 70% 8%;
-    --secondary: 220 30% 92%;
-    --secondary-foreground: 222 62% 11%;
-    --muted: 220 28% 92%;
-    --muted-foreground: 220 18% 35%;
-    --accent: 45 95% 55%;
-    --accent-foreground: 220 70% 8%;
-    --destructive: 0 72% 44%;
-    --destructive-foreground: 0 0% 100%;
-    --success: 152 68% 28%;
-    --success-foreground: 0 0% 100%;
-    --whatsapp: 142 72% 27%;
-    --whatsapp-foreground: 0 0% 100%;
-    --border: 220 22% 84%;
-    --input: 220 14% 56%;
-    --ring: 36 100% 26%;
-    color-scheme: light;
+  .dark {
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 0 0% 100%;
+    /* The blue lifted for black. It is 4.79:1 on black, so text sitting ON it
+       must be black, never white. */
+    --primary: 218 79% 55%;
+    --primary-foreground: 0 0% 0%;
+    --gold: 45 94% 49%;
+    --gold-foreground: 0 0% 0%;
+    --gold-ink: 45 94% 49%;
+    --navy: 0 0% 0%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 70%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 5 86% 75%;
+    --destructive-foreground: 0 0% 0%;
+    --success: 218 79% 55%;
+    --success-foreground: 0 0% 0%;
+    --whatsapp: 142 60% 62%;
+    --whatsapp-foreground: 0 0% 0%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 218 79% 55%;
+    --radius: 0.75rem;
+    color-scheme: dark;
   }
 
   /* Dark islands inside a light page take their text colour with them. */

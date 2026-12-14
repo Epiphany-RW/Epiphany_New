@@ -89,39 +89,47 @@ export default function Landing() {
 
       <div className="container space-y-16 py-10 md:py-16">
         <DiscoverRows />
+      </div>
 
-        {/* What a visitor can expect: real, short, practical. */}
-        <section aria-labelledby="how-visitors" className="rounded-2xl border border-border bg-card p-6 md:p-10">
+      {/* The two bands below keep the same colour in both themes: the page flips,
+          the brand does not. So nothing inside them may use a theme token whose
+          value changes between themes, or it will vanish in one of them. */}
+
+      {/* What a visitor can expect: real, short, practical. */}
+      <section aria-labelledby="how-visitors" className="bg-gold py-14 text-gold-foreground md:py-20">
+        <div className="container">
           <h2 id="how-visitors" className="text-xl font-bold tracking-tight md:text-2xl">How booking works</h2>
           <ul className="mt-6 grid gap-6 md:grid-cols-3">
             <li className="flex gap-4">
-              <Compass className="mt-0.5 h-6 w-6 shrink-0 text-gold" aria-hidden="true" />
+              <Compass className="mt-0.5 h-6 w-6 shrink-0 text-[hsl(217_77%_32%)]" aria-hidden="true" />
               <div>
                 <h3 className="font-semibold">Look around first</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">No account needed to browse, search or use the map. You sign in only to register, book or order.</p>
+                <p className="mt-1 text-sm leading-relaxed text-black/80">No account needed to browse, search or use the map. You sign in only to register, book or order.</p>
               </div>
             </li>
             <li className="flex gap-4">
-              <Smartphone className="mt-0.5 h-6 w-6 shrink-0 text-gold" aria-hidden="true" />
+              <Smartphone className="mt-0.5 h-6 w-6 shrink-0 text-[hsl(217_77%_32%)]" aria-hidden="true" />
               <div>
                 <h3 className="font-semibold">Pay the operator directly</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">You get a booking code. Where the operator has a MoMo merchant code, one tap dials it. Epiphany never holds your money.</p>
+                <p className="mt-1 text-sm leading-relaxed text-black/80">You get a booking code. Where the operator has a MoMo merchant code, one tap dials it. Epiphany never holds your money.</p>
               </div>
             </li>
             <li className="flex gap-4">
-              <MessageCircle className="mt-0.5 h-6 w-6 shrink-0 text-gold" aria-hidden="true" />
+              <MessageCircle className="mt-0.5 h-6 w-6 shrink-0 text-[hsl(217_77%_32%)]" aria-hidden="true" />
               <div>
                 <h3 className="font-semibold">Talk on WhatsApp</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Operators who use WhatsApp get a button on their listing, so you can ask questions before or after you book.</p>
+                <p className="mt-1 text-sm leading-relaxed text-black/80">Operators who use WhatsApp get a button on their listing, so you can ask questions before or after you book.</p>
               </div>
             </li>
           </ul>
-        </section>
+        </div>
+      </section>
 
-        {/* For operators: a real sequence, so it is numbered. */}
-        <section aria-labelledby="for-operators" className="dark relative overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground md:p-10">
-          <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="relative grid gap-8 lg:grid-cols-2 lg:items-center">
+      {/* For operators: a real sequence, so it is numbered. */}
+      <section aria-labelledby="for-operators" className="relative overflow-hidden bg-[hsl(217_77%_32%)] py-14 text-white md:py-20">
+        <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="container relative">
+          <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
             <div>
               <h2 id="for-operators" className="text-2xl font-bold tracking-tight md:text-3xl">Run events, a place or a shop? Post it for free.</h2>
               <p className="mt-3 max-w-lg leading-relaxed text-white/90">
@@ -139,7 +147,7 @@ export default function Landing() {
                 ["Post your listing", "Pick event, place or item, add a photo and drop a pin on the map."],
                 ["Pass the check", "Live straight away if it passes. Clear fixes if it doesn't."],
               ].map(([t, d], i) => (
-                <li key={t} className="rounded-xl bg-background/30 p-4 backdrop-blur">
+                <li key={t} className="rounded-xl bg-white/10 p-4 backdrop-blur">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gold text-sm font-bold text-gold-foreground">{i + 1}</span>
                   <h3 className="mt-3 font-semibold">{t}</h3>
                   <p className="mt-1 text-sm text-white/85">{d}</p>
@@ -147,8 +155,8 @@ export default function Landing() {
               ))}
             </ol>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </Layout>
   );
 }
