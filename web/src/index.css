@@ -3,6 +3,24 @@
 @tailwind utilities;
 
 /*
+ * Stack Sans Text, the one family in the Epiphany design system. Self-hosted,
+ * never from a font CDN: on a slow connection that is an extra DNS lookup and
+ * connection before any text appears. Latin subset (all English and
+ * Kinyarwanda need), variable weight 200-700, about 31 KB. "swap" shows text
+ * in the system font at once and swaps when the file lands.
+ * Licence: SIL Open Font License 1.1, see public/fonts/OFL.txt.
+ */
+@font-face {
+  font-family: "Stack Sans Text";
+  font-style: normal;
+  font-weight: 200 700;
+  font-display: swap;
+  src: url("/fonts/stack-sans-text-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
  * Epiphany design tokens. All colours are HSL.
  *
  * Dark (navy) is the original look and stays the default for anyone who
