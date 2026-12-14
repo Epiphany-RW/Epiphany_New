@@ -1,99 +1,124 @@
+
 # Epiphany
 
 A discovery site for Rwanda: events, places to go, and things to buy. People
-find things here and then deal with the business directly over WhatsApp and
-mobile money. We do not take payments, hold stock, or book anything.
+find something here, then deal with the business directly over WhatsApp and
+mobile money. Epiphany does not take payments, hold stock or book anything.
 
 ## Who uses this
 
 Rwandans on cheap Android phones, plus people visiting family. Around 32% of
 mobile connections in Rwanda are still 2G, and data costs up to 1,000 RWF per
-gigabyte, so page weight spends the user's money. Design for a 360px wide
+gigabyte, so page weight spends the reader's money. Design for a 360px wide
 screen first and treat anything wider as a bonus.
 
-Most users read Kinyarwanda, not English. Adult literacy is 78% Kinyarwanda and
-21% English.
+Most readers read Kinyarwanda, not English: adult literacy is 78% Kinyarwanda
+and 21% English.
 
-## The stack, and why it stays small
+## The repo
 
-Plain HTML, CSS and JavaScript in `site/`. No framework, no build step, no
-bundler, no npm packages in the site itself. Two students maintain this between
-classes, so anything that needs upkeep is a cost we pay forever.
+```
+web/         the app. React, Vite, TypeScript, Tailwind, shadcn/ui, Supabase.
+             One codebase, two builds: `build` is the public app,
+             `build:admin` is the admin panel.
+scraper/     Node script that reads public event pages with an AI provider
+             (xAI by default) and pushes candidates to Supabase.
+supabase/    schema and migrations.
+content/     real photos as WebP with 640px variants, plus the lists of
+             events to verify and makers to contact.
+scripts/     check-site.mjs, which CI runs.
+site/        RETIRED. The old plain-HTML build. Do not add to it, do not fix
+             it, and do not copy patterns from it. It is kept only until
+             someone deletes it.
+```
 
-- `site/en/*.html` and `site/rw/*.html` are the pages, both generated
-- `site/css/main.css` is all the styling
-- `site/js/app.js` is shared behaviour
-- `site/js/api.js` is the API client (not wired up yet, there is no backend)
-- `scripts/check-site.mjs` is the check CI runs
-
-Edit the templates and the dictionary, never the generated pages. A change
-made directly in `site/en/` or `site/rw/` is overwritten the next time the
-generator runs.
+`web/` is the real app. Anything you build goes there.
 
 ## Rules
 
-1. No new dependencies, no framework, no bundler. If a task seems to need one,
-   stop and say so instead of adding it.
+1. **Dependencies are judged by where they run.** Anything the browser
+   downloads is paid for by a reader on metered data, so a new runtime
+   dependency in `web/` needs a reason you can say out loud. Anything that runs
+   at build time, in CI, in `scraper/`, or on a server costs the reader
+   nothing: use what you need there.
 
-   One narrow exception: `scripts/` may hold small Node scripts that generate
-   files, with no dependencies beyond what Node ships with. That is how the
-   language versions of each page are built. A script that stamps out pages is
-   fine. A script that pulls in a framework is the thing this rule exists to
-   stop. Anything generated is committed, so the site stays a folder of plain
-   files that can be served as-is.
-2. Under 500 KB total first load per page, images included. Images in WebP,
-   and `loading="lazy"` on anything below the fold.
-3. Visitors never sign in. Logins exist only for operators posting listings and
-   for admins. Any page a visitor might land on must work with no session.
-4. Every page exists at its own URL in both languages, `site/en/...` and
-   `site/rw/...`, generated from one template and one dictionary. Never swap
-   language with JavaScript on a single URL: Google crawls from the USA
-   without an `Accept-Language` header, so it would only ever index the
-   English version, and Kinyarwanda is the language most of our users read.
-   Never redirect by browser language either. Put a visible language link on
-   every page and let people choose.
+   The real cost of a dependency is upkeep, not page weight. Two people
+   maintain this between classes, so every library is something that breaks
+   during exams.
+2. **Under 500 KB total first load per route, images included.** Images in
+   WebP, `loading="lazy"` below the fold, and served at the size they are
+   displayed. A 1600px photo scaled down in the browser still charges the
+   reader for 1600px. CI does not measure this yet, so measure it yourself.
+3. **Visitors never sign in.** Logins exist for operators posting listings and
+   for admins. Any route a visitor can land on must work with no session.
+4. **Kinyarwanda and English.** Not built yet. When it is, each language gets
+   its own URL with `hreflang` between them: Google crawls from the USA without
+   an `Accept-Language` header, so a language swapped in JavaScript on one URL
+   leaves the Kinyarwanda version unindexed, and Kinyarwanda is what most
+   readers read. Never auto-redirect by browser language. Never invent
+   Kinyarwanda you are not sure of; leave it untranslated and let it fall back.
+5. **No keys, tokens, passwords or `.env` values in the repo, ever.**
+   `SUPABASE_SERVICE_ROLE_KEY` bypasses row level security, so it belongs in
+   `scraper/` and on the server, never in anything with a `VITE_` prefix, which
+   is bundled into the browser.
+6. **Follow the design system.** Colour, type, spacing, radius, shadow and
+   motion are decided there, not per component. Pick from the scale; do not
+   invent a value. The tokens live in `web/src/index.css` as HSL triplets that
+   `tailwind.config.ts` reads, so use the Tailwind names (`bg-card`,
+   `text-muted-foreground`, `bg-gold`) rather than raw colours.
 
-   Every page carries `hreflang` links to its other-language twin.
+   Three rules that are easy to break:
 
-   Never invent Kinyarwanda you are not sure of. Leave the key untranslated so
-   the page falls back to English, and the gap shows up in one file.
-5. No keys, tokens, passwords or `.env` values in the repo, ever.
-6. Match the patterns already in `main.css` and `app.js` rather than
-   introducing a second way of doing the same thing.
+   - Gold is a fill, never a text colour. Gold on white is 1.80:1. Its label is
+     always `gold-foreground`, the dark ink, in both themes.
+   - Everything you tap directly is a pill: buttons, chips. Cards are
+     `rounded-lg`, 12px. If it is a surface it has a corner; if it is a control
+     it is a pill.
+   - Nothing below 12px. The old build had 9px and 10px text.
+7. **Every listing leads with what it costs and how far it is.** Price, then
+   place or distance, as time rather than kilometres: `RWF 15,000 · 2h 30 from Kigali`. Where there is no price, write `Free`. A card without a cost line
+   is not finished. This is the one thing that makes Epiphany different from
+   every other listings site, and it comes from the research: people are not
+   staying away because the ticket is dear, they are staying away because
+   nobody tells them what the day costs.
+8. **Match what is there.** `web/src/lib` and `web/src/components/ui` already
+   have a way of doing most things. Use it rather than adding a second one.
 
 ## This file versus the other two
 
-This file holds the standing rules for Epiphany. It is committed, so everyone
-working on the repo gets it. It is the one to follow, and the one to change
-when a rule changes.
+This file holds the standing rules. It is committed, so everyone gets it, and
+it is the one to change when a rule changes.
 
 `CLAUDE.md` at the repo root belongs to graphify and is local to one machine.
 It is in `.git/info/exclude` and graphify rewrites it, so nothing of ours goes
-there or it will be lost on the next update.
+there or it is lost on the next update.
 
-`.claude/napkin.md` is for things learned the hard way during work: a file that
-turns out to be generated, a check that fails for a non-obvious reason, a
-helper that looks unused but is called from inline script. Only write to it
-when this session actually turned up something like that, and then add the one
-line. Do not read, re-sort or rewrite it on a session that learned nothing.
+`.claude/napkin.md` is for things learned the hard way: a file that turns out
+to be generated, a check that fails for a non-obvious reason, a helper that
+looks unused but is called from somewhere surprising. Write to it only when a
+session actually turned one up, and then add the one line. Do not read, re-sort
+or rewrite it on a session that learned nothing.
 
 ## Before you write code
 
-Read `scripts/check-site.mjs`, `site/css/main.css` and `site/js/app.js` first,
-so you follow what is already there.
+Read `web/src/index.css`, `web/tailwind.config.ts` and whatever is already in
+`web/src/components/ui` for the thing you are building.
 
 When you need documentation for a library or an API, pull it with context7
 rather than relying on memory.
 
 ## Before you finish
 
-1. Run `node scripts/check-site.mjs` and fix anything it reports.
-2. Check the page at 360px wide, not just on a desktop window.
-3. Create a branch named `sam/<short-name>` and open a pull request. Never push
-   to `main`: it is protected and Tobi reviews everything, as do I for his.
+1. `cd web && npm run build` and `npm run build:admin`. Both must pass, and
+   `build` runs the type check.
+2. `npm run lint`.
+3. `node scripts/check-site.mjs` from the repo root.
+4. Look at the route at 360px wide, not just in a desktop window.
+5. Branch as `sam/<short-name>`, open a pull request. Never push to `main`: it
+   is protected and each of us reviews the other.
 
 ## Commit messages
 
 Plain description of what changed. No AI co-author lines, no "Generated with".
-A hook in the repo rejects commits that mention Claude, Anthropic or an AI
+A hook rejects any commit message mentioning Claude, Anthropic or an AI
 co-author.
