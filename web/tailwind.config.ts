@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 import animate from "tailwindcss-animate";
 
 export default {
@@ -11,6 +12,10 @@ export default {
       screens: { "2xl": "1280px" },
     },
     extend: {
+      // Stack Sans Text everywhere (loaded in index.css), system fonts while it loads.
+      fontFamily: {
+        sans: ['"Stack Sans Text"', ...defaultTheme.fontFamily.sans],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
