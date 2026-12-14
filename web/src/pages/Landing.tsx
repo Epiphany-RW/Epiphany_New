@@ -7,16 +7,6 @@ import { Button } from "@/components/ui/button";
 import { usePosition } from "@/hooks/use-store";
 import { toast } from "sonner";
 
-const HERO = {
-  src: "/images/places/vnp.webp",
-  small: "/images/places/vnp-640.webp",
-  place: "Volcanoes National Park, Musanze",
-  author: "Nina R",
-  license: "CC BY 2.0",
-  licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-  sourceUrl: "https://commons.wikimedia.org/wiki/File:Volcanoes_National_Park_Rwanda.jpg",
-};
-
 const quick = [
   { to: "/explore?type=event", label: "Events", icon: Ticket },
   { to: "/explore?type=place", label: "Places", icon: MapPin },
@@ -36,33 +26,27 @@ export default function Landing() {
 
   return (
     <Layout>
-      {/* Hero: a real photo, the search, and the three ways in. */}
-      {/* "dark": white text over the photo in both themes. */}
-      <section className="dark relative isolate overflow-hidden bg-primary">
-        <img
-          src={HERO.src}
-          srcSet={`${HERO.small} 640w, ${HERO.src} 1200w`}
-          sizes="100vw"
-          alt=""
-          {...{ fetchpriority: "high" }}
-          className="absolute inset-0 -z-10 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background/70 via-background/55 to-background md:bg-gradient-to-r md:from-background/90 md:via-background/60 md:to-background/10" aria-hidden="true" />
-        <div className="container pb-10 pt-12 md:pb-24 md:pt-24">
-          <div className="max-w-3xl animate-slide-up">
-            <h1 className="text-[2.15rem] font-bold leading-[1.1] tracking-tight text-white sm:text-5xl md:text-6xl">
-              Find what's on in Rwanda
+      {/* Hero: the headline, the search and the three ways in, on the page
+          background. The header turns into a compact search once the search
+          below (data-search-anchor) scrolls behind it; see SiteHeader. */}
+      <section className="border-b border-border bg-background">
+        <div className="container pb-14 pt-16 md:pb-24 md:pt-28">
+          <div className="max-w-3xl">
+            <h1 className="text-[2.6rem] font-bold leading-[1.03] tracking-[-0.03em] text-foreground sm:text-6xl md:text-7xl">
+              Find what's on<br />in Rwanda
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/90 md:text-lg">
+            <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
               Events, places to visit and things made by local makers, in one place. Browse freely and sign in only when you want to register, book or order.
             </p>
-            <SearchBar size="lg" className="mt-6 max-w-xl" />
+            <div data-search-anchor>
+              <SearchBar size="lg" className="mt-10 max-w-xl" />
+            </div>
             <nav aria-label="Browse" className="mt-4 flex flex-wrap gap-2">
               {quick.map(({ to, label, icon: Icon }) => (
                 <Link
                   key={label}
                   to={to}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-background/40 px-4 text-sm font-medium text-white backdrop-blur hover:bg-background/60"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-primary"
                 >
                   <Icon className="h-4 w-4 text-gold" aria-hidden="true" />
                   {label}
@@ -72,7 +56,7 @@ export default function Landing() {
                 type="button"
                 onClick={nearMe}
                 disabled={locating}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-background/40 px-4 text-sm font-medium text-white backdrop-blur hover:bg-background/60 disabled:opacity-70"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-primary disabled:opacity-70"
               >
                 {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="h-4 w-4 text-gold" aria-hidden="true" />}
                 {locating ? "Finding you..." : "Near me"}
@@ -80,11 +64,6 @@ export default function Landing() {
             </nav>
           </div>
         </div>
-        <p className="container pb-3 text-right text-[11px] text-white/70">
-          {HERO.place}. Photo:{" "}
-          <a href={HERO.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">{HERO.author}</a>,{" "}
-          <a href={HERO.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">{HERO.license}</a>
-        </p>
       </section>
 
       <div className="container space-y-16 py-10 md:py-16">
