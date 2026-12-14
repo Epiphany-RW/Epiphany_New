@@ -78,7 +78,7 @@ export function RejectDialog({ open, onOpenChange, title, onReject }: { open: bo
             <Label htmlFor="reject-other">Another reason or more detail</Label>
             <Textarea id="reject-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={300} rows={3} placeholder="For example: the entry price changed to RWF 5,000 this year." />
           </div>
-          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Keep it waiting</Button>
             <Button type="submit" variant="destructive" disabled={busy}>

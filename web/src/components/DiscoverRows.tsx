@@ -1,26 +1,14 @@
 import { Link } from "react-router-dom";
 import { CalendarPlus, PackagePlus } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { LoadError } from "@/components/LoadError";
 import { ListingCard, ListingCardSkeleton } from "@/components/ListingCard";
 import { Button } from "@/components/ui/button";
 import { usePosition, useStoreQuery } from "@/hooks/use-store";
-import { km } from "@/lib/format";
-import { listListings } from "@/lib/store";
-import type { Listing, ListingType } from "@/lib/types";
-
-const ROWS: { type: ListingType; title: string; all: string }[] = [
-  { type: "event", title: "Happening soon", all: "See all events" },
-  { type: "place", title: "Places to go", all: "See all places" },
-  { type: "item", title: "Things to buy", all: "See all items" },
-];
-
-function sortFor(list: Listing[], type: ListingType, pos: { lat: number; lng: number } | null) {
-  const s = [...list];
-  if (type === "event") s.sort((a, b) => new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime());
-  else if (pos) s.sort((a, b) => km(pos, { lat: a.location?.lat ?? 0, lng: a.location?.lng ?? 0 }) - km(pos, { lat: b.location?.lat ?? 0, lng: b.location?.lng ?? 0 }));
-  return s;
-}
+import { sectionListings, sectionSeeAll } from "@/lib/home";
+import { DEFAULT_HOME_SECTIONS, homeSections, listingPopularity, listListings } from "@/lib/store";
+import type { HomeSection, Listing, ListingType } from "@/lib/types";
 
 /** Hide cards that would sit alone on an unfinished last grid row; "See all" covers the rest. */
 function rowFit(i: number, n: number) {
@@ -28,15 +16,21 @@ function rowFit(i: number, n: number) {
   return [i >= full(2) && "sm:max-lg:hidden", i >= full(4) && "lg:max-xl:hidden", i >= full(5) && "xl:hidden"].filter(Boolean).join(" ");
 }
 
-function Row({ title, all, type, items, pos }: { title: string; all: string; type: ListingType; items: Listing[]; pos: { lat: number; lng: number } | null }) {
-  const shown = sortFor(items, type, pos).slice(0, 10);
+function Row({ section, shown, pos }: { section: HomeSection; shown: Listing[]; pos: { lat: number; lng: number } | null }) {
+  const all = sectionSeeAll(section);
+  const id = `row-${section.id}`;
   return (
-    <section aria-labelledby={`row-${type}`}>
+    <section aria-labelledby={id}>
       <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 id={`row-${type}`} className="text-xl font-bold tracking-tight md:text-2xl">{title}</h2>
-        <Link to={`/explore?type=${type}`} className="shrink-0 text-sm font-medium text-gold hover:underline">
-          {all}
-        </Link>
+        <div className="min-w-0">
+          <h2 id={id} className="text-xl font-bold tracking-tight md:text-2xl">{section.title}</h2>
+          {section.subtitle && <p className="mt-1 text-sm text-muted-foreground">{section.subtitle}</p>}
+        </div>
+        {all && (
+          <Link to={all.to} className="shrink-0 text-sm font-medium text-gold hover:underline">
+            {all.label}
+          </Link>
+        )}
       </div>
       <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
         {shown.map((l, i) => (
@@ -47,10 +41,21 @@ function Row({ title, all, type, items, pos }: { title: string; all: string; typ
   );
 }
 
-/** Rows of live listings by type, with honest empty states that invite operators to post. */
+/**
+ * The home page body, built from the homepage sections admins set
+ * (Admin > Homepage): the carousel first, then the rows in order. Before the
+ * sections table exists, or if it can't be read, the original three rows show.
+ * Automatic rows by type with nothing in them keep the honest empty states
+ * that invite operators to post.
+ */
 export function DiscoverRows() {
   const { pos } = usePosition();
-  const { data, loading, error, reload } = useStoreQuery(() => listListings(), []);
+  const listings = useStoreQuery(() => listListings(), []);
+  const sections = useStoreQuery(() => homeSections().catch(() => DEFAULT_HOME_SECTIONS), []);
+  const needsPopularity = !!sections.data?.some((s) => s.mode === "auto" && s.autoSort === "popular");
+  const popularity = useStoreQuery(() => (needsPopularity ? listingPopularity().catch(() => ({})) : Promise.resolve({})), [needsPopularity]);
+  const loading = listings.loading || sections.loading || (needsPopularity && popularity.loading);
+  const { data, error, reload } = listings;
 
   if (loading) {
     return (
@@ -63,16 +68,24 @@ export function DiscoverRows() {
     return <LoadError title="Listings didn't load" message={error} onRetry={reload} />;
   }
 
-  const by = (t: ListingType) => data.filter((l) => l.type === t);
-  const filled = ROWS.filter((r) => by(r.type).length > 0);
-  const empty = ROWS.filter((r) => by(r.type).length === 0);
+  const pop = popularity.data ?? {};
+  const list = (sections.data ?? DEFAULT_HOME_SECTIONS).filter((s) => s.enabled).sort((a, b) => a.position - b.position);
+  // One carousel at the top: the first featured section with something to show. Any other featured section shows as a row.
+  const resolved = list.map((s) => ({ s, shown: sectionListings(s, data, pop, pos) }));
+  const hero = resolved.find((r) => r.s.kind === "featured" && r.shown.length > 0) ?? null;
+  const rows = resolved.filter((r) => r !== hero);
+  const filled = rows.filter((r) => r.shown.length > 0);
+  // Empty automatic rows of one whole type invite operators to post (one invite per type).
+  const emptyTypes = [...new Set(rows.filter((r) => r.shown.length === 0 && r.s.mode === "auto" && r.s.autoType && !r.s.autoCategory).map((r) => r.s.autoType!))];
+  const empty = emptyTypes.map((type) => ({ type, title: rows.find((r) => r.s.autoType === type && r.shown.length === 0)!.s.title }));
 
   return (
     <div className="space-y-12">
-      {filled.map((r) => <Row key={r.type} {...r} items={by(r.type)} pos={pos} />)}
+      {hero && <FeaturedCarousel section={hero.s} items={hero.shown} />}
+      {filled.map((r) => <Row key={r.s.id} section={r.s} shown={r.shown} pos={pos} />)}
       {empty.length > 0 && (
         <div className={empty.length > 1 ? "grid gap-4 md:grid-cols-2" : ""}>
-          {empty.map((r) =>
+          {empty.map((r: { type: ListingType; title: string }) =>
             r.type === "event" ? (
               <section key={r.type} aria-labelledby="empty-event">
                 <h2 id="empty-event" className="mb-4 text-xl font-bold tracking-tight md:text-2xl">{r.title}</h2>

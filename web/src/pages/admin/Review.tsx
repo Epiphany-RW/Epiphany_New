@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardCheck, ExternalLink, ImageOff, Loader2, MapPin, Pencil, Ticket, Wallet, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardCheck, ExternalLink, ImageOff, ImagePlus, Loader2, MapPin, Pencil, Ticket, Wallet, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { ListingImage } from "@/components/ListingImage";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useStoreQuery } from "@/hooks/use-store";
 import { bookingHost, bookingLinkOf } from "@/lib/booking";
 import { checkListing } from "@/lib/check";
 import { TYPES } from "@/lib/constants";
 import { fmtLongDay, fmtPrice, fmtStart, fmtWhen } from "@/lib/format";
-import { listListings, reviewListing } from "@/lib/store";
+import { shrinkImage } from "@/lib/image";
+import { listListings, reviewListing, saveListing } from "@/lib/store";
 import type { Listing } from "@/lib/types";
 import { MODERATION_DOWN } from "@/lib/store-core";
 import { AdminPage } from "./AdminShell";
@@ -24,7 +28,7 @@ export default function Review() {
       {all.loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : all.error ? (
-        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{all.error}</p>
+        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{all.error}</p>
       ) : pending.length ? (
         <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {pending.map((l) => <ReviewCard key={l.id} listing={l} />)}
@@ -44,11 +48,22 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
   const [blocked, setBlocked] = useState(false);
   const check = checkListing(l);
   const fixesId = `fixes-${l.id}`;
+  const { confirm, dialog } = useConfirm();
+  // The scraper writes "Check the date..." / "Check the place..." when the AI
+  // wasn't sure. Those go through the editor first, so a wrong date or venue
+  // isn't published by a quick Approve.
+  const unsure = [
+    (l.flags ?? []).some((f) => /check the date/i.test(f)) && "date",
+    (l.flags ?? []).some((f) => /check the place/i.test(f)) && "place",
+  ].filter((x): x is string => !!x);
+  const unsureText = unsure.join(" and ");
+  const editHref = `/admin/listings/${encodeURIComponent(l.id)}/edit`;
 
+  const [approved, setApproved] = useState(false);
   const approve = async () => {
+    // The button is disabled while the check fails; this is a second guard.
     if (!check.pass) {
       setBlocked(true);
-      toast.error("Not approved", { description: "It doesn't pass the check yet. See the fixes on the card." });
       document.getElementById(fixesId)?.focus();
       return;
     }
@@ -56,20 +71,27 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
     try {
       await reviewListing(l.id, true);
       toast.success(`Approved "${l.title}"`, { description: "It's live now." });
+      // Off the list straight away; the reload that follows drops it for good.
+      setApproved(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "That didn't work. Try again.");
     } finally {
       setBusy(null);
     }
   };
+  // Only the photo is missing: add it right here, then approve.
+  const onlyPhoto = !check.pass && check.fixes.every((f) => f.step === "photo");
+  const blockers = check.fixes.map((f) => f.text.replace(/\.$/, "").toLowerCase()).join(", ");
   const [rejecting, setRejecting] = useState(false);
   const reject = async (fixes: string[]) => {
     await reviewListing(l.id, false, fixes);
     toast(`Rejected "${l.title}"`, { description: "The operator sees your reasons and can fix it." });
   };
 
+  if (approved) return null;
   return (
     <li className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row">
+      {dialog}
       {l.image ? (
         <ListingImage listing={l} className="aspect-[4/3] w-full shrink-0 rounded-lg sm:w-36" alt="" sizes="144px" />
       ) : (
@@ -120,32 +142,145 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
         )}
         {!!l.flags?.length && (
           <div className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm">
-            <p className="font-medium text-amber-100">{l.flags.length === 1 && l.flags[0] === MODERATION_DOWN ? "The AI check couldn't check this" : "The AI check flagged this"}</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-50/90">{l.flags.map((f) => <li key={f}>{f}</li>)}</ul>
+            <p className="font-medium text-amber-900 dark:text-amber-100">{l.flags.length === 1 && l.flags[0] === MODERATION_DOWN ? "The AI check couldn't check this" : "Needs checking"}</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-900 dark:text-amber-50/90">{l.flags.map((f) => <li key={f}>{f}</li>)}</ul>
           </div>
         )}
         {check.pass ? (
-          <p className="flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Passes the rules</p>
+          <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Passes the rules</p>
         ) : (
           <div id={fixesId} tabIndex={-1} className={`rounded-lg px-3 py-2 text-sm outline-none ${blocked ? "bg-destructive/15 ring-1 ring-destructive/60" : "bg-secondary"}`} role={blocked ? "alert" : undefined}>
             <p className="font-medium">Before it can go live:</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">{check.fixes.map((f) => <li key={f.text}>{f.text}</li>)}</ul>
           </div>
         )}
+        {onlyPhoto && <AddPhoto listing={l} />}
+        {unsure.length > 0 && (
+          <p className="text-sm text-muted-foreground">Fix the {unsureText} in the editor, then approve.</p>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}><Pencil aria-hidden="true" /> Edit{l.image ? "" : " and add photo"}</Link>
-          </Button>
-          <Button type="button" variant="gold" onClick={approve} disabled={!!busy}>
-            {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />} Approve
-          </Button>
-          <Button type="button" variant="outline" className="border-destructive/60 text-red-300 hover:bg-destructive/15" onClick={() => setRejecting(true)} disabled={!!busy}>
+          {unsure.length > 0 ? (
+            <>
+              <Button asChild variant="gold">
+                <Link to={editHref}><Pencil aria-hidden="true" /> Fix the {unsureText}</Link>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!!busy || !check.pass}
+                aria-describedby={check.pass ? undefined : `${fixesId}-why`}
+                onClick={() =>
+                  confirm({
+                    title: `Approve "${l.title || "Untitled"}" as it is?`,
+                    body: <p>The check wasn't sure about the {unsureText}. Only approve if you've checked it against the source. It goes live straight away.</p>,
+                    confirmLabel: "Approve as it is",
+                    onConfirm: approve,
+                  })
+                }
+              >
+                {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />} Approve as it is
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="outline">
+                <Link to={editHref}><Pencil aria-hidden="true" /> Edit{l.image ? "" : " and add photo"}</Link>
+              </Button>
+              <Button type="button" variant="gold" onClick={approve} disabled={!!busy || !check.pass} aria-describedby={check.pass ? undefined : `${fixesId}-why`}>
+                {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />} Approve
+              </Button>
+            </>
+          )}
+          <Button type="button" variant="outline" className="border-destructive/60 text-red-700 dark:text-red-300 hover:bg-destructive/15" onClick={() => setRejecting(true)} disabled={!!busy}>
             <XCircle aria-hidden="true" /> Reject
           </Button>
           <RejectDialog open={rejecting} onOpenChange={setRejecting} title={l.title} onReject={reject} />
         </div>
+        {!check.pass && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p id={`${fixesId}-why`} className="text-sm font-medium text-red-700 dark:text-red-300">Can't approve yet: {blockers}.</p>
+            {!onlyPhoto && unsure.length === 0 && (
+              <Button asChild size="sm" variant="outline"><Link to={editHref}><Pencil aria-hidden="true" />Open in editor</Link></Button>
+            )}
+          </div>
+        )}
       </div>
     </li>
   );
 }
 
+
+/**
+ * Add the missing photo without leaving the review list. Same resize as the
+ * post form (shrinkImage); in Supabase mode saveListing uploads it to
+ * Storage first. The listing stays waiting for review, so Approve is still
+ * a separate, deliberate step.
+ */
+function AddPhoto({ listing: l }: { listing: Listing }) {
+  const id = useId();
+  const [image, setImage] = useState<string | null>(null);
+  const [credit, setCredit] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const pick = async (file: File | undefined) => {
+    setError(null);
+    if (!file) return;
+    try {
+      setImage(await shrinkImage(file, 1200, 0.75));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We couldn't read that photo. Try another one.");
+    }
+  };
+  const savePhoto = async () => {
+    if (!image) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const c = credit.trim();
+      await saveListing({
+        ...l,
+        image,
+        imageSmall: null,
+        imageCandidate: null,
+        photoCredit: c ? { author: c.slice(0, 120), license: "Used with permission", licenseUrl: null, sourceUrl: "" } : null,
+      });
+      toast.success("Photo added", { description: "Check the card, then approve." });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We couldn't save the photo. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-lg border border-gold/50 bg-gold/10 p-3">
+      {!image ? (
+        <>
+          <p className="text-sm font-medium">Only the photo is missing. Add one here, then approve.</p>
+          <Button asChild variant="gold">
+            <label htmlFor={`${id}-file`} className="cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold">
+              <ImagePlus aria-hidden="true" />Add a photo
+              <input id={`${id}-file`} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+            </label>
+          </Button>
+        </>
+      ) : (
+        <>
+          <img src={image} alt={`New photo for ${l.title}`} className="aspect-[4/3] w-full max-w-xs rounded-lg object-cover" />
+          <div className="space-y-1.5">
+            <Label htmlFor={`${id}-credit`}>Photo credit (optional)</Label>
+            <Input id={`${id}-credit`} value={credit} onChange={(e) => setCredit(e.target.value)} maxLength={120} placeholder={l.imageCandidate?.owner ?? "Who took it, as they asked to be credited"} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="gold" onClick={() => void savePhoto()} disabled={busy}>
+              {busy && <Loader2 className="animate-spin" aria-hidden="true" />}Save photo
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setImage(null)} disabled={busy}>Choose another</Button>
+          </div>
+        </>
+      )}
+      {error && <p className="text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
+    </div>
+  );
+}

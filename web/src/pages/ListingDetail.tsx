@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, Bookmark, CalendarDays, Clock, ExternalLink, Globe, MapPin, MessageCircle, Navigation, Package, Share2,
+  AlertTriangle, Bookmark, CalendarDays, CalendarPlus, Clock, ExternalLink, Globe, MapPin, MessageCircle, Navigation, Package, Share2,
   ImageOff, ShieldCheck, Ticket, Truck, Users, Wallet,
 } from "lucide-react";
+import { AddToTripDialog } from "@/components/AddToTrip";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
 import { actionLabel, BookingPanel, directionsUrl, mapsUrl, waUrl } from "@/components/BookingPanel";
@@ -14,6 +15,7 @@ import { OsmMap } from "@/components/OsmMap";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery, usePosition, useStoreQuery, useUser } from "@/hooks/use-store";
+import { track } from "@/lib/analytics";
 import { bookingHost, bookingLabel, bookingLinkOf } from "@/lib/booking";
 import { CATEGORY_ICON, TYPES } from "@/lib/constants";
 import { eventEndMs, fmtKm, fmtLongDay, fmtPrice, fmtStart, fmtTime, fmtWhen, hasStartTime, initials, isMultiDay, kigaliDayCount, kigaliParts, km } from "@/lib/format";
@@ -64,6 +66,8 @@ export default function ListingDetail() {
   const [sheet, setSheet] = useState(false);
   const [saving, setSaving] = useState(false);
   const autoSaved = useRef(false);
+  const viewed = useRef<string | null>(null);
+  const [tripOpen, setTripOpen] = useState(false);
   const { confirm, dialog } = useConfirm();
 
   const toggleSave = async (opts: { onlyAdd?: boolean } = {}) => {
@@ -78,6 +82,7 @@ export default function ListingDetail() {
     setSaving(true);
     try {
       const now = await toggleSaved(user.id, id);
+      if (now) track(id, "save");
       if (now) toast.success("Saved for later", { description: "Find it on your home page and in your account.", action: { label: "See saved", onClick: () => navigate("/account#saved") } });
       else toast("Removed from your saved list");
     } catch (e) {
@@ -124,6 +129,14 @@ export default function ListingDetail() {
     // toggleSave is recreated each render; the ref stops a second save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, user, l, desktop, setParams, bookings.loading, bookings.data, taken.loading, taken.data]);
+
+  // One view per listing per page view (the database also ignores repeats within 30 minutes).
+  useEffect(() => {
+    if (l && l.status === "live" && viewed.current !== l.id) {
+      viewed.current = l.id;
+      track(l.id, "view");
+    }
+  }, [l]);
 
   if (loading) {
     return (
@@ -175,6 +188,7 @@ export default function ListingDetail() {
   const official = canBook ? bookingLinkOf(l) : null;
 
   const startBooking = () => {
+    track(l.id, "book_click");
     if (!user) {
       navigate(`/login?next=${encodeURIComponent(`${pathname}?book=1`)}`, { replace: true });
       return;
@@ -183,6 +197,7 @@ export default function ListingDetail() {
     else setSheet(true);
   };
   const share = async () => {
+    track(l.id, "share");
     const url = window.location.href;
     try {
       if (navigator.share) await navigator.share({ title: l.title, url });
@@ -204,18 +219,22 @@ export default function ListingDetail() {
     </div>
   );
 
+  const onDirections = () => track(l.id, "directions");
+  const onOfficial = () => track(l.id, "official_link");
+
   return (
     <Layout title={l.title} back={`/explore?type=${l.type}`} hideBottomNav bottomPad="pb-28 lg:pb-0">
       {dialog}
+      {live && <AddToTripDialog listing={l} open={tripOpen} onOpenChange={setTripOpen} />}
       {!live && (
         <div className="border-b border-destructive/40 bg-destructive/15">
           <div className="container flex flex-col gap-3 py-3 text-sm sm:flex-row sm:items-center">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-red-300" aria-hidden="true" />
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-300" aria-hidden="true" />
             <p className="flex-1">
               {l.status === "pending" ? (
                 <>
                   <strong>Waiting for review.</strong> An admin will look at this shortly. Only you and admins can see it until then.
-                  {!!l.flags?.length && <span className="mt-1 block text-red-100/90">The automatic check said: {l.flags.join(" ")}</span>}
+                  {!!l.flags?.length && <span className="mt-1 block text-red-800 dark:text-red-100/90">The automatic check said: {l.flags.join(" ")}</span>}
                 </>
               ) : l.status === "needs_photo" ? (
                 <><strong>Needs a photo.</strong> It stays hidden until a photo is added.</>
@@ -237,7 +256,7 @@ export default function ListingDetail() {
 
           <div className="container space-y-8 py-6 lg:px-0">
             <header>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium">
                   <CatIcon className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
                   {t.label}, {l.category}
@@ -252,7 +271,7 @@ export default function ListingDetail() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="border-destructive/60 text-red-300 hover:bg-destructive/15"
+                        className="border-destructive/60 text-red-700 dark:text-red-300 hover:bg-destructive/15"
                         onClick={() =>
                           confirm({
                             title: "Remove this photo?",
@@ -274,7 +293,12 @@ export default function ListingDetail() {
                     )}
                   </>
                 )}
-                <Button type="button" variant="ghost" size="sm" onClick={share}>
+                {live && (
+                  <Button type="button" variant="ghost" size="sm" className={cn("min-h-11", !(__ADMIN_SITE__ && user?.role === "admin") && "ml-auto")} onClick={() => setTripOpen(true)}>
+                    <CalendarPlus aria-hidden="true" /> Add to my trip
+                  </Button>
+                )}
+                <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={share}>
                   <Share2 aria-hidden="true" /> Share
                 </Button>
               </div>
@@ -303,7 +327,7 @@ export default function ListingDetail() {
                   sub={
                     <>
                       {dist && <>{dist}. </>}
-                      {(route ?? dirs) && <a href={(route ?? dirs)!} target="_blank" rel="noopener noreferrer" className="font-medium text-gold hover:underline">Directions</a>}
+                      {(route ?? dirs) && <a href={(route ?? dirs)!} target="_blank" rel="noopener noreferrer" onClick={onDirections} className="font-medium text-gold hover:underline">Directions</a>}
                     </>
                   }
                 />
@@ -322,7 +346,7 @@ export default function ListingDetail() {
                   main={l.bookingNote || (l.type === "event" ? "Tickets and registration on the official site" : "Book on the official site")}
                   sub={
                     official ? (
-                      <a href={official} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-gold hover:underline">
+                      <a href={official} target="_blank" rel="noopener noreferrer" onClick={onOfficial} className="inline-flex items-center gap-1 font-medium text-gold hover:underline">
                         {bookingHost(official)}
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         <span className="sr-only">(opens in a new tab)</span>
@@ -357,7 +381,7 @@ export default function ListingDetail() {
                     </div>
                     {l.operator.whatsapp && (
                       <Button asChild variant="whatsapp">
-                        <a href={waUrl(l.operator.whatsapp, `Hi, I saw "${l.title}" on Epiphany.`)} target="_blank" rel="noopener noreferrer">
+                        <a href={waUrl(l.operator.whatsapp, `Hi, I saw "${l.title}" on Epiphany.`)} target="_blank" rel="noopener noreferrer" onClick={() => track(l.id, "contact")}>
                           <MessageCircle aria-hidden="true" /> WhatsApp
                         </a>
                       </Button>
@@ -391,7 +415,7 @@ export default function ListingDetail() {
                 <div className="flex items-end justify-between">
                   <h2 id="where" className="text-lg font-semibold">Location</h2>
                   {dirs && (
-                    <a href={dirs} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-gold hover:underline">
+                    <a href={dirs} target="_blank" rel="noopener noreferrer" onClick={onDirections} className="inline-flex items-center gap-1.5 text-sm font-medium text-gold hover:underline">
                       <Navigation className="h-4 w-4" aria-hidden="true" /> Open in Google Maps
                     </a>
                   )}
@@ -418,8 +442,8 @@ export default function ListingDetail() {
               {l.type !== "event" && l.location?.name && <p className="text-sm text-muted-foreground">{l.location.name}{dist && `, ${dist}`}</p>}
               <div className="my-5 h-px bg-border" />
               {ended && <p className="mb-4 text-sm text-muted-foreground">This event has ended.</p>}
-              {official && <OfficialBooking listing={l} url={official} className="mb-3" />}
-              <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} stacked secondary={!!official} />
+              {official && <OfficialBooking listing={l} url={official} className="mb-3" onOpen={onOfficial} />}
+              <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} onDirections={onDirections} stacked secondary={!!official} />
               <p className="mt-4 text-sm text-muted-foreground">
                 {official
                   ? `Booking happens on ${bookingHost(official)}, not through Epiphany. Check the details there before you pay.`
@@ -438,7 +462,7 @@ export default function ListingDetail() {
               desktop && (
                 <>
                   {fewLeft && <p className="mb-3 text-sm font-medium text-gold">Only {left} left</p>}
-                  <BookingPanel listing={l} user={user} left={left} />
+                  <BookingPanel listing={l} user={user} left={left} onSubmitAttempt={() => track(l.id, "book_click")} />
                 </>
               )
             ) : (
@@ -447,7 +471,7 @@ export default function ListingDetail() {
             {official && (
               <>
                 <div className="my-5 h-px bg-border" />
-                <OfficialBooking listing={l} url={official} secondary />
+                <OfficialBooking listing={l} url={official} secondary onOpen={onOfficial} />
               </>
             )}
           </div>
@@ -461,13 +485,13 @@ export default function ListingDetail() {
           <div className="container py-3">
             {official ? (
               <div className="flex items-stretch gap-2">
-                <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} compact />
-                <OfficialBooking listing={l} url={official} compact />
+                <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} onDirections={onDirections} compact />
+                <OfficialBooking listing={l} url={official} compact onOpen={onOfficial} />
               </div>
             ) : (
               <>
                 <p className="mb-2 text-xs text-muted-foreground">{l.type === "event" ? "No booking through Epiphany. Just turn up, or check with the organiser." : "No booking needed through Epiphany. Check hours with them before you go."}</p>
-                <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} />
+                <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} onDirections={onDirections} />
               </>
             )}
           </div>
@@ -476,7 +500,7 @@ export default function ListingDetail() {
           <div className="min-w-0 flex-1">{summary}</div>
           {official && (
             <Button asChild variant="outline" size="lg" className="shrink-0 px-3">
-              <a href={official} target="_blank" rel="noopener noreferrer" aria-label={`Official site: ${bookingLabel(l)} on ${bookingHost(official)} (opens in a new tab)`}>
+              <a href={official} target="_blank" rel="noopener noreferrer" onClick={onOfficial} aria-label={`Official site: ${bookingLabel(l)} on ${bookingHost(official)} (opens in a new tab)`}>
                 <ExternalLink aria-hidden="true" />
                 <span className="hidden min-[400px]:inline">Official</span>
               </a>
@@ -513,7 +537,7 @@ export default function ListingDetail() {
  * step down to an outline button. compact: icon buttons beside that link in
  * the phone bar.
  */
-function VisitActions({ route, saved, saving, onSave, stacked, secondary, compact }: { route: string | null; saved: boolean; saving: boolean; onSave: () => void; stacked?: boolean; secondary?: boolean; compact?: boolean }) {
+function VisitActions({ route, saved, saving, onSave, onDirections, stacked, secondary, compact }: { route: string | null; saved: boolean; saving: boolean; onSave: () => void; onDirections: () => void; stacked?: boolean; secondary?: boolean; compact?: boolean }) {
   if (compact) {
     return (
       <>
@@ -531,7 +555,7 @@ function VisitActions({ route, saved, saving, onSave, stacked, secondary, compac
         </Button>
         {route && (
           <Button asChild variant="outline" size="icon" className="h-auto min-h-11 w-11 shrink-0">
-            <a href={route} target="_blank" rel="noopener noreferrer" aria-label="Get directions (opens Google Maps)">
+            <a href={route} target="_blank" rel="noopener noreferrer" onClick={onDirections} aria-label="Get directions (opens Google Maps)">
               <Navigation aria-hidden="true" />
             </a>
           </Button>
@@ -541,7 +565,7 @@ function VisitActions({ route, saved, saving, onSave, stacked, secondary, compac
   }
   const go = route && (
     <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className={stacked ? "w-full" : "min-w-0 flex-1"}>
-      <a href={route} target="_blank" rel="noopener noreferrer">
+      <a href={route} target="_blank" rel="noopener noreferrer" onClick={onDirections}>
         <Navigation aria-hidden="true" /> Get directions
       </a>
     </Button>
@@ -568,14 +592,14 @@ function VisitActions({ route, saved, saving, onSave, stacked, secondary, compac
  * under an operator's in-app booking. compact: the phone bar, label and host
  * stacked in one button.
  */
-function OfficialBooking({ listing: l, url, secondary, compact, className }: { listing: Listing; url: string; secondary?: boolean; compact?: boolean; className?: string }) {
+function OfficialBooking({ listing: l, url, secondary, compact, className, onOpen }: { listing: Listing; url: string; secondary?: boolean; compact?: boolean; className?: string; onOpen: () => void }) {
   const host = bookingHost(url);
   const label = secondary ? "Official site" : bookingLabel(l, compact);
   const a11y = `${secondary ? "Official site: " : ""}${bookingLabel(l)} on ${host} (opens in a new tab)`;
   if (compact) {
     return (
       <Button asChild variant="gold" size="lg" className={cn("h-auto min-h-11 min-w-0 flex-1 flex-col gap-0 py-1.5", className)}>
-        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={a11y}>
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={a11y} onClick={onOpen}>
           <span className="inline-flex items-center gap-1.5">{label}<ExternalLink className="h-4 w-4" aria-hidden="true" /></span>
           <span className="max-w-full truncate text-xs font-normal opacity-80">{host}</span>
         </a>
@@ -585,7 +609,7 @@ function OfficialBooking({ listing: l, url, secondary, compact, className }: { l
   return (
     <div className={className}>
       <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className="w-full">
-        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={a11y}>
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={a11y} onClick={onOpen}>
           {label}
           <ExternalLink aria-hidden="true" />
         </a>

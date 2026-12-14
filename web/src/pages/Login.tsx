@@ -118,7 +118,7 @@ export default function Login() {
   return (
     // Sent here from another page (to book, save or post): offer the way back without signing in.
     <Layout title={mode === "signup" ? "Create an account" : "Sign in"} back={next ? { to: next.replace(/[?&](book|save)=1$/, ""), direct: true } : false}>
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary via-primary to-primary/80">
+      <div className="dark relative overflow-hidden bg-gradient-to-br from-primary via-primary to-primary/80">
         <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="container relative grid gap-10 py-8 md:py-16 lg:grid-cols-[1fr_440px] lg:items-center">
           <div className={__ADMIN_SITE__ ? "hidden" : "hidden text-white lg:block"}>
@@ -161,7 +161,7 @@ export default function Login() {
                       <Label htmlFor="in-pw">Password</Label>
                       <PasswordField id="in-pw" value={password} onChange={setPassword} autoComplete="current-password" placeholder="Your password" />
                     </div>
-                    {error && mode === "signin" && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+                    {error && mode === "signin" && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
                     <Button type="submit" variant="gold" size="lg" className="w-full" disabled={!!busy}>
                       {busy === "signin" && <Loader2 className="animate-spin" aria-hidden="true" />}
                       Sign in
@@ -201,7 +201,7 @@ export default function Login() {
                         <p id="consent-help" className="mt-1 text-xs text-muted-foreground">It explains what we keep and why. Opens in a new tab.</p>
                       </div>
                     </div>
-                    {error && mode === "signup" && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+                    {error && mode === "signup" && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
                     <Button type="submit" variant="gold" size="lg" className="w-full" disabled={!!busy}>
                       {busy === "signup" && <Loader2 className="animate-spin" aria-hidden="true" />}
                       Create account

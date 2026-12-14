@@ -24,7 +24,7 @@ export default function Operators() {
       {users.loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : users.error ? (
-        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{users.error}</p>
+        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{users.error}</p>
       ) : ops.length === 0 ? (
         <EmptyState icon={Store} title="No operators yet">When someone becomes an operator, they show up here.</EmptyState>
       ) : (
@@ -42,11 +42,11 @@ export default function Operators() {
                         <p className="truncate font-semibold">{o.business}</p>
                         <Link to={`/admin/users/${encodeURIComponent(u.id)}`} className="text-sm text-muted-foreground hover:text-gold hover:underline">{u.name}, {u.email}</Link>
                       </div>
-                      {u.suspended && <Badge className="bg-destructive/25 text-red-200 hover:bg-destructive/25">Suspended</Badge>}
+                      {u.suspended && <Badge className="bg-destructive/25 text-red-800 dark:text-red-200 hover:bg-destructive/25">Suspended</Badge>}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {o.kinds.map((k) => <Badge key={k} variant="secondary">{TYPES[k].plural}</Badge>)}
-                      {o.whatsapp && <Badge className="bg-whatsapp/20 text-emerald-300 hover:bg-whatsapp/20">WhatsApp</Badge>}
+                      {o.whatsapp && <Badge className="bg-whatsapp/20 text-emerald-700 dark:text-emerald-300 hover:bg-whatsapp/20">WhatsApp</Badge>}
                       {o.merchantCode && <Badge className="bg-gold/20 text-gold hover:bg-gold/20">MoMo {o.merchantCode}</Badge>}
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">{fmtPhone(o.phone)}. Operator since {fmtDay(o.since)}. {u.listingCount} listing{u.listingCount === 1 ? "" : "s"}.</p>
@@ -55,7 +55,7 @@ export default function Operators() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-destructive/60 text-red-300 hover:bg-destructive/15"
+                        className="border-destructive/60 text-red-700 dark:text-red-300 hover:bg-destructive/15"
                         onClick={() =>
                           confirm({
                             title: `Revoke ${o.business}?`,

@@ -1,15 +1,26 @@
-// What happens to a new scraped listing (Tobi, 10 Dec 2026). The review queue
-// holds only listings the AI moderator flags or that fail a fixable app rule.
+// What happens to a new scraped listing (Tobi, 14 Dec 2026; was 10 Dec 2026).
+// Unsure is not wrong: a listing the AI was unsure about now reaches the admin
+// Review queue with a reason saying what to check, instead of vanishing.
 //
-//   drop            past, cancelled or postponed, duplicate, or not sure of the
-//                   title, date (events), place (events, places) or price (items). Not stored; logged with the reason.
+//   drop            past (by the date or the AI's best guess of it), cancelled or postponed,
+//                   a duplicate, no usable title (blank, a placeholder like "Unknown", or no
+//                   title confidence at all), or an event with no readable date.
+//                   Not stored; logged with the reason.
 //   needs_photo     the page has no image we can use. Admins add one in their own list.
-//   pending_review  the moderator flags it, or the app's rules check fails.
-//   live            the rules check passes and the moderator says ok
-//                   (pending_review instead when auto_live is off in the settings).
-import { isPastEvent, dedupeKey } from "./validate.js";
+//                   Wins over review; the review reasons below are kept with it.
+//   pending_review  the AI was not sure (medium or low) of the title, the date (events),
+//                   the place (events, places) or the price (items): one "Check the ..." reason
+//                   per field, with the AI's best guess. Or the moderator flags it, or the
+//                   app's rules check fails.
+//   live            the rules check passes, the AI was sure of everything and the moderator
+//                   says ok (pending_review instead when auto_live is off in the settings).
+// A place already listed (same page, or the same title ignoring case, punctuation and "the")
+// is matched in output.js syncToSupabase and never reaches this decision.
+import { isPastEvent, dedupeKey, kigaliDay } from "./validate.js";
 
 const PHOTO_FIX = "Add a real photo of the event, place or item.";
+const PLACEHOLDER_TITLE = /^(unknown|untitled|tba|tbc|n\/?a|none|null|event|place|item)$/i;
+const LEVELS = ["high", "medium", "low"];
 
 /**
  * Why a listing is dropped, or null to keep it.
@@ -18,13 +29,11 @@ const PHOTO_FIX = "Add a real photo of the event, place or item.";
  */
 export function dropReason(l, { now = new Date(), existing = [] } = {}) {
   const c = l.confidence || {};
+  const title = String(l.title ?? "").trim();
+  if (!title || PLACEHOLDER_TITLE.test(title) || !LEVELS.includes(c.title)) return "No title found on the page.";
+  if (l.type === "event" && (!l.date || Number.isNaN(new Date(l.date).getTime()))) return "No date found for the event, so we can't tell it is upcoming.";
   if (isPastEvent(l, now)) return "The event is in the past.";
   if (l.type === "event" && (l.eventStatus === "cancelled" || l.eventStatus === "postponed")) return `The source says the event is ${l.eventStatus}.`;
-  if (c.title !== "high") return `Not sure of the title (confidence ${c.title || "unknown"}).`;
-  if (l.type === "event" && c.date !== "high") return `Not sure of the date (confidence ${c.date || "unknown"}).`;
-  // Items: shops often deliver nationwide, so the place is optional; the price must be sure instead.
-  if (l.type === "item" && c.price !== "high") return `Not sure of the price (confidence ${c.price || "unknown"}).`;
-  if (l.type !== "item" && c.location !== "high") return `Not sure of the place (confidence ${c.location || "unknown"}).`;
   const key = dedupeKey(l);
   // (A row from the same page with the same title is matched and updated by the sync, never re-inserted.)
   for (const row of existing) {
@@ -33,6 +42,31 @@ export function dropReason(l, { now = new Date(), existing = [] } = {}) {
     }
   }
   return null;
+}
+
+function dateGuess(l) {
+  const start = kigaliDay(l.date);
+  const end = l.endsAt ? kigaliDay(l.endsAt) : "";
+  return end && end !== start ? `${start} to ${end}` : start;
+}
+
+/**
+ * What the AI was not sure of, as review reasons ([] when it was sure of everything that matters).
+ * Title for all; date for events; place for events and places; price for items
+ * (shops often deliver nationwide, so an item's place is optional).
+ */
+export function uncertaintyReasons(l) {
+  const c = l.confidence || {};
+  const out = [];
+  const check = (label, level, guess, extra = "") => {
+    if (level === "high") return;
+    out.push(`Check the ${label}: the AI wasn't sure (${level || "not stated"}).${guess ? ` Its best guess: ${guess}.` : ""}${extra}`);
+  };
+  check("title", c.title, l.title ? `"${String(l.title).trim()}"` : null);
+  if (l.type === "event") check("date", c.date, l.date ? dateGuess(l) : null);
+  if (l.type !== "item") check("place", c.location, l.location?.name ? `"${l.location.name}"` : null, l.type === "event" ? " The page may list several venues." : "");
+  if (l.type === "item") check("price", c.price, l.price != null ? `RWF ${Number(l.price).toLocaleString("en-US")}` : null);
+  return out;
 }
 
 /** The moderator's answer as review reasons ([] when it is a confident ok). */
@@ -53,7 +87,7 @@ export function decideStatus(l, { now = new Date(), existing = [], moderation = 
   const drop = dropReason(l, { now, existing });
   if (drop) return { status: "drop", reasons: [drop] };
 
-  const reasons = [];
+  const reasons = uncertaintyReasons(l);
   if (!preview) reasons.push(...moderationReasons(moderation));
   for (const f of l.lastFixes || []) if (f !== PHOTO_FIX) reasons.push(`App check: ${f}`);
   if (!l.descriptionOwnWords) reasons.push("The description is copied from the source, not written in our own words.");

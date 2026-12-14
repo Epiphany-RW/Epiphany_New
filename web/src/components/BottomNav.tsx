@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Compass, Home, Map, PlusCircle, User } from "lucide-react";
+import { Compass, Home, Luggage, Map, PlusCircle, User } from "lucide-react";
 import { useUser } from "@/hooks/use-store";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ export function BottomNav() {
     { icon: Compass, label: "Explore", to: "/explore", active: pathname === "/explore" },
     { icon: PlusCircle, label: "Post", to: "/post", active: pathname.startsWith("/post") },
     { icon: Map, label: "Map", to: "/map", active: pathname === "/map" },
+    { icon: Luggage, label: "Trip", to: "/trip", active: pathname.startsWith("/trip") },
     {
       icon: User,
       label: user ? "Account" : "Sign in",
@@ -21,7 +22,7 @@ export function BottomNav() {
   ];
   return (
     <nav aria-label="App" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur md:hidden">
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
+      <ul className="mx-auto grid h-16 max-w-md grid-cols-6">
         {items.map(({ icon: Icon, label, to, active }) => (
           <li key={label}>
             <Link

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CalendarClock, Clock, MapPin, MessageCircle, ShieldCheck, Globe } from "lucide-react";
+import { AddToTripButton } from "@/components/AddToTrip";
 import { ListingImage } from "@/components/ListingImage";
 import { needsBookingAhead } from "@/lib/booking";
 import { CATEGORY_ICON, TYPES } from "@/lib/constants";
@@ -13,6 +14,8 @@ interface Props {
   className?: string;
   /** Render without the link (live preview in the post form). */
   preview?: boolean;
+  /** Hide the "Add to my trip" button (e.g. on the trip page itself). */
+  noTripButton?: boolean;
   sizes?: string;
 }
 
@@ -24,7 +27,7 @@ export function priceLabel(l: Listing): string | null {
   return null;
 }
 
-export function ListingCard({ listing: l, pos, className, preview, sizes }: Props) {
+export function ListingCard({ listing: l, pos, className, preview, sizes, noTripButton }: Props) {
   // Day and month in Kigali time, whatever the visitor's own time zone.
   const d = l.type === "event" && l.date ? kigaliParts(l.date) : null;
   const e = d && l.endsAt && isMultiDay(l) ? kigaliParts(l.endsAt) : null;
@@ -101,15 +104,20 @@ export function ListingCard({ listing: l, pos, className, preview, sizes }: Prop
     </>
   );
 
-  const cls = cn(
-    "group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60",
-    className,
-  );
-  if (preview) return <div className={cls}>{body}</div>;
-  return (
-    <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cls} aria-label={`${l.title}${l.location?.name ? `, ${l.location.name}` : ""}${needsBookingAhead(l) ? ", book ahead" : ""}`}>
+  const base = "group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60";
+  if (preview) return <div className={cn(base, className)}>{body}</div>;
+  const link = (
+    <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cn(base, noTripButton ? className : "w-full")} aria-label={`${l.title}${l.location?.name ? `, ${l.location.name}` : ""}${needsBookingAhead(l) ? ", book ahead" : ""}`}>
       {body}
     </Link>
+  );
+  if (noTripButton) return link;
+  // The trip button sits beside the link, not inside it (a button can't live in a link).
+  return (
+    <div className={cn("relative flex", className)}>
+      {link}
+      <AddToTripButton listing={l} className="absolute right-3 top-3" />
+    </div>
   );
 }
 

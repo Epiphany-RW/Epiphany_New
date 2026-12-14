@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ExternalLink, Eye, EyeOff, ImageOff, Loader2, Pencil, PlusCircle, Search, Trash2 } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ExternalLink, Eye, EyeOff, ImageOff, Loader2, Pencil, PlusCircle, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -18,15 +18,16 @@ import { adminRemovePhoto, deleteListing, listListings, removedIds, setTakenDown
 import type { Listing } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AdminPage } from "./AdminShell";
+import { featureOnHomepage } from "./home-feature";
 
 type Status = "live" | "pending" | "needs_photo" | "removed" | "rejected";
 const STATUS_LABEL: Record<Status, string> = { live: "Live", pending: "Waiting for review", needs_photo: "Needs a photo", removed: "Taken down", rejected: "Needs fixes" };
 const STATUS_CLS: Record<Status, string> = {
-  live: "bg-success/20 text-emerald-300 hover:bg-success/20",
+  live: "bg-success/20 text-emerald-700 dark:text-emerald-300 hover:bg-success/20",
   pending: "bg-gold/20 text-gold hover:bg-gold/20",
-  needs_photo: "bg-sky-400/15 text-sky-200 hover:bg-sky-400/15",
+  needs_photo: "bg-sky-400/15 text-sky-800 dark:text-sky-200 hover:bg-sky-400/15",
   removed: "bg-secondary text-muted-foreground hover:bg-secondary",
-  rejected: "bg-destructive/20 text-red-300 hover:bg-destructive/20",
+  rejected: "bg-destructive/20 text-red-700 dark:text-red-300 hover:bg-destructive/20",
 };
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
@@ -46,6 +47,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
 
 export default function Listings() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const all = useStoreQuery(() => Promise.all([listListings({ includeHidden: true }), removedIds()]), []);
   // Search lives in the URL so Back from a listing keeps it.
   const q = params.get("q") ?? "";
@@ -96,6 +98,17 @@ export default function Listings() {
 
   const restoredAs = (st: Listing["status"] | null) =>
     st === "live" ? "It's live again." : st === "pending" ? "It's waiting for review, as it was before." : st === "needs_photo" ? "It needs a photo before it can go live." : st ? "It needs fixes before it can go live. The operator sees what to fix." : "";
+  const feature = async (l: Listing) => {
+    setBusyId(l.id);
+    try {
+      toast.success(await featureOnHomepage(l), { action: { label: "Open Homepage", onClick: () => navigate("/admin/homepage") } });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "That didn't work. Try again.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const takeDown = (l: Listing, down: boolean) =>
     confirm({
       title: down ? `Take down "${l.title || "Untitled"}"?` : `Restore "${l.title || "Untitled"}"?`,
@@ -212,7 +225,7 @@ export default function Listings() {
           <div className="ml-auto flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => bulkTakeDown(true)}><EyeOff aria-hidden="true" />Take down</Button>
             <Button size="sm" variant="outline" onClick={() => bulkTakeDown(false)}><Eye aria-hidden="true" />Restore</Button>
-            <Button size="sm" variant="outline" className="border-destructive/60 text-red-300 hover:bg-destructive/15" onClick={() => askDelete(chosen)}><Trash2 aria-hidden="true" />Delete</Button>
+            <Button size="sm" variant="outline" className="border-destructive/60 text-red-700 dark:text-red-300 hover:bg-destructive/15" onClick={() => askDelete(chosen)}><Trash2 aria-hidden="true" />Delete</Button>
           </div>
         )}
       </div>
@@ -220,7 +233,7 @@ export default function Listings() {
       {all.loading ? (
         <Loader2 className="mt-6 h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : all.error ? (
-        <p className="mt-4 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{all.error}</p>
+        <p className="mt-4 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{all.error}</p>
       ) : rows.length === 0 ? (
         <EmptyState title="No listings match" className="mt-4">Change the search or filters, or create a new listing.</EmptyState>
       ) : (
@@ -249,6 +262,11 @@ export default function Listings() {
                       <a href={publicListingUrl(l.id)} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /><span className="hidden lg:inline">View</span></a>
                     </Button>
                   )}
+                  {st === "live" && (
+                    <Button size="sm" variant="ghost" onClick={() => void feature(l)} disabled={busyId === l.id} aria-label={`Feature ${l.title} on the homepage`} title="Feature on homepage">
+                      <Star aria-hidden="true" /><span className="hidden xl:inline">Feature on homepage</span>
+                    </Button>
+                  )}
                   {l.image && (
                     <Button size="sm" variant="ghost" onClick={() => askRemovePhoto(l)} aria-label={`Remove the photo of ${l.title}`}>
                       <ImageOff aria-hidden="true" />
@@ -260,7 +278,7 @@ export default function Listings() {
                       <span className="hidden md:inline">{st === "removed" ? "Restore" : "Take down"}</span>
                     </Button>
                   )}
-                  <Button size="sm" variant="ghost" className="text-red-300 hover:bg-destructive/15 hover:text-red-200" onClick={() => askDelete([l])} aria-label={`Delete ${l.title}`}>
+                  <Button size="sm" variant="ghost" className="text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200" onClick={() => askDelete([l])} aria-label={`Delete ${l.title}`}>
                     <Trash2 aria-hidden="true" />
                   </Button>
                 </div>

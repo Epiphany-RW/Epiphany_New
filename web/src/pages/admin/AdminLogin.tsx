@@ -76,7 +76,7 @@ export default function AdminLogin() {
               </button>
             </div>
           </div>
-          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
           <Button type="submit" variant="gold" size="lg" className="w-full" disabled={busy}>
             {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
             Sign in

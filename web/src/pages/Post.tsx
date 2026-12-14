@@ -171,7 +171,7 @@ function Field({ label, htmlFor, hint, children, optional }: { label: string; ht
 function Counter({ value, min, max }: { value: number; min?: number; max: number }) {
   const ok = (min == null || value >= min) && value <= max;
   return (
-    <span className={ok ? "text-muted-foreground" : "text-amber-300"}>
+    <span className={ok ? "text-muted-foreground" : "text-amber-800 dark:text-amber-300"}>
       {value}/{max}
       {min != null && value < min && `, at least ${min}`}
     </span>
@@ -203,7 +203,7 @@ function BookingFields({ draft, set, className }: { draft: Draft; set: <K extend
         optional
         hint={
           bad ? (
-            <span id="f-book-url-err" className="text-amber-300" role="alert">Paste the full address of the official page, starting with https://</span>
+            <span id="f-book-url-err" className="text-amber-800 dark:text-amber-300" role="alert">Paste the full address of the official page, starting with https://</span>
           ) : host ? (
             <span className="inline-flex items-center gap-1.5 text-foreground"><ExternalLink className="h-3.5 w-3.5 text-gold" aria-hidden="true" />The listing gets a button to {host}, opening in a new tab.</span>
           ) : ev ? (
@@ -258,7 +258,7 @@ function PostSuspended() {
     <Layout title="Post a listing">
       <div className="container py-16">
         <div className="mx-auto max-w-md rounded-xl border border-destructive/40 bg-card p-6 text-center">
-          <AlertTriangle className="mx-auto h-7 w-7 text-red-300" aria-hidden="true" />
+          <AlertTriangle className="mx-auto h-7 w-7 text-red-700 dark:text-red-300" aria-hidden="true" />
           <h1 className="mt-3 text-lg font-semibold">Your account is suspended</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             You can't post or edit listings right now.{" "}
@@ -708,7 +708,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
           {lastFixes && lastFixes.length > 0 && (
             <section aria-labelledby="fixes" className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-5" role="alert">
               <h2 id="fixes" className="flex items-center gap-2 font-semibold">
-                <AlertTriangle className="h-5 w-5 text-amber-300" aria-hidden="true" />
+                <AlertTriangle className="h-5 w-5 text-amber-800 dark:text-amber-300" aria-hidden="true" />
                 Not published yet. Fix {lastFixes.filter((f) => !resolved(f)).length || "these"} {lastFixes.filter((f) => !resolved(f)).length === 1 ? "thing" : "things"} and submit again.
               </h2>
               <ul className="mt-3 space-y-2">
@@ -871,7 +871,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
                       <input type="file" accept="image/*" className="sr-only" onChange={onPhoto} aria-describedby="photo-rules" />
                     </label>
                   )}
-                  {photoError && <p className="text-sm text-red-300" role="alert">{photoError}</p>}
+                  {photoError && <p className="text-sm text-red-700 dark:text-red-300" role="alert">{photoError}</p>}
                   {admin && orig?.imageCandidate && !draft.image && (
                     <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm">
                       The source used <a href={orig.imageCandidate.url} target="_blank" rel="noopener noreferrer" className="font-medium text-gold underline">this photo</a>, from {orig.imageCandidate.owner.replace(/\.$/, "")}. You can add it here with that credit in "Photo credit" below; remove it if the owner asks.
@@ -890,7 +890,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
                   <ul id="photo-rules" className="space-y-1.5 text-sm text-muted-foreground">
                     <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />Your own photo of the real event, place or item.</li>
                     <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />Landscape works best. Good light, no heavy filters.</li>
-                    <li className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />No AI-generated images and no photos copied from the internet.</li>
+                    <li className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-amber-300" aria-hidden="true" />No AI-generated images and no photos copied from the internet.</li>
                   </ul>
                 </div>
               )}
@@ -1055,7 +1055,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-11 text-red-300 hover:bg-destructive/15 hover:text-red-200"
+                className="min-h-11 text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200"
                 onClick={() =>
                   confirm({
                     title: `Delete "${draft.title || "Untitled"}"?`,

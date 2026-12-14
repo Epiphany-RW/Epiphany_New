@@ -224,3 +224,117 @@ export interface ScrapeRun {
   error: string | null;
   log: unknown;
 }
+
+/* ── Homepage sections (home_sections: 0013) ──────────────────────────────── */
+/** featured: the big carousel at the top of the home page. row: a row of cards. */
+export type HomeSectionKind = "featured" | "row";
+/** pick: the listings an admin chose, in that order. auto: filled from live listings by rule. */
+export type HomeSectionMode = "pick" | "auto";
+/**
+ * soonest: events by start date; places and items keep the default order
+ * (nearest first when the visitor shares their location), as the home page
+ * always did. newest: most recently added. popular: most viewed in the last
+ * 30 days (falls back to newest).
+ */
+export type HomeSort = "soonest" | "newest" | "popular";
+export interface HomeSection {
+  id: string;
+  position: number;
+  enabled: boolean;
+  kind: HomeSectionKind;
+  title: string;
+  subtitle: string | null;
+  mode: HomeSectionMode;
+  /** pick mode: listing ids in display order, at most 12. */
+  listingIds: string[];
+  autoType: ListingType | null;
+  autoCategory: string | null;
+  autoSort: HomeSort;
+  /** 1 to 12. */
+  maxItems: number;
+  updatedAt?: string;
+}
+
+/* ── Listing analytics (listing_events: 0013) ─────────────────────────────── */
+export type ListingEventKind = "view" | "book_click" | "official_link" | "directions" | "share" | "save" | "contact";
+export type DeviceKind = "phone" | "tablet" | "desktop";
+
+/** One listing's numbers for a date range (admins). */
+export interface ListingStats {
+  id: string;
+  title: string;
+  type: ListingType;
+  views: number;
+  /** Distinct browser sessions that viewed or clicked. */
+  uniqueVisitors: number;
+  signedInVisitors: number;
+  bookClicks: number;
+  officialLink: number;
+  directions: number;
+  shares: number;
+  saves: number;
+  contact: number;
+  /** Non-cancelled bookings made in the range. */
+  bookings: number;
+  /** bookings / uniqueVisitors; null when there were no visitors. */
+  conversion: number | null;
+}
+/** Views and clicks on one Kigali day ("YYYY-MM-DD"). */
+export interface ListingDay {
+  day: string;
+  views: number;
+  clicks: number;
+}
+export interface ListingBreakdown {
+  referrers: { key: string; count: number }[];
+  devices: { key: DeviceKind; count: number }[];
+  /** Distinct sessions with no account. */
+  anonymousVisitors: number;
+}
+/** A signed-in person who viewed or clicked a listing (admins only). */
+export interface ListingPerson {
+  userId: string;
+  name: string;
+  email: string;
+  counts: Partial<Record<ListingEventKind, number>>;
+  lastSeen: string;
+}
+/** An operator's own listing: counts only, never who. */
+export interface OwnerListingStats {
+  id: string;
+  views: number;
+  clicks: number;
+}
+
+/* ── My trip (trips, trip_items: 0013) ────────────────────────────────────── */
+export interface TripItem {
+  id: string;
+  listingId: string;
+  /** Kigali date "YYYY-MM-DD"; null = an idea, not scheduled yet. */
+  day: string | null;
+  /** "HH:MM" Kigali time, or null. */
+  startTime: string | null;
+  /** Up to 200 characters. */
+  note: string;
+  position: number;
+}
+export interface Trip {
+  id: string;
+  title: string;
+  /** Arrival, Kigali date "YYYY-MM-DD". */
+  startDate: string | null;
+  /** Departure, Kigali date "YYYY-MM-DD". */
+  endDate: string | null;
+  /** Set while a read-only link is shared. */
+  shareToken: string | null;
+  items: TripItem[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+/** A shared plan as anyone with the link sees it: live listings only, no account details. */
+export interface SharedTrip {
+  title: string;
+  startDate: string | null;
+  endDate: string | null;
+  items: (TripItem & { listing: Listing })[];
+}

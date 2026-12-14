@@ -57,7 +57,7 @@ export function useConfirm() {
                 <div className="space-y-2 pt-1 text-sm leading-relaxed text-muted-foreground">{opts.body}</div>
               </DialogDescription>
             </DialogHeader>
-            {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+            {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
             <DialogFooter className="gap-2 sm:gap-0">
               <Button type="button" variant="outline" onClick={() => setOpts(null)} disabled={busy}>Cancel</Button>
               <Button type="button" variant={opts.destructive ? "destructive" : "gold"} onClick={run} disabled={busy}>

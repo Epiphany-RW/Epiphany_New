@@ -16,7 +16,7 @@ test("rows default to pending_review, marked scraped, with the check fixes as re
   assert.equal(r.source_url, "https://tourdurwanda.rw/");
   assert.equal(r.starts_at, "2027-02-20T00:00:00+02:00");
   assert.equal(r.address, "Kigali");
-  assert.deepEqual(r.check_result, { pass: false, fixes: l.lastFixes });
+  assert.deepEqual(r.check_result, { pass: false, fixes: l.lastFixes, flags: l.lastFixes }, "flags: what the admin Review page shows");
 });
 
 test("the source image is written with its credit; no image means no credit", () => {

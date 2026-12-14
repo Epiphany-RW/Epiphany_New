@@ -7,9 +7,15 @@
 import type { PostgrestError, User as AuthUser } from "@supabase/supabase-js";
 import { checkListing } from "./check";
 import { PRIVACY_VERSION, TAKEN_DOWN_NOTE } from "./constants";
-import { type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, StoreError, type TestAccount, validateSignUp } from "./store-core";
+import {
+  type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, StoreError, type TestAccount,
+  TRIP_MAX_ITEMS, validateHomeSection, validateSignUp, validateTrip, validateTripItem,
+} from "./store-core";
 import { PHOTO_BUCKET, supabase } from "./supabase";
-import type { AdminBooking, AdminStats, AdminUser, Booking, Listing, ListingType, OperatorProfile, ModerationResult, Role, ScrapeRun, ScrapeRunStatus, ScrapeSource, User } from "./types";
+import type {
+  AdminBooking, AdminStats, AdminUser, Booking, DeviceKind, HomeSection, Listing, ListingEventKind, ListingType, OperatorProfile, ModerationResult, Role,
+  ScrapeRun, ScrapeRunStatus, ScrapeSource, Trip, TripItem, User,
+} from "./types";
 
 const sb = () => {
   if (!supabase) throw new StoreError("The app isn't connected to its database.");
@@ -416,6 +422,68 @@ function scrapeError(e: PostgrestError, fallback: string): StoreError {
   }
   return dbError(e, fallback);
 }
+
+/* ── Homepage sections, analytics and trips (0013) ────────────────────────── */
+interface HomeRow {
+  id: string; position: number; enabled: boolean; kind: HomeSection["kind"]; title: string; subtitle: string | null; mode: HomeSection["mode"];
+  listing_ids: string[] | null; auto_type: ListingType | null; auto_category: string | null; auto_sort: HomeSection["autoSort"]; max_items: number; updated_at: string;
+}
+const toHome = (r: HomeRow): HomeSection => ({
+  id: r.id, position: r.position, enabled: r.enabled, kind: r.kind, title: r.title, subtitle: r.subtitle, mode: r.mode, listingIds: r.listing_ids ?? [],
+  autoType: r.auto_type, autoCategory: r.auto_category, autoSort: r.auto_sort, maxItems: r.max_items, updatedAt: r.updated_at,
+});
+const fromHome = (s: HomeSection) => ({
+  id: s.id, enabled: s.enabled, kind: s.kind, title: s.title, subtitle: s.subtitle, mode: s.mode, listing_ids: s.listingIds,
+  auto_type: s.autoType, auto_category: s.autoCategory, auto_sort: s.autoSort, max_items: s.maxItems,
+});
+
+interface TripItemRow { id: string; trip_id: string; listing_id: string; day: string | null; start_time: string | null; note: string; position: number }
+interface TripRow {
+  id: string; user_id: string; title: string; start_date: string | null; end_date: string | null; share_token: string | null;
+  created_at: string; updated_at: string; trip_items?: TripItemRow[];
+}
+const toTripItem = (r: TripItemRow): TripItem => ({
+  id: r.id, listingId: r.listing_id, day: r.day, startTime: r.start_time ? r.start_time.slice(0, 5) : null, note: r.note ?? "", position: r.position,
+});
+const toTrip = (r: TripRow): Trip => ({
+  id: r.id, title: r.title, startDate: r.start_date, endDate: r.end_date, shareToken: r.share_token,
+  items: (r.trip_items ?? []).map(toTripItem), createdAt: r.created_at, updatedAt: r.updated_at,
+});
+
+/** Friendly message when 0013 hasn't been run yet. */
+function setupError(e: PostgrestError, what: string, fallback: string): StoreError {
+  if (e.code === "42P01" || e.code === "PGRST205" || e.code === "PGRST202" || e.code === "42883") {
+    return new StoreError(`${what} needs a database update that hasn't been run yet. Ask the developer to run 0013.`);
+  }
+  return dbError(e, fallback);
+}
+const tripError = (e: PostgrestError, fallback: string) => setupError(e, "Trip planning", fallback);
+
+async function myTripRow(): Promise<TripRow | null> {
+  const u = await requireMe();
+  const { data, error } = await sb()
+    .from("trips")
+    .select("*, trip_items(*)")
+    .eq("user_id", u.id)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle<TripRow>();
+  if (error) throw tripError(error, "We couldn't load your trip. Try again.");
+  return data;
+}
+
+async function ensureTrip(): Promise<TripRow> {
+  const have = await myTripRow();
+  if (have) return have;
+  const { data, error } = await sb().from("trips").insert({}).select("*, trip_items(*)").single<TripRow>();
+  if (error || !data) throw tripError(error!, "We couldn't start your trip. Try again.");
+  return data;
+}
+
+/** Admin analytics only exist in the admin site build, so the public bundle doesn't carry them. */
+const adminSiteOnly = (): Promise<never> => Promise.reject(new StoreError("This is only available on the admin site."));
+const analyticsError = (e: PostgrestError, fallback: string) => setupError(e, "Listing views and clicks", fallback);
+const num = (n: unknown) => (typeof n === "number" ? n : Number(n) || 0);
 
 export const remoteBackend: Backend = {
   async init() {
@@ -914,6 +982,228 @@ export const remoteBackend: Backend = {
     }
     if (res.error) throw dbError(res.error, "We couldn't remove the photo. Try again.");
     if (!res.data?.length) throw new StoreError("Only the Epiphany team can do that, and not on a taken-down listing.");
+    emit();
+  },
+
+  /* Homepage sections (0013): anyone reads the enabled ones; only admins change them (RLS). */
+  async homeSections() {
+    const { data, error } = await sb().from("home_sections").select("*").eq("enabled", true).order("position");
+    if (error) throw setupError(error, "The editable homepage", "We couldn't load the homepage.");
+    return (data as HomeRow[]).map(toHome);
+  },
+
+  async listingPopularity() {
+    // 0013: a popularity rank per live listing over the last 30 days (higher = more viewed; not real counts).
+    const { data, error } = await sb().rpc("listing_popularity");
+    if (error || !Array.isArray(data)) return {};
+    const out: Record<string, number> = {};
+    for (const r of data as { listing_id: string; views: number }[]) out[r.listing_id] = num(r.views);
+    return out;
+  },
+
+  adminHomeSections: __ADMIN_SITE__
+    ? async () => {
+        const { data, error } = await sb().from("home_sections").select("*").order("position");
+        if (error) throw setupError(error, "The homepage editor", "We couldn't load the homepage sections.");
+        return (data as HomeRow[]).map(toHome);
+      }
+    : adminSiteOnly,
+
+  adminSaveHomeSection: __ADMIN_SITE__
+    ? async (section, isNew) => {
+        const clean = validateHomeSection(section);
+        if (isNew) {
+          const { data: last } = await sb().from("home_sections").select("position").order("position", { ascending: false }).limit(1);
+          const position = ((last as { position: number }[] | null)?.[0]?.position ?? -1) + 1;
+          const { error } = await sb().from("home_sections").insert({ ...fromHome(clean), position });
+          if (error) throw setupError(error, "The homepage editor", "We couldn't add that section. Try again.");
+        } else {
+          const { data, error } = await sb().from("home_sections").update(fromHome(clean)).eq("id", clean.id).select("id");
+          if (error) throw setupError(error, "The homepage editor", "We couldn't save that section. Try again.");
+          if (!data?.length) throw new StoreError("That section no longer exists, or only admins can change it. Refresh the page.");
+        }
+        emit();
+      }
+    : adminSiteOnly,
+
+  adminDeleteHomeSection: __ADMIN_SITE__
+    ? async (id) => {
+        const { error } = await sb().from("home_sections").delete().eq("id", id);
+        if (error) throw setupError(error, "The homepage editor", "We couldn't delete that section. Try again.");
+        emit();
+      }
+    : adminSiteOnly,
+
+  adminReorderHomeSections: __ADMIN_SITE__
+    ? async (ids) => {
+        for (let i = 0; i < ids.length; i++) {
+          const { error } = await sb().from("home_sections").update({ position: i }).eq("id", ids[i]);
+          if (error) {
+            emit();
+            throw setupError(error, "The homepage editor", "We couldn't save the new order. Try again.");
+          }
+        }
+        emit();
+      }
+    : adminSiteOnly,
+
+  /* Listing analytics (0013). */
+  async trackListingEvent(e) {
+    try {
+      // The database checks everything and drops refused events without an error.
+      await sb().rpc("track_listing_event", { lid: e.listingId, kind: e.kind, sid: e.sessionId, ref: e.referrer, dev: e.device });
+    } catch {
+      /* never bother the visitor with analytics */
+    }
+  },
+
+  adminListingStats: __ADMIN_SITE__
+    ? async (fromIso, toIso) => {
+        const { data, error } = await sb().rpc("admin_listing_stats", { from_ts: fromIso, to_ts: toIso });
+        if (error) throw analyticsError(error, "We couldn't load the numbers. Try again.");
+        return (data as Record<string, unknown>[]).map((r) => ({
+          id: String(r.id), title: String(r.title ?? ""), type: r.type as ListingType, views: num(r.views), uniqueVisitors: num(r.unique_visitors),
+          signedInVisitors: num(r.signed_in_visitors), bookClicks: num(r.book_clicks), officialLink: num(r.official_link), directions: num(r.directions),
+          shares: num(r.shares), saves: num(r.saves), contact: num(r.contact), bookings: num(r.bookings),
+          conversion: r.conversion == null ? null : num(r.conversion),
+        }));
+      }
+    : adminSiteOnly,
+
+  adminListingDaily: __ADMIN_SITE__
+    ? async (id, fromIso, toIso) => {
+        const { data, error } = await sb().rpc("admin_listing_daily", { lid: id, from_ts: fromIso, to_ts: toIso });
+        if (error) throw analyticsError(error, "We couldn't load the daily numbers. Try again.");
+        return (data as { day: string; views: number; clicks: number }[]).map((r) => ({ day: r.day.slice(0, 10), views: num(r.views), clicks: num(r.clicks) }));
+      }
+    : adminSiteOnly,
+
+  adminListingBreakdown: __ADMIN_SITE__
+    ? async (id, fromIso, toIso) => {
+        const { data, error } = await sb().rpc("admin_listing_breakdown", { lid: id, from_ts: fromIso, to_ts: toIso });
+        if (error) throw analyticsError(error, "We couldn't load where visitors came from. Try again.");
+        const r = (data ?? {}) as { referrers?: { key: string; count: number }[]; devices?: { key: DeviceKind; count: number }[]; anonymous_visitors?: number };
+        return {
+          referrers: (r.referrers ?? []).map((x) => ({ key: x.key, count: num(x.count) })),
+          devices: (r.devices ?? []).map((x) => ({ key: x.key, count: num(x.count) })),
+          anonymousVisitors: num(r.anonymous_visitors),
+        };
+      }
+    : adminSiteOnly,
+
+  adminListingPeople: __ADMIN_SITE__
+    ? async (id, fromIso, toIso) => {
+        const { data, error } = await sb().rpc("admin_listing_people", { lid: id, from_ts: fromIso, to_ts: toIso });
+        if (error) throw analyticsError(error, "We couldn't load who viewed this listing. Try again.");
+        return (data as { user_id: string; name: string | null; email: string | null; counts: Partial<Record<ListingEventKind, number>> | null; last_seen: string }[]).map((r) => ({
+          userId: r.user_id, name: r.name || r.email?.split("@")[0] || "Epiphany user", email: r.email ?? "", counts: r.counts ?? {}, lastSeen: r.last_seen,
+        }));
+      }
+    : adminSiteOnly,
+
+  async ownerListingStats(fromIso, toIso) {
+    const { data, error } = await sb().rpc("owner_listing_stats", { from_ts: fromIso, to_ts: toIso });
+    if (error) throw analyticsError(error, "We couldn't load your listing numbers.");
+    return (data as { id: string; views: number; clicks: number }[]).map((r) => ({ id: r.id, views: num(r.views), clicks: num(r.clicks) }));
+  },
+
+  /* My trip (0013): row-level security keeps each trip to its owner. */
+  async getMyTrip() {
+    const r = await myTripRow();
+    return r ? toTrip(r) : null;
+  },
+
+  async saveTripDetails(d) {
+    const clean = validateTrip(d);
+    const t = await ensureTrip();
+    const { data, error } = await sb()
+      .from("trips")
+      .update({ title: clean.title, start_date: clean.startDate, end_date: clean.endDate })
+      .eq("id", t.id)
+      .select("*, trip_items(*)")
+      .single<TripRow>();
+    if (error || !data) throw tripError(error!, "We couldn't save your trip dates. Try again.");
+    emit();
+    return toTrip(data);
+  },
+
+  async addTripItem(i) {
+    validateTripItem(i);
+    const t = await ensureTrip();
+    const items = t.trip_items ?? [];
+    if (items.length >= TRIP_MAX_ITEMS) throw new StoreError(`A plan can hold up to ${TRIP_MAX_ITEMS} stops. Remove some first.`);
+    const position = items.filter((x) => x.day === i.day).reduce((m, x) => Math.max(m, x.position), -1) + 1;
+    const { data, error } = await sb()
+      .from("trip_items")
+      .insert({ trip_id: t.id, listing_id: i.listingId, day: i.day, start_time: i.startTime, note: i.note?.trim() ?? "", position })
+      .select("*")
+      .single<TripItemRow>();
+    if (error || !data) throw tripError(error!, "We couldn't add that to your trip. Try again.");
+    emit();
+    return toTripItem(data);
+  },
+
+  async updateTripItem(id, patch) {
+    validateTripItem(patch);
+    const row: Record<string, unknown> = {};
+    if (patch.day !== undefined) row.day = patch.day;
+    if (patch.startTime !== undefined) row.start_time = patch.startTime;
+    if (patch.note !== undefined) row.note = patch.note.trim();
+    if (patch.position !== undefined) row.position = patch.position;
+    const { data, error } = await sb().from("trip_items").update(row).eq("id", id).select("id");
+    if (error) throw tripError(error, "We couldn't change that stop. Try again.");
+    if (!data?.length) throw new StoreError("That stop is no longer in your plan. Refresh the page.");
+    emit();
+  },
+
+  async removeTripItem(id) {
+    const { error } = await sb().from("trip_items").delete().eq("id", id);
+    if (error) throw tripError(error, "We couldn't remove that stop. Try again.");
+    emit();
+  },
+
+  async setTripSharing(on) {
+    const t = await myTripRow();
+    if (!t) throw new StoreError("Add something to your plan first.");
+    const token = on ? t.share_token ?? crypto.randomUUID() : null;
+    const { error } = await sb().from("trips").update({ share_token: token }).eq("id", t.id);
+    if (error) throw tripError(error, on ? "We couldn't create the link. Try again." : "We couldn't stop sharing. Try again.");
+    emit();
+    return token;
+  },
+
+  async getSharedTrip(token) {
+    if (!/^[0-9a-f-]{36}$/i.test(token)) return null;
+    const { data, error } = await sb().rpc("get_shared_trip", { token });
+    if (error) throw tripError(error, "We couldn't load this plan. Try again.");
+    if (!data) return null;
+    const r = data as { title: string; start_date: string | null; end_date: string | null; items: (TripItemRow & { listing: ListingRow })[] | null };
+    return {
+      title: r.title, startDate: r.start_date, endDate: r.end_date,
+      items: (r.items ?? []).map((x) => ({ ...toTripItem(x), listing: toListing(x.listing) })),
+    };
+  },
+
+  async importTrip(guest) {
+    const t = await ensureTrip();
+    const keep = t.trip_items ?? [];
+    const details = validateTrip({ title: t.title, startDate: t.start_date ?? guest.startDate, endDate: t.end_date ?? guest.endDate });
+    const add = guest.items.filter((g) => !keep.some((x) => x.listing_id === g.listingId && x.day === g.day));
+    if (keep.length + add.length > TRIP_MAX_ITEMS) throw new StoreError(`A plan can hold up to ${TRIP_MAX_ITEMS} stops. Remove some first.`);
+    if (details.startDate !== t.start_date || details.endDate !== t.end_date) {
+      const { error } = await sb().from("trips").update({ start_date: details.startDate, end_date: details.endDate }).eq("id", t.id);
+      if (error) throw tripError(error, "We couldn't save your trip. Try again.");
+    }
+    if (add.length) {
+      // Listings that were deleted since are skipped by the database (foreign key); add one by one so one bad row doesn't drop the rest.
+      const rows = add.map((x) => ({ trip_id: t.id, listing_id: x.listingId, day: x.day, start_time: x.startTime, note: x.note, position: x.position }));
+      const { error } = await sb().from("trip_items").insert(rows);
+      if (error && error.code === "23503") {
+        for (const r of rows) await sb().from("trip_items").insert(r);
+      } else if (error) {
+        throw tripError(error, "We couldn't save your trip. Try again.");
+      }
+    }
     emit();
   },
 };

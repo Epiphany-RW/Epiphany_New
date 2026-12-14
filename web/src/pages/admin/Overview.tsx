@@ -27,7 +27,7 @@ export default function Overview() {
       actions={<Button asChild variant="gold"><Link to="/admin/listings/new"><PlusCircle aria-hidden="true" />New listing</Link></Button>}
     >
       {error ? (
-        <p className="flex items-start gap-2 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">
+        <p className="flex items-start gap-2 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{error}
         </p>
       ) : loading || !s ? (

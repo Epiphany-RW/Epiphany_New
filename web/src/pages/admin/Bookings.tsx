@@ -97,12 +97,12 @@ export default function Bookings() {
               </div>
               <span className="text-sm text-muted-foreground">{fmtDay(b.at)}</span>
               {b.cancelledAt ? (
-                <Badge className="bg-destructive/20 text-red-300 hover:bg-destructive/20">Cancelled</Badge>
+                <Badge className="bg-destructive/20 text-red-700 dark:text-red-300 hover:bg-destructive/20">Cancelled</Badge>
               ) : (
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-destructive/60 text-red-300 hover:bg-destructive/15"
+                  className="border-destructive/60 text-red-700 dark:text-red-300 hover:bg-destructive/15"
                   onClick={() =>
                     confirm({
                       title: `Cancel booking ${b.code}?`,

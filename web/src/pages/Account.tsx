@@ -12,8 +12,10 @@ import { Button } from "@/components/ui/button";
 import { signingOut, useStoreQuery, useUser } from "@/hooks/use-store";
 import { CONTACT_EMAIL, ownerStatus, TYPES } from "@/lib/constants";
 import { fmtDay, fmtPhone, fmtRwf, initials } from "@/lib/format";
-import { cancelMyBooking, deleteListing, listBookingsForMyListings, listMyBookings, listMyListings, listSaved, signOut } from "@/lib/store";
-import type { Booking } from "@/lib/types";
+import { cancelMyBooking, deleteListing, listBookingsForMyListings, listMyBookings, listMyListings, listSaved, ownerListingStats, signOut } from "@/lib/store";
+import type { Booking, OwnerListingStats } from "@/lib/types";
+
+const fmtCount = (n: number, word: string) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
 /** "2 people, Sat 12 Dec, pick up, RWF 10,000" */
 function bookingLine(b: Booking) {
@@ -33,6 +35,11 @@ export default function Account() {
   const listings = useStoreQuery(() => (op ? listMyListings(user.id) : Promise.resolve([])), [user.id, !!op]);
   const incoming = useStoreQuery(() => (op ? listBookingsForMyListings(user.id) : Promise.resolve([])), [user.id, !!op]);
   const saved = useStoreQuery(() => listSaved(user.id), [user.id]);
+  // Views and clicks in the last 30 days. Optional: the list still shows if these can't load.
+  const stats = useStoreQuery(
+    () => (op ? ownerListingStats(new Date(Date.now() - 30 * 864e5).toISOString(), new Date().toISOString()).then((r) => new Map(r.map((x) => [x.id, x])), () => new Map<string, OwnerListingStats>()) : Promise.resolve(new Map<string, OwnerListingStats>())),
+    [user.id, !!op],
+  );
   const { hash } = useLocation();
   const { confirm, dialog } = useConfirm();
 
@@ -147,7 +154,7 @@ export default function Account() {
                       <span className="text-right">
                         <span className="block text-xs text-muted-foreground">Code</span>
                         <span className={b.cancelledAt ? "font-mono font-bold text-muted-foreground line-through" : "font-mono font-bold text-gold"}>{b.code}</span>
-                        {b.cancelledAt && <span className="block text-xs text-red-300">Cancelled</span>}
+                        {b.cancelledAt && <span className="block text-xs text-red-700 dark:text-red-300">Cancelled</span>}
                       </span>
                     </>
                   );
@@ -162,7 +169,7 @@ export default function Account() {
                         <div className="flex min-w-0 flex-1 items-center gap-4">{inner}</div>
                       )}
                       {!b.cancelledAt && (
-                        <Button type="button" variant="ghost" size="sm" className="min-h-11 self-end text-red-300 hover:bg-destructive/15 hover:text-red-200 sm:self-auto" onClick={() => askCancel(b)} aria-label={`Cancel booking ${b.code}`}>
+                        <Button type="button" variant="ghost" size="sm" className="min-h-11 self-end text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200 sm:self-auto" onClick={() => askCancel(b)} aria-label={`Cancel booking ${b.code}`}>
                           Cancel
                         </Button>
                       )}
@@ -223,7 +230,7 @@ export default function Account() {
                                 <span className="block font-medium">{b.name}</span>
                                 <span className="block text-muted-foreground">{bookingLine(b)}{b.note ? `. ${b.fulfilment === "delivery" ? "Deliver to" : "Note"}: ${b.note}` : ""}</span>
                               </span>
-                              <span className="text-muted-foreground">{b.cancelledAt ? <span className="text-red-300">Cancelled</span> : `Booked ${fmtDay(b.at)}`}</span>
+                              <span className="text-muted-foreground">{b.cancelledAt ? <span className="text-red-700 dark:text-red-300">Cancelled</span> : `Booked ${fmtDay(b.at)}`}</span>
                             </li>
                           ))}
                         </ul>
@@ -271,6 +278,11 @@ export default function Account() {
                             {TYPES[l.type].label}
                           </p>
                           {reason && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{reason}</p>}
+                          {st.key === "live" && stats.data && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Last 30 days: {fmtCount(stats.data.get(l.id)?.views ?? 0, "view")}, {fmtCount(stats.data.get(l.id)?.clicks ?? 0, "click")}
+                            </p>
+                          )}
                         </div>
                         <div className="ml-auto flex shrink-0 gap-1">
                           <Button asChild variant="ghost" size="sm" className="min-h-11">
@@ -282,7 +294,7 @@ export default function Account() {
                             </Button>
                           )}
                           {!down && (
-                            <Button type="button" variant="ghost" size="sm" className="min-h-11 text-red-300 hover:bg-destructive/15 hover:text-red-200" onClick={() => askDelete(l.id, l.title)} aria-label={`Delete ${l.title || "untitled listing"}`}>
+                            <Button type="button" variant="ghost" size="sm" className="min-h-11 text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200" onClick={() => askDelete(l.id, l.title)} aria-label={`Delete ${l.title || "untitled listing"}`}>
                               <Trash2 aria-hidden="true" />
                             </Button>
                           )}
@@ -315,7 +327,7 @@ export default function Account() {
               </ul>
             </section>
           ) : (
-            <section aria-labelledby="become" className="relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground">
+            <section aria-labelledby="become" className="dark relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground">
               <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
               <div className="relative">
                 <Store className="h-6 w-6 text-gold" aria-hidden="true" />

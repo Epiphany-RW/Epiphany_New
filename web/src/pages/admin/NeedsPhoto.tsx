@@ -18,7 +18,7 @@ export default function NeedsPhoto() {
       {all.loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : all.error ? (
-        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{all.error}</p>
+        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{all.error}</p>
       ) : list.length === 0 ? (
         <EmptyState icon={ImagePlus} title="Every listing has a photo">When one turns up without an image, it waits here.</EmptyState>
       ) : (

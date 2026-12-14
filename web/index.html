@@ -4,6 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b1a3d" />
+    <!-- Theme before first paint (no flash): saved choice, else the original dark look. Keep in step with src/lib/theme.ts. -->
+    <script>
+      (function () {
+        var dark = true;
+        try {
+          var c = localStorage.getItem("epiphany-theme");
+          if (c === "light") dark = false;
+          else if (c === "system") dark = !window.matchMedia("(prefers-color-scheme: light)").matches;
+        } catch (e) {}
+        var r = document.documentElement;
+        r.classList.toggle("dark", dark);
+        r.classList.toggle("light", !dark);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", dark ? "#0b1a3d" : "#f4f6fb");
+      })();
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

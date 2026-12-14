@@ -27,7 +27,11 @@ export default {
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
+        navy: "hsl(var(--navy))",
       },
+      // Gold as text or a focus ring uses the readable "ink" shade in light mode (see index.css).
+      textColor: { gold: { DEFAULT: "hsl(var(--gold-ink))", foreground: "hsl(var(--gold-foreground))" } },
+      ringColor: { gold: { DEFAULT: "hsl(var(--gold-ink))", foreground: "hsl(var(--gold-foreground))" } },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

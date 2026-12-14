@@ -66,11 +66,13 @@ export const hasStartTime = (iso: string) => {
 export const fmtStart = (iso: string) => (hasStartTime(iso) ? fmtTime(iso) : "Time TBA");
 /**
  * When an event is over, in ms. With an end: that end (an end with no time
- * means "all of that day"). Without one: 6 hours after the start.
+ * means "all of that day"). Without one: 6 hours after the start, or the
+ * end of that day when the start time isn't announced yet ("Time TBA").
  */
 export function eventEndMs(l: { date?: string | null; endsAt?: string | null }): number {
   if (l.endsAt) return +new Date(l.endsAt) + (hasStartTime(l.endsAt) ? 0 : 864e5);
-  return l.date ? +new Date(l.date) + 6 * 3600e3 : 0;
+  if (!l.date) return 0;
+  return +new Date(l.date) + (hasStartTime(l.date) ? 6 * 3600e3 : 864e5);
 }
 const sameDay = (a: string, b: string) => kigaliDate(a) === kigaliDate(b);
 /** Runs over more than one day? */
