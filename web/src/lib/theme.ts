@@ -1,23 +1,23 @@
 /**
- * Light, dark or "same as this device". Saved in localStorage under
- * "epiphany-theme". No choice yet means dark, the original look. The inline
+ * Light or dark, chosen by the visitor (Tobi, 15 Dec 2026: no "System"
+ * option). Saved in localStorage under "epiphany-theme". No choice yet means
+ * dark, the original look. The inline
  * script in index.html applies the same rule before the first paint; keep
  * the two in step.
  */
 import { useSyncExternalStore } from "react";
 
-export type ThemeChoice = "light" | "dark" | "system";
+export type ThemeChoice = "light" | "dark";
 export type Theme = "light" | "dark";
 
 const KEY = "epiphany-theme";
 /** Browser bar colour per theme (meta theme-color), matching the page background. */
 const BAR: Record<Theme, string> = { dark: "#0b1a3d", light: "#f4f6fb" };
-const lightQuery = () => window.matchMedia("(prefers-color-scheme: light)");
 
 export function getThemeChoice(): ThemeChoice {
   try {
     const v = localStorage.getItem(KEY);
-    if (v === "light" || v === "dark" || v === "system") return v;
+    if (v === "light" || v === "dark") return v;
   } catch {
     /* storage blocked */
   }
@@ -25,7 +25,6 @@ export function getThemeChoice(): ThemeChoice {
 }
 
 export function resolveTheme(c: ThemeChoice = getThemeChoice()): Theme {
-  if (c === "system") return lightQuery().matches ? "light" : "dark";
   return c;
 }
 
@@ -49,8 +48,6 @@ export function setThemeChoice(c: ThemeChoice) {
 }
 
 if (typeof window !== "undefined") {
-  // "System" follows the device when it switches (e.g. at sunset).
-  lightQuery().addEventListener?.("change", () => getThemeChoice() === "system" && apply());
   // Another tab changed it.
   window.addEventListener("storage", (e) => e.key === KEY && apply());
 }
