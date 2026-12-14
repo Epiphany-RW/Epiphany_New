@@ -122,7 +122,7 @@ export default function Login() {
         <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="container relative grid gap-10 py-8 md:py-16 lg:grid-cols-[1fr_440px] lg:items-center">
           <div className={__ADMIN_SITE__ ? "hidden" : "hidden text-white lg:block"}>
-            <LogoMark className="h-24 w-24" />
+            <LogoMark className="h-24 w-24 text-white" />
             <p className="mt-6 max-w-md text-4xl font-bold leading-tight tracking-tight">One account for booking and posting</p>
             <ul className="mt-6 max-w-md space-y-3 text-white/90">
               <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-gold" aria-hidden="true" />Register for events, plan visits and order from local makers.</li>

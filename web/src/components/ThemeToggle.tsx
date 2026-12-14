@@ -88,7 +88,7 @@ export function ThemeMenu({ className }: { className?: string }) {
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`Theme: ${OPTIONS.find((o) => o.value === choice)?.label}. Change theme`}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground/90 hover:bg-secondary hover:text-foreground"
       >
         <Icon className="h-5 w-5" aria-hidden="true" />
       </button>
