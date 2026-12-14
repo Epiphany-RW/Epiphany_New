@@ -1,16 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { setThemeChoice, type ThemeChoice, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const OPTIONS: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
 ];
 
 /**
- * Light / Dark / System as real radio buttons (arrow keys move between them).
+ * Light / Dark as real radio buttons (arrow keys move between them).
  * `stacked`: one per line, for the header menu; otherwise side by side.
  */
 export function ThemeChoices({ stacked, className, onPicked }: { stacked?: boolean; className?: string; onPicked?: () => void }) {
@@ -78,7 +77,7 @@ export function ThemeMenu({ className }: { className?: string }) {
     };
   }, [open]);
 
-  const Icon = choice === "system" ? Monitor : theme === "light" ? Sun : Moon;
+  const Icon = theme === "light" ? Sun : Moon;
   return (
     <div ref={box} className={cn("relative", className)}>
       <button
