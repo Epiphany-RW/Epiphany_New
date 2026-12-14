@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ExternalLink, Eye, EyeOff, ImageOff, Loader2, Pencil, PlusCircle, Search, Star, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, ImageOff, Loader2, MoreHorizontal, Pencil, PlusCircle, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -9,16 +9,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useStoreQuery } from "@/hooks/use-store";
 import { TYPES, TYPE_ORDER } from "@/lib/constants";
 import { bookingHost } from "@/lib/booking";
 import { fmtDateTime, fmtDay, fmtWhen } from "@/lib/format";
 import { publicListingUrl } from "@/lib/site";
-import { adminRemovePhoto, deleteListing, listListings, removedIds, setTakenDown } from "@/lib/store";
+import { adminHomeSections, adminRemovePhoto, deleteListing, listListings, removedIds, setTakenDown } from "@/lib/store";
 import type { Listing } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AdminPage } from "./AdminShell";
-import { featureOnHomepage } from "./home-feature";
+import { featuredIds, featureOnHomepage, unfeatureOnHomepage } from "./home-feature";
 
 type Status = "live" | "pending" | "needs_photo" | "removed" | "rejected";
 const STATUS_LABEL: Record<Status, string> = { live: "Live", pending: "Waiting for review", needs_photo: "Needs a photo", removed: "Taken down", rejected: "Needs fixes" };
@@ -49,6 +50,11 @@ export default function Listings() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const all = useStoreQuery(() => Promise.all([listListings({ includeHidden: true }), removedIds()]), []);
+  // Which listings are in a homepage carousel, for the filled "Featured" star. Optional: the list works without it.
+  const home = useStoreQuery(() => adminHomeSections().then(featuredIds, () => new Set<string>()), []);
+  const featured = home.data ?? new Set<string>();
+  // Phones: the secondary actions for one listing, in a sheet.
+  const [more, setMore] = useState<Listing | null>(null);
   // Search lives in the URL so Back from a listing keeps it.
   const q = params.get("q") ?? "";
   const setQ = (v: string) => {
@@ -99,6 +105,17 @@ export default function Listings() {
   const restoredAs = (st: Listing["status"] | null) =>
     st === "live" ? "It's live again." : st === "pending" ? "It's waiting for review, as it was before." : st === "needs_photo" ? "It needs a photo before it can go live." : st ? "It needs fixes before it can go live. The operator sees what to fix." : "";
   const feature = async (l: Listing) => {
+    if (featured.has(l.id)) {
+      confirm({
+        title: `Remove "${l.title || "Untitled"}" from the homepage?`,
+        body: <p>It comes out of the homepage carousel. The listing itself stays live.</p>,
+        confirmLabel: "Remove from homepage",
+        onConfirm: async () => {
+          toast.success(await unfeatureOnHomepage(l));
+        },
+      });
+      return;
+    }
     setBusyId(l.id);
     try {
       toast.success(await featureOnHomepage(l), { action: { label: "Open Homepage", onClick: () => navigate("/admin/homepage") } });
@@ -256,37 +273,101 @@ export default function Listings() {
                   </p>
                 </div>
                 <div className="ml-auto flex shrink-0 gap-1">
-                  <Button asChild size="sm" variant="outline"><Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}><Pencil aria-hidden="true" />Edit</Link></Button>
-                  {st === "live" && (
-                    <Button asChild size="sm" variant="ghost" aria-label={`Open ${l.title} on the live site (new tab)`}>
-                      <a href={publicListingUrl(l.id)} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /><span className="hidden lg:inline">View</span></a>
-                    </Button>
-                  )}
-                  {st === "live" && (
-                    <Button size="sm" variant="ghost" onClick={() => void feature(l)} disabled={busyId === l.id} aria-label={`Feature ${l.title} on the homepage`} title="Feature on homepage">
-                      <Star aria-hidden="true" /><span className="hidden xl:inline">Feature on homepage</span>
-                    </Button>
-                  )}
-                  {l.image && (
-                    <Button size="sm" variant="ghost" onClick={() => askRemovePhoto(l)} aria-label={`Remove the photo of ${l.title}`}>
-                      <ImageOff aria-hidden="true" />
-                    </Button>
-                  )}
-                  {(st === "live" || st === "removed") && (
-                    <Button size="sm" variant="ghost" onClick={() => takeDown(l, st !== "removed")} disabled={busyId === l.id} aria-label={st === "removed" ? `Restore ${l.title}` : `Take down ${l.title}`}>
-                      {st === "removed" ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
-                      <span className="hidden md:inline">{st === "removed" ? "Restore" : "Take down"}</span>
-                    </Button>
-                  )}
-                  <Button size="sm" variant="ghost" className="text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200" onClick={() => askDelete([l])} aria-label={`Delete ${l.title}`}>
-                    <Trash2 aria-hidden="true" />
+                  <Button asChild size="sm" variant="outline" className="h-11 md:h-9"><Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}><Pencil aria-hidden="true" />Edit</Link></Button>
+                  {/* Phones: everything else under "More". */}
+                  <Button type="button" size="sm" variant="ghost" className="h-11 md:hidden" onClick={() => setMore(l)} aria-label={`More actions for ${l.title || "this listing"}`}>
+                    <MoreHorizontal aria-hidden="true" />More
                   </Button>
+                  <div className="hidden gap-1 md:flex">
+                    {st === "live" && (
+                      <Button asChild size="sm" variant="ghost" aria-label={`Open ${l.title} on the live site (new tab)`} title="View on the live site">
+                        <a href={publicListingUrl(l.id)} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /><span className="hidden lg:inline">View</span></a>
+                      </Button>
+                    )}
+                    {st === "live" && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className={cn(featured.has(l.id) && "text-gold hover:text-gold")}
+                        onClick={() => void feature(l)}
+                        disabled={busyId === l.id}
+                        aria-label={featured.has(l.id) ? `${l.title} is featured on the homepage. Remove it` : `Feature ${l.title} on the homepage`}
+                        aria-pressed={featured.has(l.id)}
+                        title={featured.has(l.id) ? "Featured on the homepage. Click to remove" : "Feature on homepage"}
+                      >
+                        <Star className={cn(featured.has(l.id) && "fill-current")} aria-hidden="true" />
+                        <span className={featured.has(l.id) ? "hidden lg:inline" : "hidden xl:inline"}>{featured.has(l.id) ? "Featured" : "Feature on homepage"}</span>
+                      </Button>
+                    )}
+                    {l.image && (
+                      <Button size="sm" variant="ghost" onClick={() => askRemovePhoto(l)} aria-label={`Remove the photo of ${l.title}`} title="Remove photo">
+                        <ImageOff aria-hidden="true" /><span className="hidden xl:inline">Remove photo</span>
+                      </Button>
+                    )}
+                    {(st === "live" || st === "removed") && (
+                      <Button size="sm" variant="ghost" onClick={() => takeDown(l, st !== "removed")} disabled={busyId === l.id} aria-label={st === "removed" ? `Restore ${l.title}` : `Take down ${l.title}`} title={st === "removed" ? "Restore" : "Take down"}>
+                        {st === "removed" ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+                        <span className="hidden md:inline">{st === "removed" ? "Restore" : "Take down"}</span>
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" className="text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200" onClick={() => askDelete([l])} aria-label={`Delete ${l.title}`} title="Delete">
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
                 </div>
               </li>
             );
           })}
         </ul>
       )}
+      <Sheet open={!!more} onOpenChange={(o) => !o && setMore(null)}>
+        <SheetContent side="bottom" className="rounded-t-2xl border-border bg-card pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:hidden">
+          {more && (() => {
+            const l = more;
+            const st = statusOf(l);
+            const close = (fn: () => void) => () => {
+              setMore(null);
+              fn();
+            };
+            const item = "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium hover:bg-secondary";
+            return (
+              <>
+                <SheetHeader className="mb-2 pr-10 text-left">
+                  <SheetTitle className="line-clamp-2">{l.title || "Untitled"}</SheetTitle>
+                  <SheetDescription>{STATUS_LABEL[st]}</SheetDescription>
+                </SheetHeader>
+                <div className="grid gap-1">
+                  {st === "live" && (
+                    <a href={publicListingUrl(l.id)} target="_blank" rel="noopener noreferrer" className={item} onClick={() => setMore(null)}>
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />View on the live site
+                    </a>
+                  )}
+                  {st === "live" && (
+                    <button type="button" className={cn(item, featured.has(l.id) && "text-gold")} onClick={close(() => void feature(l))}>
+                      <Star className={cn("h-4 w-4", featured.has(l.id) && "fill-current")} aria-hidden="true" />
+                      {featured.has(l.id) ? "Featured: remove from homepage" : "Feature on homepage"}
+                    </button>
+                  )}
+                  {l.image && (
+                    <button type="button" className={item} onClick={close(() => askRemovePhoto(l))}>
+                      <ImageOff className="h-4 w-4" aria-hidden="true" />Remove photo
+                    </button>
+                  )}
+                  {(st === "live" || st === "removed") && (
+                    <button type="button" className={item} onClick={close(() => takeDown(l, st !== "removed"))}>
+                      {st === "removed" ? <Eye className="h-4 w-4" aria-hidden="true" /> : <EyeOff className="h-4 w-4" aria-hidden="true" />}
+                      {st === "removed" ? "Restore" : "Take down"}
+                    </button>
+                  )}
+                  <button type="button" className={cn(item, "text-red-700 dark:text-red-300")} onClick={close(() => askDelete([l]))}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />Delete
+                  </button>
+                </div>
+              </>
+            );
+          })()}
+        </SheetContent>
+      </Sheet>
     </AdminPage>
   );
 }

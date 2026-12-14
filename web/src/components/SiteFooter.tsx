@@ -13,6 +13,7 @@ export function SiteFooter() {
         { to: "/explore?type=place", label: "Places" },
         { to: "/explore?type=item", label: "Shop" },
         { to: "/map", label: "Map" },
+        { to: "/trip", label: "My trip" },
       ],
     },
     {

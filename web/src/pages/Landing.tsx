@@ -57,12 +57,12 @@ export default function Landing() {
               Events, places to visit and things made by local makers, in one place. Browse freely and sign in only when you want to register, book or order.
             </p>
             <SearchBar size="lg" className="mt-6 max-w-xl" />
-            <nav aria-label="Browse" className="mt-4 flex flex-wrap gap-2">
+            <nav aria-label="Browse" className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {quick.map(({ to, label, icon: Icon }) => (
                 <Link
                   key={label}
                   to={to}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-background/40 px-4 text-sm font-medium text-white backdrop-blur hover:bg-background/60"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-background/40 px-4 text-sm font-medium text-white backdrop-blur hover:bg-background/60"
                 >
                   <Icon className="h-4 w-4 text-gold" aria-hidden="true" />
                   {label}
@@ -72,7 +72,7 @@ export default function Landing() {
                 type="button"
                 onClick={nearMe}
                 disabled={locating}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-background/40 px-4 text-sm font-medium text-white backdrop-blur hover:bg-background/60 disabled:opacity-70"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-background/40 px-4 text-sm font-medium text-white backdrop-blur hover:bg-background/60 disabled:opacity-70"
               >
                 {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="h-4 w-4 text-gold" aria-hidden="true" />}
                 {locating ? "Finding you..." : "Near me"}
@@ -129,8 +129,11 @@ export default function Landing() {
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button asChild variant="gold" size="lg"><Link to="/post">Post a listing</Link></Button>
-                <Button asChild variant="outline" size="lg" className="border-white/40 text-white hover:bg-white/10"><Link to="/privacy">How we use your data</Link></Button>
+                <Button asChild variant="outline" size="lg" className="border-white/40 text-white hover:bg-white/10"><Link to="/account/operator">See how it works</Link></Button>
               </div>
+              <p className="mt-4 text-sm text-white/75">
+                What we keep and why: <Link to="/privacy" className="inline-flex min-h-11 items-center font-medium text-white underline underline-offset-2 hover:text-white/90">privacy policy</Link>
+              </p>
             </div>
             <ol className="grid gap-3 sm:grid-cols-2">
               {[

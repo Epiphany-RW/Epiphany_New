@@ -13,6 +13,8 @@ import type {
 export class StoreError extends Error {}
 /** Sign-up worked, but the person must confirm their email before signing in. */
 export class NeedsEmailConfirmation extends StoreError {}
+/** The server can't copy a photo from another site (the admin function isn't deployed, or is an older version). */
+export class PhotoImportUnavailable extends StoreError {}
 
 export function load<T>(key: string, fallback: T): T {
   try {
@@ -115,6 +117,14 @@ export interface Backend extends TripStore {
   signUp(input: { name: string; email: string; password: string; consent: boolean }): Promise<User>;
   testSignIn(kind: TestAccount): Promise<User>;
   signOut(): Promise<void>;
+  /**
+   * "Forgot password": Supabase emails a reset link that opens `redirectTo`.
+   * The local store has no email, so it starts a reset kept in this browser
+   * and returns its token. Never says whether the email has an account.
+   */
+  requestPasswordReset(email: string, redirectTo: string): Promise<{ localToken: string | null }>;
+  /** Set a new password from a reset link (Supabase's recovery session, or the local `token`), then sign in. */
+  setNewPassword(password: string, token: string | null): Promise<User>;
   saveOperatorProfile(userId: string, profile: Omit<OperatorProfile, "since">): Promise<User>;
   listOperators(): Promise<User[]>;
   listListings(opts?: { includeHidden?: boolean }): Promise<Listing[]>;
@@ -171,6 +181,12 @@ export interface Backend extends TripStore {
   markModerationUnavailable(id: string): Promise<void>;
   /** Admins: take a listing's photo off (e.g. a takedown request). It moves to "Needs a photo". */
   adminRemovePhoto(id: string): Promise<void>;
+  /**
+   * Admins: copy the listing's imageCandidate photo into our own photo storage
+   * on the server (for when the browser can't fetch it). Returns the public URL.
+   * Doesn't change the listing. Throws PhotoImportUnavailable without the server function.
+   */
+  adminImportCandidatePhoto(id: string): Promise<string>;
 
   /* Scraper control. Local mode can only show the sources: runs need Supabase and the worker. */
   scraperCanRun: boolean;
@@ -232,6 +248,22 @@ export function emptyListingCounts(): Record<ListingType, Record<AdminListingSta
 }
 
 /** Shared sign-up validation, so both backends give the same messages. */
+/** The rules for a new password (sign-up and reset). */
+export function validateNewPassword(password: string) {
+  if (password.length < 8) throw new StoreError("Use at least 8 characters for your password.");
+  if (password.length > 72) throw new StoreError("Use at most 72 characters for your password.");
+}
+
+/** Email for a reset request: a friendly error for a typo, nothing about whether it has an account. */
+export function validateResetEmail(email: string): string {
+  const e = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new StoreError("Enter a valid email address.");
+  return e;
+}
+
+/** Shown when a reset link can't be used: expired, used already, or opened without one. */
+export const RESET_LINK_INVALID = "This reset link has expired or was already used. Ask for a new one.";
+
 export function validateSignUp(input: { name: string; email: string; password: string; consent: boolean }) {
   const email = input.email.trim().toLowerCase();
   if (input.name.trim().length < 2) throw new StoreError("Enter your name.");

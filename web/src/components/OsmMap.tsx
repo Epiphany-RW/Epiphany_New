@@ -51,7 +51,12 @@ interface Props {
   wheelZoom?: boolean;
   /** Let vertical swipes scroll the page (small embedded maps). */
   scrollFriendly?: boolean;
+  /** Group pins that would overlap into one count bubble; tapping it zooms in. */
+  cluster?: boolean;
 }
+
+/** Pins closer than this on screen (px) join one bubble. */
+const CLUSTER_PX = 40;
 
 const PIN_STYLE: Record<ListingType, string> = {
   event: "bg-gold text-gold-foreground",
@@ -61,7 +66,7 @@ const PIN_STYLE: Record<ListingType, string> = {
 const PIN_ICON = { event: Ticket, place: MapPin, item: ShoppingBag };
 
 export const OsmMap = forwardRef<OsmMapHandle, Props>(function OsmMap(
-  { center, zoom = 13, pins = [], selectedId, me, onPin, onTap, className, label, wheelZoom, scrollFriendly },
+  { center, zoom = 13, pins = [], selectedId, me, onPin, onTap, className, label, wheelZoom, scrollFriendly, cluster },
   ref,
 ) {
   const box = useRef<HTMLDivElement>(null);
@@ -89,24 +94,26 @@ export const OsmMap = forwardRef<OsmMapHandle, Props>(function OsmMap(
     });
   }, []);
 
-  useImperativeHandle(ref, () => ({
-    flyTo: (p, z) => setView((v) => ({ z: z ?? v.z, c: proj(p.lat, p.lng, z ?? v.z) })),
-    fit: (points, maxZoom = 15) => {
-      if (!points.length) return;
-      const el = box.current;
-      const w = (el?.clientWidth || 600) - 80;
-      const h = (el?.clientHeight || 400) - 80;
-      let z = maxZoom;
-      for (; z > MIN_Z; z--) {
-        const ps = points.map((p) => proj(p.lat, p.lng, z));
-        const xs = ps.map((p) => p.x), ys = ps.map((p) => p.y);
-        if (Math.max(...xs) - Math.min(...xs) <= w && Math.max(...ys) - Math.min(...ys) <= h) break;
-      }
+  const fit = useCallback((points: GeoPoint[], maxZoom = 15) => {
+    if (!points.length) return;
+    const el = box.current;
+    const w = (el?.clientWidth || 600) - 80;
+    const h = (el?.clientHeight || 400) - 80;
+    let z = maxZoom;
+    for (; z > MIN_Z; z--) {
       const ps = points.map((p) => proj(p.lat, p.lng, z));
       const xs = ps.map((p) => p.x), ys = ps.map((p) => p.y);
-      setView({ z, c: { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 } });
-    },
-  }), []);
+      if (Math.max(...xs) - Math.min(...xs) <= w && Math.max(...ys) - Math.min(...ys) <= h) break;
+    }
+    const ps = points.map((p) => proj(p.lat, p.lng, z));
+    const xs = ps.map((p) => p.x), ys = ps.map((p) => p.y);
+    setView({ z, c: { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 } });
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    flyTo: (p, z) => setView((v) => ({ z: z ?? v.z, c: proj(p.lat, p.lng, z ?? v.z) })),
+    fit,
+  }), [fit]);
 
   // Wheel zoom needs a non-passive listener to stop the page scrolling.
   useEffect(() => {
@@ -196,6 +203,20 @@ export const OsmMap = forwardRef<OsmMapHandle, Props>(function OsmMap(
   }
   const mePt = me ? proj(me.lat, me.lng, z) : null;
 
+  // Group pins that would sit on top of each other at this zoom. The selected pin always shows on its own.
+  const groups: { pins: MapPinData[]; x: number; y: number }[] = [];
+  for (const p of pins) {
+    const q = proj(p.lat, p.lng, z);
+    const g = cluster && p.id !== selectedId && z < MAX_Z
+      ? groups.find((g) => !g.pins.some((x) => x.id === selectedId) && Math.abs(g.x - q.x) < CLUSTER_PX && Math.abs(g.y - q.y) < CLUSTER_PX)
+      : undefined;
+    if (g) {
+      g.pins.push(p);
+      g.x += (q.x - g.x) / g.pins.length;
+      g.y += (q.y - g.y) / g.pins.length;
+    } else groups.push({ pins: [p], x: q.x, y: q.y });
+  }
+
   return (
     <div
       ref={box}
@@ -233,8 +254,25 @@ export const OsmMap = forwardRef<OsmMapHandle, Props>(function OsmMap(
             aria-hidden="true"
           />
         )}
-        {pins.map((p) => {
-          const q = proj(p.lat, p.lng, z);
+        {groups.map((g) => {
+          if (g.pins.length > 1) {
+            const pts = g.pins.map((p) => ({ lat: p.lat, lng: p.lng }));
+            return (
+              <button
+                key={g.pins.map((p) => p.id).join("|")}
+                type="button"
+                data-map-ui
+                aria-label={`${g.pins.length} listings close together. Zoom in to see them`}
+                onClick={() => fit(pts, Math.min(MAX_Z, z + 4))}
+                className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-navy text-sm font-bold text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+                style={{ left: g.x - x0, top: g.y - y0 }}
+              >
+                {g.pins.length}
+              </button>
+            );
+          }
+          const p = g.pins[0];
+          const q = { x: g.x, y: g.y };
           const Icon = PIN_ICON[p.type];
           const sel = p.id === selectedId;
           return (
@@ -246,7 +284,8 @@ export const OsmMap = forwardRef<OsmMapHandle, Props>(function OsmMap(
               aria-pressed={onPin ? sel : undefined}
               tabIndex={onPin ? 0 : -1}
               className={cn(
-                "group/pin absolute flex -translate-x-1/2 -translate-y-full flex-col items-center rounded-full pb-0.5 focus-visible:outline-none",
+                // 44px tap target around the 32px pin.
+                "group/pin absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-full flex-col items-center justify-end rounded-full pb-0.5 focus-visible:outline-none",
                 sel && "z-10",
               )}
               style={{ left: q.x - x0, top: q.y - y0 }}
@@ -267,11 +306,11 @@ export const OsmMap = forwardRef<OsmMapHandle, Props>(function OsmMap(
       </div>
 
       <div data-map-ui className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-lg border border-black/10 bg-white text-slate-900 shadow">
-        <button type="button" onClick={() => zoomTo(1)} className="flex h-10 w-10 items-center justify-center hover:bg-slate-100" aria-label="Zoom in">
+        <button type="button" onClick={() => zoomTo(1)} className="flex h-11 w-11 items-center justify-center hover:bg-slate-100" aria-label="Zoom in">
           <Plus className="h-4 w-4" aria-hidden="true" />
         </button>
         <span className="h-px bg-slate-200" />
-        <button type="button" onClick={() => zoomTo(-1)} className="flex h-10 w-10 items-center justify-center hover:bg-slate-100" aria-label="Zoom out">
+        <button type="button" onClick={() => zoomTo(-1)} className="flex h-11 w-11 items-center justify-center hover:bg-slate-100" aria-label="Zoom out">
           <Minus className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>

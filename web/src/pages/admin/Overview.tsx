@@ -59,7 +59,7 @@ export default function Overview() {
               <StatTile label="Bookings" value={s.bookings} sub={`${s.bookings7d} in the last 7 days`} to="/admin/bookings" />
               <StatTile label="Events this week" value={s.eventsThisWeek} sub={`${s.eventsThisMonth} in the next 30 days`} />
               <StatTile
-                label="From the scraper, 24 h"
+                label="Scraped, last 24 hours"
                 value={s.scraped24h}
                 sub={s.lastRun ? `Last run ${ago(s.lastRun.at)}, ${RUN_WORD[s.lastRun.status]}` : s.lastScrapedAt ? `Last import ${ago(s.lastScrapedAt)}` : "No runs yet"}
                 to="/admin/scraper"
@@ -70,7 +70,35 @@ export default function Overview() {
 
           <section aria-labelledby="ov-listings">
             <h2 id="ov-listings" className="mb-3 text-lg font-semibold">Listings</h2>
-            <div className="overflow-x-auto rounded-xl border border-border">
+            {/* Phones: one card per type, every status visible (the table doesn't fit). */}
+            <ul className="grid gap-3 md:hidden">
+              {TYPE_ORDER.map((t) => {
+                const r = s.listings[t];
+                const cells: [string, number, string | null][] = [
+                  ["Live", r.live, null],
+                  ["Waiting for review", r.pending, r.pending ? "/admin/review" : null],
+                  ["Needs a photo", r.needs_photo, r.needs_photo ? `/admin/listings?type=${t}&status=needs_photo` : null],
+                  ["Taken down", r.removed, null],
+                  ["Needs fixes", r.other, null],
+                ];
+                return (
+                  <li key={t} className="rounded-xl border border-border bg-card p-4">
+                    <Link to={`/admin/listings?type=${t}`} className="inline-flex min-h-11 items-center font-semibold hover:text-gold hover:underline">{TYPES[t].plural}</Link>
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm tabular-nums">
+                      {cells.map(([label, n, to]) => (
+                        <div key={label} className="flex items-baseline justify-between gap-2">
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className={label === "Waiting for review" && n ? "font-semibold text-gold" : "font-medium"}>
+                            {to ? <Link to={to} className="hover:underline">{n}</Link> : n}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-xl border border-border md:block">
               <table className="w-full min-w-[420px] text-left text-sm">
                 <caption className="sr-only">Listings by type and status</caption>
                 <thead className="bg-card text-xs text-muted-foreground">

@@ -15,18 +15,33 @@ import { CATEGORIES, TYPES, TYPE_ORDER } from "@/lib/constants";
 import { fmtDay } from "@/lib/format";
 import { PUBLIC_SITE_URL } from "@/lib/site";
 import { adminDeleteHomeSection, adminHomeSections, adminReorderHomeSections, adminSaveHomeSection, listListings } from "@/lib/store";
+import { sectionListings } from "@/lib/home";
 import { HOME_PICK_MAX, isPastEvent } from "@/lib/store-core";
 import type { HomeSection, HomeSort, Listing, ListingType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AdminPage } from "./AdminShell";
 
-const SORT_LABEL: Record<HomeSort, string> = { soonest: "Soonest first (nearest first for places and items)", newest: "Newest first", popular: "Most viewed (last 30 days)" };
+/** The "soonest" order means different things per type: events by date, places and items nearest the visitor. */
+function sortLabel(sort: HomeSort, type: ListingType | null): string {
+  if (sort === "newest") return "Newest first";
+  if (sort === "popular") return "Most viewed";
+  if (type === "event") return "Soonest first";
+  if (type) return "Nearest first";
+  return "Soonest events, then nearest";
+}
+function sortHelp(sort: HomeSort, type: ListingType | null): string {
+  if (sort === "newest") return "Most recently added first.";
+  if (sort === "popular") return "Most viewed in the last 30 days. Ties go to the newest.";
+  if (type === "event") return "Events by start date; ended events never show.";
+  if (type) return "Nearest the visitor first when they share their location; otherwise the usual order.";
+  return "Events by start date first, then places and items nearest the visitor.";
+}
 
 function describe(s: HomeSection): string {
   const what = s.kind === "featured" ? "Carousel" : "Row";
   if (s.mode === "pick") return `${what}, hand-picked: ${s.listingIds.length} ${s.listingIds.length === 1 ? "listing" : "listings"}`;
   const type = s.autoType ? TYPES[s.autoType].plural.toLowerCase() : "all listings";
-  return `${what}, automatic: ${type}${s.autoCategory ? ` in ${s.autoCategory}` : ""}, ${SORT_LABEL[s.autoSort].split(" (")[0].toLowerCase()}, up to ${s.maxItems}`;
+  return `${what}, automatic: ${type}${s.autoCategory ? ` in ${s.autoCategory}` : ""}, ${sortLabel(s.autoSort, s.autoType).toLowerCase()}, up to ${s.maxItems}`;
 }
 
 /** Only one carousel shows. Returns the other enabled carousel that blocks turning this one on, if any. */
@@ -34,6 +49,8 @@ const otherCarousel = (s: HomeSection, all: HomeSection[]) => (s.kind === "featu
 
 export default function Homepage() {
   const q = useStoreQuery(() => adminHomeSections(), []);
+  // Every listing, to say which sections are empty for visitors right now. Optional: the list works without it.
+  const listings = useStoreQuery(() => listListings({ includeHidden: true }).catch(() => null), []);
   const { confirm, dialog } = useConfirm();
   const [editing, setEditing] = useState<{ section: HomeSection; isNew: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -78,10 +95,10 @@ export default function Homepage() {
       subtitle="What visitors see on the home page, top to bottom. Changes go live straight away. A carousel always shows first; only live listings and events that haven't ended ever appear."
       actions={
         <>
-          <Button asChild variant="outline" size="sm" className="min-h-10">
+          <Button asChild variant="outline" size="sm" className="min-h-11">
             <a href={`${PUBLIC_SITE_URL}/`} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" />Preview on the live site</a>
           </Button>
-          <Button type="button" variant="gold" size="sm" className="min-h-10" onClick={add} disabled={q.loading || !!q.error}><Plus aria-hidden="true" />Add a section</Button>
+          <Button type="button" variant="gold" size="sm" className="min-h-11" onClick={add} disabled={q.loading || !!q.error}><Plus aria-hidden="true" />Add a section</Button>
         </>
       }
     >
@@ -109,6 +126,13 @@ export default function Homepage() {
                     <span className="truncate">{s.title}</span>
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">{describe(s)}</p>
+                  {listings.data && sectionListings(s, listings.data, {}, null).length === 0 && (
+                    <p className="mt-1">
+                      <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        {s.kind === "row" && s.mode === "auto" && s.autoType && !s.autoCategory ? "Empty now: signed-in visitors see an invite to post" : "Empty now: hidden"}
+                      </span>
+                    </p>
+                  )}
                   {s.subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{s.subtitle}</p>}
                 </div>
                 <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1">
@@ -116,14 +140,14 @@ export default function Homepage() {
                     <Switch id={switchId} checked={s.enabled} onCheckedChange={(on) => toggle(s, on)} disabled={busy === s.id} />
                     <Label htmlFor={switchId} className="text-sm">{s.enabled ? "On" : "Off"}<span className="sr-only">: show {s.title} on the home page</span></Label>
                   </div>
-                  <Button type="button" variant="ghost" size="icon" className="h-10 w-10" onClick={() => move(i, -1)} disabled={i === 0 || !!busy} aria-label={`Move ${s.title} up`}><ArrowUp aria-hidden="true" /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="h-10 w-10" onClick={() => move(i, 1)} disabled={i === sections.length - 1 || !!busy} aria-label={`Move ${s.title} down`}><ArrowDown aria-hidden="true" /></Button>
-                  <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => setEditing({ section: s, isNew: false })}><Pencil aria-hidden="true" />Edit</Button>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => move(i, -1)} disabled={i === 0 || !!busy} aria-label={`Move ${s.title} up`}><ArrowUp aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => move(i, 1)} disabled={i === sections.length - 1 || !!busy} aria-label={`Move ${s.title} down`}><ArrowDown aria-hidden="true" /></Button>
+                  <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setEditing({ section: s, isNew: false })}><Pencil aria-hidden="true" />Edit</Button>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-10 w-10 text-red-700 hover:bg-destructive/15 hover:text-red-800 dark:text-red-300 dark:hover:text-red-200"
+                    className="text-red-700 hover:bg-destructive/15 hover:text-red-800 dark:text-red-300 dark:hover:text-red-200"
                     aria-label={`Delete ${s.title}`}
                     onClick={() =>
                       confirm({
@@ -178,8 +202,8 @@ function SectionEditor({ section, isNew, all, onClose }: { section: HomeSection;
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto border-border bg-card">
-        <form onSubmit={submit} className="space-y-5">
+      <DialogContent className="max-w-2xl border-border bg-card pb-0">
+        <form onSubmit={submit} className="min-w-0 space-y-5">
           <DialogHeader className="text-left">
             <DialogTitle>{isNew ? "Add a section" : `Edit "${section.title}"`}</DialogTitle>
             <DialogDescription>Saved changes show on the home page straight away.</DialogDescription>
@@ -227,9 +251,10 @@ function SectionEditor({ section, isNew, all, onClose }: { section: HomeSection;
                 </select>
               </Field>
               <Field id={`${id}-sort`} label="Order">
-                <select id={`${id}-sort`} value={s.autoSort} onChange={(e) => set("autoSort", e.target.value as HomeSort)} className={selectCls}>
-                  {(Object.keys(SORT_LABEL) as HomeSort[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
+                <select id={`${id}-sort`} value={s.autoSort} onChange={(e) => set("autoSort", e.target.value as HomeSort)} className={selectCls} aria-describedby={`${id}-sort-help`}>
+                  {(["soonest", "newest", "popular"] as HomeSort[]).map((k) => <option key={k} value={k}>{sortLabel(k, s.autoType)}</option>)}
                 </select>
+                <p id={`${id}-sort-help`} className="text-xs text-muted-foreground">{sortHelp(s.autoSort, s.autoType)}</p>
               </Field>
               <Field id={`${id}-max`} label={`How many (1 to ${HOME_PICK_MAX})`}>
                 <Input id={`${id}-max`} type="number" inputMode="numeric" min={1} max={HOME_PICK_MAX} value={s.maxItems} onChange={(e) => set("maxItems", Math.round(Number(e.target.value)) || 1)} />
@@ -245,7 +270,7 @@ function SectionEditor({ section, isNew, all, onClose }: { section: HomeSection;
           </div>
 
           {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="sticky bottom-0 -mx-6 gap-2 border-t border-border bg-card px-6 py-3 sm:gap-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
             <Button type="submit" variant="gold" disabled={busy}>
               {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
@@ -269,16 +294,26 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
+/** Why a picked listing doesn't show on the home page. */
+function goneReason(l: Listing | undefined): string {
+  if (!l) return "Deleted: it can't show. Remove it from the list.";
+  if (l.status === "live") return l.type === "event" ? "Ended: hidden on the home page." : "Taken down: hidden on the home page.";
+  const why = { pending: "Waiting for review", needs_photo: "Needs a photo", rejected: "Needs fixes" }[l.status as string] ?? "Taken down";
+  return `${why}: hidden on the home page.`;
+}
+
 /** Hand-picked listings: search live listings, add, reorder, remove. */
 function Picker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) => void }) {
   const id = useId();
+  // Public listings to pick from; every listing (hidden ones too) to name the picked ones that don't show.
   const live = useStoreQuery(() => listListings(), []);
+  const every = useStoreQuery(() => listListings({ includeHidden: true }).catch(() => null), []);
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(8);
   useEffect(() => setShown(8), [q]);
   const now = Date.now();
   const pool = (live.data ?? []).filter((l) => l.status === "live" && !isPastEvent(l, now));
-  const byId = new Map((live.data ?? []).map((l) => [l.id, l]));
+  const byId = new Map([...(every.data ?? []), ...(live.data ?? [])].map((l) => [l.id, l]));
   const needle = q.trim().toLowerCase();
   const results = pool.filter((l) => !ids.includes(l.id) && (!needle || `${l.title} ${l.location?.name ?? ""} ${l.category}`.toLowerCase().includes(needle)));
   const full = ids.length >= HOME_PICK_MAX;
@@ -303,15 +338,15 @@ function Picker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =>
               const l = byId.get(lid);
               const gone = !l || !pool.includes(l);
               return (
-                <li key={lid} className="flex items-center gap-2 rounded-lg border border-border bg-background/50 p-2">
+                <li key={lid} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background/50 p-2">
                   {l ? <ListingImage listing={l} sizes="48px" className="h-10 w-12 shrink-0 rounded" alt="" /> : <span className="h-10 w-12 shrink-0 rounded bg-secondary" aria-hidden="true" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{l?.title ?? "Deleted listing"}</p>
-                    {gone && <p className="text-xs text-amber-800 dark:text-amber-300">Not live or ended: hidden on the home page.</p>}
+                    {gone && <p className="text-xs text-amber-800 dark:text-amber-300">{goneReason(l)}</p>}
                   </div>
-                  <Button type="button" variant="ghost" size="icon" className="h-10 w-10" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${l?.title ?? "this"} up`}><ArrowUp aria-hidden="true" /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="h-10 w-10" onClick={() => move(i, 1)} disabled={i === ids.length - 1} aria-label={`Move ${l?.title ?? "this"} down`}><ArrowDown aria-hidden="true" /></Button>
-                  <Button type="button" variant="ghost" size="icon" className="h-10 w-10" onClick={() => onChange(ids.filter((x) => x !== lid))} aria-label={`Remove ${l?.title ?? "this"}`}><X aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${l?.title ?? "this"} up`}><ArrowUp aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => move(i, 1)} disabled={i === ids.length - 1} aria-label={`Move ${l?.title ?? "this"} down`}><ArrowDown aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => onChange(ids.filter((x) => x !== lid))} aria-label={`Remove ${l?.title ?? "this"}`}><X aria-hidden="true" /></Button>
                 </li>
               );
             })}
@@ -332,13 +367,13 @@ function Picker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =>
         ) : (
           <ul className="mt-2 space-y-1.5">
             {results.slice(0, shown).map((l: Listing) => (
-              <li key={l.id} className="flex items-center gap-2 rounded-lg border border-border p-2">
+              <li key={l.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-border p-2">
                 <ListingImage listing={l} sizes="48px" className="h-10 w-12 shrink-0 rounded" alt="" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{l.title}</p>
                   <p className="truncate text-xs text-muted-foreground">{TYPES[l.type].label}{l.type === "event" && l.date ? ` · ${fmtDay(l.date)}` : ""}{l.location?.name ? ` · ${l.location.name}` : ""}</p>
                 </div>
-                <Button type="button" variant="outline" size="sm" className="min-h-10" disabled={full} onClick={() => onChange([...ids, l.id])} aria-label={`Add ${l.title}`}>
+                <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={full} onClick={() => onChange([...ids, l.id])} aria-label={`Add ${l.title}`}>
                   <Plus aria-hidden="true" />Add
                 </Button>
               </li>
@@ -346,7 +381,7 @@ function Picker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =>
           </ul>
         )}
         {results.length > shown && (
-          <Button type="button" variant="ghost" size="sm" className="mt-2 min-h-10" onClick={() => setShown((n) => n + 8)}>Show more ({results.length - shown} left)</Button>
+          <Button type="button" variant="ghost" size="sm" className="mt-2 min-h-11" onClick={() => setShown((n) => n + 8)}>Show more ({results.length - shown} left)</Button>
         )}
       </section>
     </div>

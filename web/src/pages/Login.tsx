@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, Info, Loader2, Lock, Mail, ShieldCheck, Store, User as UserIcon } from "lucide-react";
+import { ForgotPasswordForm, ForgotPasswordLink } from "@/components/ForgotPassword";
 import { Layout } from "@/components/Layout";
 import { LogoMark } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
@@ -21,11 +22,11 @@ function PasswordField({ id, value, onChange, autoComplete, placeholder }: { id:
   return (
     <div className="relative">
       <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <Input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder={placeholder} className="pl-9 pr-11" required />
+      <Input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder={placeholder} className="pl-9 pr-12" required />
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+        className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
         aria-label={show ? "Hide password" : "Show password"}
       >
         {show ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -50,6 +51,8 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
+  // "Forgot password?" swaps the sign-in form for the reset request (?forgot=1 opens it directly).
+  const [forgot, setForgot] = useState(params.get("forgot") === "1");
 
   if (user && !busy) return <Navigate to={next ?? HOME} replace />;
 
@@ -140,10 +143,14 @@ export default function Login() {
               </p>
             )}
             <div className="rounded-2xl border border-border bg-card p-6 shadow-2xl md:p-8">
+              {forgot ? (
+                <ForgotPasswordForm initialEmail={email} onBack={() => { setForgot(false); setError(null); }} />
+              ) : (
+              <>
               <Tabs value={mode} onValueChange={switchMode}>
-                <TabsList className={`${__ADMIN_SITE__ ? "hidden" : "grid"} h-12 w-full grid-cols-2 rounded-xl bg-secondary p-1`}>
-                  <TabsTrigger value="signin" className="min-h-10 rounded-lg data-[state=active]:bg-background">Sign in</TabsTrigger>
-                  <TabsTrigger value="signup" className="min-h-10 rounded-lg data-[state=active]:bg-background">Create account</TabsTrigger>
+                <TabsList className={`${__ADMIN_SITE__ ? "hidden" : "grid"} h-auto w-full grid-cols-2 rounded-xl bg-secondary p-1`}>
+                  <TabsTrigger value="signin" className="rounded-lg data-[state=active]:bg-background">Sign in</TabsTrigger>
+                  <TabsTrigger value="signup" className="rounded-lg data-[state=active]:bg-background">Create account</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="signin" className="mt-6">
@@ -161,6 +168,7 @@ export default function Login() {
                       <Label htmlFor="in-pw">Password</Label>
                       <PasswordField id="in-pw" value={password} onChange={setPassword} autoComplete="current-password" placeholder="Your password" />
                     </div>
+                    <ForgotPasswordLink onClick={() => { setForgot(true); setError(null); }} />
                     {error && mode === "signin" && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
                     <Button type="submit" variant="gold" size="lg" className="w-full" disabled={!!busy}>
                       {busy === "signin" && <Loader2 className="animate-spin" aria-hidden="true" />}
@@ -220,6 +228,8 @@ export default function Login() {
                     <Link to="/privacy" target="_blank" className="font-semibold text-gold underline">privacy policy</Link>.
                   </p>
                 </div>
+              )}
+              </>
               )}
             </div>
 

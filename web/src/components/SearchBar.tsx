@@ -21,15 +21,15 @@ export function SearchBar({ className, size = "md" }: { className?: string; size
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search events, places, crafts..."
+          placeholder="Events, places, crafts"
           enterKeyHint="search"
           className={cn(
             "w-full rounded-lg bg-transparent pl-9 pr-2 text-base text-foreground placeholder:text-muted-foreground focus:outline-none",
-            size === "lg" ? "h-12" : "h-10",
+            size === "lg" ? "h-12" : "h-11",
           )}
         />
       </div>
-      <button type="submit" className={cn("rounded-lg bg-gold px-4 font-semibold text-gold-foreground hover:bg-gold/90 sm:px-6", size === "lg" ? "h-12" : "h-10")}>
+      <button type="submit" className={cn("rounded-lg bg-gold px-4 font-semibold text-gold-foreground hover:bg-gold/90 sm:px-6", size === "lg" ? "h-12" : "h-11")}>
         Search
       </button>
     </form>

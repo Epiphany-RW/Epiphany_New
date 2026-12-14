@@ -126,7 +126,7 @@
   .pb-nav {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     .pb-nav {
       padding-bottom: 0;
     }

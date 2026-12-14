@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3, BookOpen, Bot, CalendarCheck, ExternalLink, ImageOff, LayoutDashboard, LayoutTemplate, ListChecks, LogOut, Menu, ShieldCheck, Store, Upload, Users as UsersIcon,
+  BarChart3, BookOpen, Bot, CalendarCheck, ExternalLink, ImageOff, LayoutDashboard, LayoutTemplate, ListChecks, LogOut, Menu, Store, Upload, Users as UsersIcon,
 } from "lucide-react";
 import { BackButton } from "@/components/BackButton";
 import { ThemeChoices } from "@/components/ThemeToggle";
@@ -110,7 +110,7 @@ export function AdminFrame({ title, children, bottomPad, back }: { title?: strin
         href={PUBLIC_SITE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
       >
         <ExternalLink className="h-4 w-4" aria-hidden="true" />
         Open the live site
@@ -127,7 +127,7 @@ export function AdminFrame({ title, children, bottomPad, back }: { title?: strin
       <button
         type="button"
         onClick={onSignOut}
-        className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
       >
         <LogOut className="h-4 w-4" aria-hidden="true" />
         Sign out
@@ -161,11 +161,10 @@ export function AdminFrame({ title, children, bottomPad, back }: { title?: strin
           <Menu className="h-5 w-5" />
         </button>
         {brand}
-        <ShieldCheck className="ml-auto h-5 w-5 text-gold" aria-hidden="true" />
       </header>
       {/* Phone menu: a real dialog (Escape closes it, focus stays inside). */}
       <Sheet open={menu} onOpenChange={setMenu}>
-        <SheetContent side="left" className="flex w-72 max-w-[85vw] flex-col border-border bg-card px-3 py-4 lg:hidden [&>button]:right-3 [&>button]:top-5 [&>button]:flex [&>button]:h-10 [&>button]:w-10 [&>button]:items-center [&>button]:justify-center">
+        <SheetContent side="left" className="flex w-72 max-w-[85vw] flex-col border-border bg-card px-3 py-4 lg:hidden [&>button]:right-3 [&>button]:top-5 [&>button]:flex [&>button]:h-11 [&>button]:w-11 [&>button]:items-center [&>button]:justify-center">
           <SheetTitle className="sr-only">Admin menu</SheetTitle>
           <SheetDescription className="sr-only">The admin sections and your account.</SheetDescription>
           <div className="mb-4 flex items-center px-2 pr-12">{brand}</div>

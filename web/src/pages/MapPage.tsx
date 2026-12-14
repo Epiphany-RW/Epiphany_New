@@ -1,47 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronRight, Loader2, LocateFixed, MapPin, X } from "lucide-react";
+import { ChevronRight, List, Loader2, LocateFixed, Map as MapIcon, MapPin, X } from "lucide-react";
 import { Chip } from "@/components/Chip";
 import { Layout } from "@/components/Layout";
 import { LoadError } from "@/components/LoadError";
-import { priceLabel } from "@/components/ListingCard";
-import { ListingImage } from "@/components/ListingImage";
+import { ListingRow } from "@/components/ListingRow";
 import { OsmMap, type OsmMapHandle } from "@/components/OsmMap";
 import { Button } from "@/components/ui/button";
 import { usePosition, useStoreQuery } from "@/hooks/use-store";
-import { CATEGORY_ICON, KIGALI, RWANDA, TYPES } from "@/lib/constants";
-import { fmtDay, fmtKm, fmtWhen, km } from "@/lib/format";
+import { KIGALI, RWANDA, TYPES } from "@/lib/constants";
 import { listListings } from "@/lib/store";
-import type { GeoPoint, Listing, ListingType } from "@/lib/types";
+import type { Listing, ListingType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const hasPoint = (l: Listing): l is Listing & { location: { name: string; lat: number; lng: number } } =>
   l.location?.lat != null && l.location.lng != null;
-
-function Row({ l, pos, active, onSelect }: { l: Listing; pos: GeoPoint | null; active?: boolean; onSelect?: () => void }) {
-  const Icon = CATEGORY_ICON[l.category] ?? TYPES[l.type].icon;
-  const dist = pos && hasPoint(l) ? fmtKm(km(pos, { lat: l.location.lat, lng: l.location.lng })) : null;
-  const price = priceLabel(l);
-  return (
-    <div className={cn("flex gap-3 rounded-xl border p-2.5 transition-colors", active ? "border-gold bg-gold/10" : "border-border bg-card hover:border-primary/60")}>
-      <ListingImage listing={l} className="h-20 w-24 shrink-0 rounded-lg" sizes="96px" alt="" />
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5 text-gold" aria-hidden="true" />{l.category}</p>
-        {onSelect ? (
-          <button type="button" onClick={onSelect} className="block w-full truncate text-left font-semibold hover:underline">{l.title}</button>
-        ) : (
-          <p className="truncate font-semibold">{l.title}</p>
-        )}
-        <p className="truncate text-sm text-muted-foreground">
-          {l.type === "event" && l.date ? `${l.endsAt ? fmtWhen(l) : fmtDay(l.date)}, ` : ""}
-          {l.location?.name}
-          {dist ? ` (${dist})` : ""}
-        </p>
-        {price && <p className="text-sm font-medium text-gold">{price}</p>}
-      </div>
-    </div>
-  );
-}
 
 export default function MapPage() {
   const [params, setParams] = useSearchParams();
@@ -50,6 +23,8 @@ export default function MapPage() {
   const { data, loading, error: loadError, reload } = useStoreQuery(() => listListings(), []);
   const { pos, locating, error, toggle } = usePosition();
   const [selected, setSelected] = useState<string | null>(null);
+  // Phones: the map or the list, one at a time (desktop shows both).
+  const [view, setView] = useState<"map" | "list">("map");
   const map = useRef<OsmMapHandle>(null);
 
   const shown = useMemo(() => (data ?? []).filter(hasPoint).filter((l) => type === "all" || l.type === type), [data, type]);
@@ -80,9 +55,10 @@ export default function MapPage() {
   };
 
   return (
-    <Layout title="Map" back footer={false}>
+    // A bottom-nav tab, so no Back row.
+    <Layout title="Map" footer={false}>
       <h1 className="sr-only">Map of listings</h1>
-      <div className="flex h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] flex-col md:h-[calc(100dvh-4rem)] md:flex-row">
+      <div className="flex h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] flex-col md:flex-row lg:h-[calc(100dvh-4rem)]">
         {/* Side panel (desktop) / filter bar (mobile). */}
         <div className="z-10 flex shrink-0 flex-col border-b border-border bg-background md:w-[380px] md:border-b-0 md:border-r">
           <div className="space-y-3 p-3 md:p-4">
@@ -92,12 +68,30 @@ export default function MapPage() {
               ))}
             </div>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={nearMe} disabled={locating}>
+              <Button type="button" variant="outline" className="px-3" onClick={() => { setView("map"); void nearMe(); }} disabled={locating}>
                 {locating ? <Loader2 className="animate-spin" aria-hidden="true" /> : <LocateFixed aria-hidden="true" />}
                 Near me
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => map.current?.flyTo(KIGALI, 13)}>Kigali</Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => map.current?.flyTo(RWANDA, 8)}>All Rwanda</Button>
+              <Button type="button" variant="outline" className="px-3" onClick={() => { setView("map"); map.current?.flyTo(KIGALI, 13); }}>Kigali</Button>
+              <Button type="button" variant="outline" className="px-3" onClick={() => { setView("map"); map.current?.flyTo(RWANDA, 8); }}>All Rwanda</Button>
+            </div>
+            {/* Phones: switch between the map and the list of the same results. */}
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-secondary/60 p-1 md:hidden" role="group" aria-label="Show as">
+              {(["map", "list"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors",
+                    view === v ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {v === "map" ? <MapIcon className="h-4 w-4" aria-hidden="true" /> : <List className="h-4 w-4" aria-hidden="true" />}
+                  {v === "map" ? "Map" : `List (${loading ? "..." : shown.length})`}
+                </button>
+              ))}
             </div>
             {error && <p className="text-xs text-red-700 dark:text-red-300" role="alert">{error}</p>}
             <p className="hidden text-sm text-muted-foreground md:block" aria-live="polite">
@@ -105,10 +99,12 @@ export default function MapPage() {
             </p>
           </div>
           {loadError && <LoadError title="The map listings didn't load" message={loadError} onRetry={reload} className="mx-3 mb-3 md:mx-4" />}
-          <ul className="hidden flex-1 space-y-2 overflow-y-auto px-4 pb-4 md:block">
+          <ul className={cn("min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-4 md:block md:px-4", view === "list" ? "block" : "hidden")}>
             {shown.map((l) => (
               <li key={l.id} id={`map-row-${l.id}`}>
-                <Row l={l} pos={pos} active={l.id === selected} onSelect={() => select(l.id)} />
+                {/* Desktop: pick it on the map. Phone list: open it (the map isn't on screen). */}
+                <ListingRow l={l} pos={pos} active={l.id === selected} trip={false} className="hidden md:flex" onSelect={() => select(l.id)} />
+                <ListingRow l={l} pos={pos} className="md:hidden" to={`/listing/${encodeURIComponent(l.id)}`} />
               </li>
             ))}
             {!loading && !loadError && !shown.length && (
@@ -119,7 +115,7 @@ export default function MapPage() {
           </ul>
         </div>
 
-        <div className="relative min-h-0 flex-1">
+        <div className={cn("relative min-h-0 flex-1", view === "list" && "hidden md:block")}>
           <OsmMap
             ref={map}
             className="h-full w-full"
@@ -129,6 +125,7 @@ export default function MapPage() {
             selectedId={selected}
             me={pos}
             onPin={select}
+            cluster
             wheelZoom
             label="Map of events, places and shops"
           />
@@ -145,7 +142,7 @@ export default function MapPage() {
           {sel && (
             <div className="absolute inset-x-3 bottom-3 z-10 animate-in fade-in-0 slide-in-from-bottom-4 md:left-auto md:right-4 md:w-96">
               <div className="relative rounded-2xl border border-border bg-card p-2 shadow-2xl">
-                <Row l={sel} pos={pos} />
+                <ListingRow l={sel} pos={pos} trip={false} />
                 <div className="mt-2 flex gap-2 px-1 pb-1">
                   <Button asChild variant="gold" className="flex-1">
                     <Link to={`/listing/${encodeURIComponent(sel.id)}`}>View details <ChevronRight aria-hidden="true" /></Link>

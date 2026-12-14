@@ -29,14 +29,43 @@ export function bookingHost(url: string | null | undefined): string | null {
 /** The usable link of a listing, or null. */
 export const bookingLinkOf = (l: Pick<Listing, "bookingUrl">) => (isBookingUrl(l.bookingUrl) ? l.bookingUrl.trim() : null);
 
-/** Button text for the official link: events by price, everything else "Book". */
-export function bookingLabel(l: Pick<Listing, "type" | "price"> & Partial<Pick<Listing, "bookingNote">>, short = false): string {
-  if (l.type === "event") return l.price === 0 ? "Register" : "Get tickets";
-  // A free place, or one you apply to visit, isn't "booked": say what the page is for.
+/**
+ * Button text for the official link. With `host` it names the site:
+ * "Book on kgm.rw" when people must book, "Official site: irembo.gov.rw" for a
+ * free place or one you apply to visit, "Get tickets on ticqet.rw" for events.
+ * short: the phone bar's one-word version.
+ */
+export function bookingLabel(l: Pick<Listing, "type" | "price"> & Partial<Pick<Listing, "bookingNote">>, short = false, host?: string | null): string {
+  const on = (verb: string) => (host ? `${verb} on ${host}` : `${verb} on the official site`);
+  if (l.type === "event") {
+    const verb = l.price === 0 ? "Register" : "Get tickets";
+    return short ? verb : on(verb);
+  }
   const note = l.bookingNote?.trim() ?? "";
-  if (l.type === "place" && FREE_OR_APPLY.test(note)) return short ? "Visit info" : "Visit info on the official site";
-  if (l.type === "place" && note && !AHEAD.test(note)) return short ? "Plan visit" : "Plan your visit on the official site";
-  return short ? "Book" : "Book on the official site";
+  if (l.type === "place" && !needsBookingAhead(l) && note) {
+    // A free place, or one you apply to visit, isn't "booked": point at the site itself.
+    if (FREE_OR_APPLY.test(note)) return short ? "Official site" : host ? `Official site: ${host}` : "Official site";
+    return short ? "Plan visit" : on("Plan your visit");
+  }
+  return short ? "Book" : on("Book");
+}
+
+/** Free to visit: the price range says so, or the booking note starts with "Free". */
+export function isFreeEntry(l: Pick<Listing, "type" | "price"> & Partial<Pick<Listing, "priceRange" | "bookingNote">>): boolean {
+  if (l.price === 0) return true;
+  if (l.type !== "place") return false;
+  if (/^free\b/i.test(l.priceRange?.trim() ?? "")) return true;
+  return /^\s*free\b|\bfree (entry|entrance|of charge|to visit)\b/i.test(l.bookingNote ?? "");
+}
+
+/** Short line for the facts grid; the full booking note shows once, in the booking area. */
+export function bookingFact(l: Pick<Listing, "type" | "price"> & Partial<Pick<Listing, "bookingNote">>, hasLink: boolean): string | null {
+  const note = l.bookingNote?.trim() ?? "";
+  if (needsBookingAhead(l)) return "Book ahead";
+  if (l.type === "place" && /\bappl(y|ication)\b/i.test(note)) return "Apply before you visit";
+  if (l.type === "event" && hasLink) return l.price === 0 ? "Register online" : "Tickets sold online";
+  if (l.type !== "event" && hasLink && !FREE_OR_APPLY.test(note)) return "Book online";
+  return null;
 }
 
 const FREE_OR_APPLY = /\b(free( entry| entrance| to visit| of charge)?|no (fee|charge)|appl(y|ication)|request (a )?visit|permission)\b/i;
