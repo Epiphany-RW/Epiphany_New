@@ -7,11 +7,15 @@
  * checkout; a small notice shows in development when that happens.
  */
 import { supabaseConfigured } from "./env";
-import { type Backend, StoreError, type TestAccount } from "./store-core";
+import { type Backend, StoreError, type TestAccount, type TrackInput, type TripStore } from "./store-core";
 import { localBackend } from "./store-local";
-import type { AdminBooking, AdminStats, AdminUser, Booking, Listing, OperatorProfile, ModerationResult, Role, ScrapeRun, ScrapeSettings, ScrapeSource, User } from "./types";
+import { guestTrip, hasGuestTrip } from "./trip-local";
+import type {
+  AdminBooking, AdminStats, AdminUser, Booking, HomeSection, Listing, ListingBreakdown, ListingDay, ListingPerson, ListingStats, OperatorProfile,
+  ModerationResult, OwnerListingStats, Role, ScrapeRun, ScrapeSettings, ScrapeSource, SharedTrip, Trip, TripItem, User,
+} from "./types";
 
-export { NeedsEmailConfirmation, StoreError, subscribe, getVersion, getSavedPosition, clearPosition, locate } from "./store-core";
+export { NeedsEmailConfirmation, StoreError, subscribe, getVersion, getSavedPosition, clearPosition, locate, DEFAULT_HOME_SECTIONS } from "./store-core";
 export type { TestAccount } from "./store-core";
 
 // The Supabase client is only downloaded when the keys are set.
@@ -111,3 +115,60 @@ export const moderationAvailable = (): boolean => backend().moderationAvailable;
 export const moderateListing = (id: string): Promise<ModerationResult> => backend().moderateListing(id);
 export const markModerationUnavailable = (id: string): Promise<void> => backend().markModerationUnavailable(id);
 export const adminRemovePhoto = (id: string): Promise<void> => backend().adminRemovePhoto(id);
+
+/* ── Homepage sections ────────────────────────────────────────────────────── */
+export const homeSections = (): Promise<HomeSection[]> => backend().homeSections();
+export const listingPopularity = (): Promise<Record<string, number>> => backend().listingPopularity();
+export const adminHomeSections = (): Promise<HomeSection[]> => backend().adminHomeSections();
+export const adminSaveHomeSection = (s: HomeSection, isNew: boolean): Promise<void> => backend().adminSaveHomeSection(s, isNew);
+export const adminDeleteHomeSection = (id: string): Promise<void> => backend().adminDeleteHomeSection(id);
+export const adminReorderHomeSections = (ids: string[]): Promise<void> => backend().adminReorderHomeSections(ids);
+
+/* ── Listing analytics ────────────────────────────────────────────────────── */
+/** Use track() from lib/analytics.ts, which fills in the session, referrer and device. Never throws. */
+export const trackListingEvent = (e: TrackInput): Promise<void> => (active ? active.trackListingEvent(e) : Promise.resolve());
+export const adminListingStats = (fromIso: string, toIso: string): Promise<ListingStats[]> => backend().adminListingStats(fromIso, toIso);
+export const adminListingDaily = (id: string, fromIso: string, toIso: string): Promise<ListingDay[]> => backend().adminListingDaily(id, fromIso, toIso);
+export const adminListingBreakdown = (id: string, fromIso: string, toIso: string): Promise<ListingBreakdown> => backend().adminListingBreakdown(id, fromIso, toIso);
+export const adminListingPeople = (id: string, fromIso: string, toIso: string): Promise<ListingPerson[]> => backend().adminListingPeople(id, fromIso, toIso);
+export const ownerListingStats = (fromIso: string, toIso: string): Promise<OwnerListingStats[]> => backend().ownerListingStats(fromIso, toIso);
+
+/* ── My trip ──────────────────────────────────────────────────────────────── */
+/** Signed in: the account's trip. Signed out: the plan kept in this browser. */
+const trips = (): TripStore => (currentUser() ? backend() : guestTrip);
+export const getMyTrip = (): Promise<Trip | null> => trips().getMyTrip();
+export const saveTripDetails = (d: { title: string; startDate: string | null; endDate: string | null }): Promise<Trip> => trips().saveTripDetails(d);
+export const updateTripItem = (id: string, patch: Partial<Pick<TripItem, "day" | "startTime" | "note" | "position">>): Promise<void> => trips().updateTripItem(id, patch);
+export const removeTripItem = (id: string): Promise<void> => trips().removeTripItem(id);
+/**
+ * Add a listing to the plan on a day (null: the ideas tray). Already an idea
+ * and now given a day: it moves rather than appearing twice. Already on that
+ * day: nothing changes. Resolves to what happened, for the confirmation.
+ */
+export async function addToTrip(listingId: string, day: string | null, startTime: string | null = null): Promise<"added" | "moved" | "already"> {
+  const t = await trips().getMyTrip();
+  const same = t?.items.filter((x) => x.listingId === listingId) ?? [];
+  if (same.some((x) => x.day === day)) return "already";
+  const idea = same.find((x) => x.day === null);
+  if (idea && day) {
+    const position = (t?.items.filter((x) => x.day === day) ?? []).reduce((m, x) => Math.max(m, x.position), -1) + 1;
+    await trips().updateTripItem(idea.id, { day, startTime: startTime ?? idea.startTime, position });
+    return "moved";
+  }
+  await trips().addTripItem({ listingId, day, startTime });
+  return "added";
+}
+/** Signed in only: turn the read-only link on or off. */
+export const setTripSharing = (on: boolean): Promise<string | null> => backend().setTripSharing(on);
+export const getSharedTrip = (token: string): Promise<SharedTrip | null> => backend().getSharedTrip(token);
+/** A plan made while signed out is waiting to be saved to the account. */
+export const guestTripWaiting = (): boolean => hasGuestTrip();
+/** Save the signed-out plan into the account, then clear it from this browser. */
+export async function importGuestTrip(): Promise<void> {
+  const t = guestTrip.read();
+  if (!t) return;
+  await backend().importTrip(t);
+  guestTrip.write(null);
+}
+/** Throw the signed-out plan away (after saving it, or when the person says no). */
+export const discardGuestTrip = (): void => guestTrip.write(null);

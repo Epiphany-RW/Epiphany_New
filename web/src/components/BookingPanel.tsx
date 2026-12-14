@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TYPES } from "@/lib/constants";
 import { fmtRwf, todayKigali } from "@/lib/format";
+import { track } from "@/lib/analytics";
 import { createBooking } from "@/lib/store";
 import type { Booking, Listing, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -34,10 +35,12 @@ interface Props {
   onClose?: () => void;
   /** Places or items still available, when known (0011). */
   left?: number | null;
+  /** Called when the person presses the book button (analytics). */
+  onSubmitAttempt?: () => void;
 }
 
 /** The register / plan / order form, then the confirmation with code, MoMo and WhatsApp. */
-export function BookingPanel({ listing: l, user, onClose, left }: Props) {
+export function BookingPanel({ listing: l, user, onClose, left, onSubmitAttempt }: Props) {
   const id = useId();
   const [name, setName] = useState(user.name);
   const [qty, setQty] = useState(1);
@@ -57,6 +60,7 @@ export function BookingPanel({ listing: l, user, onClose, left }: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    onSubmitAttempt?.();
     setError(null);
     if (!name.trim()) return setError("Enter your name.");
     if (l.type === "place" && !day) return setError("Choose the day you plan to visit.");
@@ -123,7 +127,7 @@ export function BookingPanel({ listing: l, user, onClose, left }: Props) {
           ) : null}
           {op?.whatsapp && (
             <Button asChild variant="whatsapp" size="lg">
-              <a href={waUrl(op.whatsapp, `Hi, I've ${t.done} "${l.title}" on Epiphany. My code is ${done.code}.`)} target="_blank" rel="noopener noreferrer">
+              <a href={waUrl(op.whatsapp, `Hi, I've ${t.done} "${l.title}" on Epiphany. My code is ${done.code}.`)} target="_blank" rel="noopener noreferrer" onClick={() => track(l.id, "contact")}>
                 <MessageCircle aria-hidden="true" /> Message {op.name} on WhatsApp
               </a>
             </Button>
@@ -135,7 +139,7 @@ export function BookingPanel({ listing: l, user, onClose, left }: Props) {
           )}
           {l.type === "place" && dirs && (
             <Button asChild variant="outline" size="lg">
-              <a href={dirs} target="_blank" rel="noopener noreferrer"><Navigation aria-hidden="true" /> Get directions</a>
+              <a href={dirs} target="_blank" rel="noopener noreferrer" onClick={() => track(l.id, "directions")}><Navigation aria-hidden="true" /> Get directions</a>
             </Button>
           )}
           <Button asChild variant="ghost" size="lg">
@@ -199,7 +203,7 @@ export function BookingPanel({ listing: l, user, onClose, left }: Props) {
           <span className="text-xl font-bold">{fmtRwf(total)}</span>
         </div>
       )}
-      {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+      {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
       <Button type="submit" variant="gold" size="lg" className="w-full" disabled={busy}>
         {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
         {l.type === "event" ? (unit ? `Get ${qty} ticket${qty > 1 ? "s" : ""}` : "Confirm registration") : l.type === "place" ? "Save my visit" : "Place order"}

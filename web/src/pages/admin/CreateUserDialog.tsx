@@ -106,7 +106,7 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
               <strong>Make {name.trim() || "this person"} an admin?</strong> Admins can see every account, suspend people, delete listings and make other admins. Click "Yes, create admin" to go ahead.
             </p>
           )}
-          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
           <DialogFooter>
             <Button type="submit" variant="gold" disabled={busy}>
               {busy && <Loader2 className="animate-spin" aria-hidden="true" />}

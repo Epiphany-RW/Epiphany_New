@@ -99,7 +99,7 @@ export default function MapPage() {
               <Button type="button" variant="outline" size="sm" onClick={() => map.current?.flyTo(KIGALI, 13)}>Kigali</Button>
               <Button type="button" variant="outline" size="sm" onClick={() => map.current?.flyTo(RWANDA, 8)}>All Rwanda</Button>
             </div>
-            {error && <p className="text-xs text-red-300" role="alert">{error}</p>}
+            {error && <p className="text-xs text-red-700 dark:text-red-300" role="alert">{error}</p>}
             <p className="hidden text-sm text-muted-foreground md:block" aria-live="polite">
               {loading ? "Loading..." : loadError ? "" : `${shown.length} on the map`}
             </p>

@@ -17,8 +17,8 @@ export function UserBadges({ u }: { u: AdminUser | { role: string; operator: unk
   return (
     <>
       {u.role === "admin" && <Badge className="bg-gold text-gold-foreground hover:bg-gold">Admin</Badge>}
-      {!!u.operator && <Badge className="bg-primary/30 text-sky-200 hover:bg-primary/30">Operator</Badge>}
-      {u.suspended && <Badge className="bg-destructive/25 text-red-200 hover:bg-destructive/25">Suspended</Badge>}
+      {!!u.operator && <Badge className="bg-primary/30 text-sky-800 dark:text-sky-200 hover:bg-primary/30">Operator</Badge>}
+      {u.suspended && <Badge className="bg-destructive/25 text-red-800 dark:text-red-200 hover:bg-destructive/25">Suspended</Badge>}
       {u.isTest && <Badge variant="outline">Test</Badge>}
     </>
   );

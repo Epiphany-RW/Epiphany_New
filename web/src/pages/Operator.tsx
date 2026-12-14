@@ -72,7 +72,7 @@ export default function Operator() {
   };
 
   const err = (k: keyof Errors) =>
-    errors[k] ? <p id={`op-${k}-err`} className="mt-1.5 text-sm text-red-300" role="alert">{errors[k]}</p> : null;
+    errors[k] ? <p id={`op-${k}-err`} className="mt-1.5 text-sm text-red-700 dark:text-red-300" role="alert">{errors[k]}</p> : null;
 
   return (
     <Layout title={o ? "Operator details" : "Become an operator"} back="/account">

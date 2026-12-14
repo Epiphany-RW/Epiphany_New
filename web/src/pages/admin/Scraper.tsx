@@ -21,10 +21,10 @@ import { cn } from "@/lib/utils";
 import { AdminPage } from "./AdminShell";
 
 const STATUS: Record<ScrapeRunStatus, { label: string; cls: string }> = {
-  queued: { label: "Waiting to start", cls: "bg-amber-400/20 text-amber-200" },
-  running: { label: "Running", cls: "bg-primary/30 text-sky-200" },
-  ok: { label: "Finished", cls: "bg-success/20 text-emerald-300" },
-  failed: { label: "Failed", cls: "bg-destructive/25 text-red-200" },
+  queued: { label: "Waiting to start", cls: "bg-amber-400/20 text-amber-800 dark:text-amber-200" },
+  running: { label: "Running", cls: "bg-primary/30 text-sky-800 dark:text-sky-200" },
+  ok: { label: "Finished", cls: "bg-success/20 text-emerald-700 dark:text-emerald-300" },
+  failed: { label: "Failed", cls: "bg-destructive/25 text-red-800 dark:text-red-200" },
   cancelled: { label: "Cancelled", cls: "bg-secondary text-muted-foreground" },
 };
 const KINDS: [ScrapeKind, string][] = [["event", "Events"], ["place", "Places"], ["item", "Shop items"], ["mixed", "Mixed"]];
@@ -113,7 +113,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
       {active ? (
         <div className="mt-3 rounded-xl border border-border bg-card p-4" aria-live="polite">
           <div className="flex flex-wrap items-center gap-3">
-            {active.status === "running" ? <Loader2 className="h-5 w-5 animate-spin text-sky-300" aria-hidden="true" /> : <span className="h-2.5 w-2.5 rounded-full bg-amber-300" aria-hidden="true" />}
+            {active.status === "running" ? <Loader2 className="h-5 w-5 animate-spin text-sky-700 dark:text-sky-300" aria-hidden="true" /> : <span className="h-2.5 w-2.5 rounded-full bg-amber-300" aria-hidden="true" />}
             <p className="font-semibold">{STATUS[active.status].label}: {nameOf(active.sourceId)}</p>
             {active.status === "queued" && (
               <Button
@@ -141,7 +141,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
               : `Asked for ${when(active.requestedAt)}${active.requestedByName ? ` by ${active.requestedByName}` : ""}. Checking every 5 seconds.`}
           </p>
           {stale && (
-            <p className="mt-3 flex items-start gap-2 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-100" role="alert">
+            <p className="mt-3 flex items-start gap-2 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-100" role="alert">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 <strong>The scraper worker on the server isn't running.</strong> This run has waited over 2 minutes without starting. Ask the developer to start it, or cancel this run.
@@ -149,7 +149,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
             </p>
           )}
           {stuck && (
-            <div className="mt-3 flex flex-col gap-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-100 sm:flex-row sm:items-center" role="alert">
+            <div className="mt-3 flex flex-col gap-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-100 sm:flex-row sm:items-center" role="alert">
               <p className="flex flex-1 items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
@@ -159,7 +159,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
               <Button
                 size="sm"
                 variant="outline"
-                className="shrink-0 border-destructive/60 text-red-100 hover:bg-destructive/15"
+                className="shrink-0 border-destructive/60 text-red-800 dark:text-red-100 hover:bg-destructive/15"
                 onClick={() =>
                   confirm({
                     title: "Mark this run as failed?",
@@ -243,7 +243,7 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
       {state.loading ? (
         <Loader2 className="mt-3 h-5 w-5 animate-spin text-gold" aria-label="Loading" />
       ) : state.error ? (
-        <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{state.error}</p>
+        <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{state.error}</p>
       ) : (
         <div className="mt-4 space-y-5">
           {!s && <p className="text-sm text-muted-foreground">Settings are kept in Supabase. Defaults on the server: every 6 hours, Groq, good finds go live.</p>}
@@ -371,7 +371,7 @@ function Sources({ canRun, state }: { canRun: boolean; state: { data: ScrapeSour
       {state.loading ? (
         <Loader2 className="mt-4 h-5 w-5 animate-spin text-gold" aria-label="Loading" />
       ) : state.error ? (
-        <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{state.error}</p>
+        <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{state.error}</p>
       ) : (
         <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
           {list.map((s) => (
@@ -399,7 +399,7 @@ function Sources({ canRun, state }: { canRun: boolean; state: { data: ScrapeSour
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="text-red-300 hover:bg-destructive/15 hover:text-red-200"
+                    className="text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200"
                     disabled={!canRun}
                     aria-label={`Delete ${s.name}`}
                     onClick={() =>
@@ -516,7 +516,7 @@ function SourceDialog({ source, onClose, existing }: { source: ScrapeSource | "n
               <Label htmlFor={`${id}-no`}>Notes <span className="font-normal text-muted-foreground">(optional)</span></Label>
               <Textarea id={`${id}-no`} className="mt-1.5" rows={3} value={f.notes ?? ""} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={2000} placeholder="Why it's on the list, what to watch for" />
             </div>
-            {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{error}</p>}
+            {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -538,7 +538,7 @@ function History({ runs, sources, canRun }: { runs: { data: ScrapeRun[] | undefi
       {runs.loading ? (
         <Loader2 className="mt-3 h-5 w-5 animate-spin text-gold" aria-label="Loading" />
       ) : runs.error ? (
-        <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-200" role="alert">{runs.error}</p>
+        <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{runs.error}</p>
       ) : list.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">{canRun ? "No runs yet. Start one above, or wait for the schedule." : "Runs show here once the scraper runs on Supabase."}</p>
       ) : (
@@ -572,14 +572,14 @@ function RunRow({ r, name }: { r: ScrapeRun; name: string }) {
           {(r.status === "ok" || r.status === "failed") && (
             <span className="text-sm tabular-nums text-muted-foreground">
               {r.found ?? 0} found, {r.live ?? 0} live, {r.pending ?? 0} to review{r.updated ? `, ${r.updated} updated` : ""}
-              {r.failedSources ? <span className="text-red-300">, {r.failedSources} source{r.failedSources === 1 ? "" : "s"} failed</span> : null}
+              {r.failedSources ? <span className="text-red-700 dark:text-red-300">, {r.failedSources} source{r.failedSources === 1 ? "" : "s"} failed</span> : null}
             </span>
           )}
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="space-y-3 border-t border-border bg-background/40 p-3 text-sm">
           {r.summary && <p>{r.summary}</p>}
-          {r.error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-red-200">{r.error}</p>}
+          {r.error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-red-800 dark:text-red-200">{r.error}</p>}
           <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div><dt className="text-muted-foreground">Pages read</dt><dd className="tabular-nums">{r.pages ?? 0}</dd></div>
             <div><dt className="text-muted-foreground">Started</dt><dd>{r.startedAt ? when(r.startedAt) : "Not started"}</dd></div>

@@ -49,7 +49,9 @@ export function toRow(l, status = "pending_review", reasons = l.lastFixes ?? [])
     source_name: cut(l.sourceName, 120),
     source_url: cut(l.sourceUrl, 2048),
     status,
-    check_result: { pass: status === "live", fixes: reasons },
+    // The admin Review page shows check_result.flags (web/src/lib/store-remote.ts) and works the
+    // fixes out itself; fixes are what an operator sees on a listing that is not live.
+    check_result: { pass: status === "live", fixes: reasons, flags: reasons },
     // 0008: only written when the listing has a valid official booking link, so
     // pushes keep working against a database where 0008 hasn't been run yet.
     ...(bookingUrlOf(l.bookingUrl) ? { booking_url: bookingUrlOf(l.bookingUrl), booking_note: cut(l.bookingNote, 200) } : {}),
@@ -75,6 +77,9 @@ export function writeReport(report, outDir, day = new Date()) {
 }
 
 const COLS = "id,type,title,starts_at,ends_at,address,price,source,source_url,status";
+const THIS_RUN = "(this run)";
+/** A place's name for matching: case, accents, punctuation and the word "the" ignored. */
+export const placeKey = (s) => normText(s).replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
 
 async function fetchAllRows(base, headers, fetchImpl) {
   const rows = [];
@@ -91,6 +96,8 @@ async function fetchAllRows(base, headers, fetchImpl) {
  * --push. Service role key (bypasses row-level security; the listings_guard trigger trusts it).
  * - Known page (same source_url, a row with source 'scraped'): update a changed date or price;
  *   a cancellation sets status 'removed'. Never re-inserts, never touches rows taken down.
+ * - Known place (any row of type place with the same placeKey title, say the admin's p-kgm):
+ *   the same listing. A scraped row is updated as above; any other row is left as it is (unchanged).
  * - New: decideStatus() with the AI moderator's verdict: dropped (logged in r.dropped, not stored),
  *   needs_photo, pending_review (reasons in check_result) or live. autoLive=false: never live.
  * Rows whose source is not 'scraped' (admin or operator) are never changed.
@@ -106,12 +113,18 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
   for (const l of listings) perUrl.set(l.sourceUrl, (perUrl.get(l.sourceUrl) || 0) + 1);
 
   for (const l of listings) {
-    const fromPage = existing.filter((row) => row.source === "scraped" && row.source_url === l.sourceUrl);
+    const fromPage = existing.filter((row) => row.id !== THIS_RUN && row.source === "scraped" && row.source_url === l.sourceUrl);
     const match = fromPage.find((row) => normText(row.title) === normText(l.title))
-      ?? (fromPage.length === 1 && perUrl.get(l.sourceUrl) === 1 ? fromPage[0] : null);
+      ?? (fromPage.length === 1 && perUrl.get(l.sourceUrl) === 1 ? fromPage[0] : null)
+      ?? (l.type === "place" && placeKey(l.title) ? existing.find((row) => row.id !== THIS_RUN && row.type === "place" && placeKey(row.title) === placeKey(l.title)) ?? null : null);
 
     if (match) {
       if (match.status === "removed") { r.skippedRemoved++; continue; }
+      if (match.source !== "scraped") {
+        r.unchanged++;
+        r.decisions.push(`unchanged: ${l.title} (already listed as ${match.id}, added by ${match.source || "someone"}; the scraper never edits it)`);
+        continue;
+      }
       const patch = {};
       if (l.type === "event" && (l.eventStatus === "cancelled" || l.eventStatus === "postponed")) {
         patch.status = "removed";
@@ -128,6 +141,10 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
       continue;
     }
 
+    if (l.type === "place" && existing.some((row) => row.id === THIS_RUN && row.type === "place" && placeKey(row.title) === placeKey(l.title))) {
+      r.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: "Duplicate of a place found earlier in this run (same title)." });
+      continue;
+    }
     const pre = decideStatus(l, { now, existing, preview: true });
     if (pre.status === "drop") { r.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: pre.reasons[0] }); continue; }
     let moderation = null;
@@ -148,7 +165,7 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
     if (res.ok) {
       if (d.status === "live") r.insertedLive++; else if (d.status === "needs_photo") r.insertedNeedsPhoto++; else r.insertedReview++;
       r.decisions.push(`${d.status}: ${l.title}${d.reasons.length ? ` (${d.reasons.join(" ")})` : ""}`);
-      existing.push({ id: "(this run)", title: l.title, starts_at: l.date, ends_at: l.endsAt ?? null, address: l.location?.name, source: "scraped", source_url: l.sourceUrl, status: d.status });
+      existing.push({ id: THIS_RUN, type: l.type, title: l.title, starts_at: l.date, ends_at: l.endsAt ?? null, address: l.location?.name, source: "scraped", source_url: l.sourceUrl, status: d.status });
     } else r.errors.push(`${l.title}: insert failed (${res.status}) ${(await res.text()).slice(0, 200)}`);
   }
   return r;

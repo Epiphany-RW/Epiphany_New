@@ -7,10 +7,11 @@ export const hasStartTime = (iso) => {
   const d = new Date(iso);
   return (d.getUTCHours() + 2) % 24 !== 0 || d.getUTCMinutes() !== 0;
 };
-/** When an event is over, in ms. With an end: that end (an end with no time means "all of that day"). Without one: 6 hours after the start. */
+/** When an event is over, in ms. With an end: that end (an end with no time means "all of that day"). Without one: 6 hours after the start, or the end of that day when no start time is given. */
 export function eventEndMs(l) {
   if (l.endsAt) return +new Date(l.endsAt) + (hasStartTime(l.endsAt) ? 0 : 864e5);
-  return l.date ? +new Date(l.date) + 6 * 3600e3 : 0;
+  if (!l.date) return 0;
+  return +new Date(l.date) + (hasStartTime(l.date) ? 6 * 3600e3 : 864e5);
 }
 
 const BANNED = [

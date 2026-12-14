@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { LogIn } from "lucide-react";
+import { ThemeMenu } from "@/components/ThemeToggle";
 import { BackButton } from "@/components/BackButton";
 import { Wordmark } from "@/components/Logo";
 import { useUser } from "@/hooks/use-store";
@@ -34,11 +35,13 @@ export function SiteHeader({ back }: SiteHeaderProps) {
     { to: "/explore?type=place", label: "Places", active: pathname === "/explore" && type === "place" },
     { to: "/explore?type=item", label: "Shop", active: pathname === "/explore" && type === "item" },
     { to: "/map", label: "Map", active: pathname === "/map" },
+    { to: "/trip", label: "My trip", active: pathname.startsWith("/trip") },
     { to: "/post", label: "Post a listing", active: pathname.startsWith("/post") },
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-primary text-primary-foreground shadow-[0_1px_0_hsl(var(--gold)/0.15)]">
+    // "dark": the blue bar keeps its look in light mode too (see index.css).
+    <header className="dark sticky top-0 z-40 bg-primary text-primary-foreground shadow-[0_1px_0_hsl(var(--gold)/0.15)]">
       <div className="container flex h-16 items-center gap-2">
         {back && (
           <BackButton
@@ -60,7 +63,8 @@ export function SiteHeader({ back }: SiteHeaderProps) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex items-center gap-1 md:ml-0 md:gap-2">
+          <ThemeMenu />
           {user ? (
             <Link
               to="/account"

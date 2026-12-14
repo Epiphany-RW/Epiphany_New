@@ -4,6 +4,7 @@ import { Navigation, X } from "lucide-react";
 import { toast } from "sonner";
 import { directionsUrl } from "@/components/BookingPanel";
 import { ListingImage } from "@/components/ListingImage";
+import { track } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { toggleSaved } from "@/lib/store";
 import type { Listing } from "@/lib/types";
@@ -43,7 +44,7 @@ export function SavedList({ items, userId, className }: { items: Listing[]; user
             </Link>
             {route && (
               <Button asChild variant="ghost" size="icon" className="shrink-0 text-gold hover:text-gold">
-                <a href={route} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${l.title}`}>
+                <a href={route} target="_blank" rel="noopener noreferrer" onClick={() => track(l.id, "directions")} aria-label={`Directions to ${l.title}`}>
                   <Navigation aria-hidden="true" />
                 </a>
               </Button>

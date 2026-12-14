@@ -48,6 +48,16 @@ export default function Privacy() {
         </UL>
         <P>We do not sell your data, and we don't use it for advertising.</P>
 
+        <H>What we count when you look around</H>
+        <P>
+          We count views and clicks on listings (for example opening a listing, tapping "Book" or "Get directions") so we can see what's useful and help operators improve. For each one we keep the listing, the time, the kind of device (phone, tablet or computer) and which site sent you, if any. If you're signed in, this activity is linked to your account and Epiphany admins can see it. If you're not, it's linked only to a random number kept in your browser. Operators see totals for their own listings, never who you are. We don't sell this data.
+        </P>
+
+        <H>Trip plans</H>
+        <P>
+          A trip plan made while signed out stays in your browser. When you sign in you can save it to your account. If you share your plan, anyone with the link can see the listings and days on it, but not your bookings or booking codes. You can stop sharing at any time.
+        </P>
+
         <H>Payments</H>
         <P>Epiphany never takes or holds your money. You pay operators directly, for example with MoMo. Your mobile money details stay with your provider.</P>
 

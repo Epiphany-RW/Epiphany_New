@@ -106,7 +106,7 @@ function ScraperImport() {
           <Label htmlFor="scraper-json">Scraper JSON</Label>
           <Textarea id="scraper-json" value={json} onChange={(e) => setJson(e.target.value)} rows={14} spellCheck={false} placeholder={EXAMPLE} className="mt-1.5 font-mono text-xs" />
         </div>
-        {error && <p className="text-sm text-red-300" role="alert">{error}</p>}
+        {error && <p className="text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <label className="cursor-pointer">
@@ -125,7 +125,7 @@ function ScraperImport() {
           <ul className="space-y-2">
             {rows.map((r, i) => (
               <li key={i} className="flex gap-3 rounded-xl border border-border bg-card p-3 text-sm">
-                {r.pass ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden="true" /> : <XCircle className="h-5 w-5 shrink-0 text-red-300" aria-hidden="true" />}
+                {r.pass ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden="true" /> : <XCircle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-300" aria-hidden="true" />}
                 <div>
                   <p className="font-medium">{r.title}: waiting for review{r.pass ? ", passes the check" : `, ${r.fixes.length} fix${r.fixes.length === 1 ? "" : "es"} needed`}</p>
                   {r.fixes.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">{r.fixes.map((f) => <li key={f}>{f}</li>)}</ul>}

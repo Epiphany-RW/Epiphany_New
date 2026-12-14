@@ -44,7 +44,7 @@ test("rules pass and Grok says ok: inserted live", async () => {
   const post = sb.calls.find((c) => c.method === "POST");
   assert.equal(post.body.status, "live");
   assert.equal(post.body.source, "scraped");
-  assert.deepEqual(post.body.check_result, { pass: true, fixes: [] });
+  assert.deepEqual(post.body.check_result, { pass: true, fixes: [], flags: [] });
   assert.equal(r.insertedLive, 1);
   assert.deepEqual(g.seen, ["Tour du Rwanda 2027"]);
   assert.equal(r.moderation.calls, 1);
@@ -56,7 +56,7 @@ test("Grok flags it: pending_review with Grok's reasons in check_result", async 
   const r = await syncToSupabase([base], opts(sb, { moderate: g.moderate }));
   const post = sb.calls.find((c) => c.method === "POST");
   assert.equal(post.body.status, "pending_review");
-  assert.deepEqual(post.body.check_result, { pass: false, fixes: ["AI moderator: The image is a sponsor logo, not the race."] });
+  assert.deepEqual(post.body.check_result, { pass: false, fixes: ["AI moderator: The image is a sponsor logo, not the race."], flags: ["AI moderator: The image is a sponsor logo, not the race."] });
   assert.equal(r.insertedReview, 1);
   assert.equal(r.flagged, 1);
 });
@@ -93,21 +93,116 @@ test("drops are not stored and not sent to Grok; each is logged with its reason"
   const g = grok();
   const list = [
     { ...base, title: "Old Race", sourceUrl: "https://a.rw/1", date: "2026-11-01T10:00:00+02:00" },
-    { ...base, title: "Maybe Race", sourceUrl: "https://a.rw/2", confidence: { ...base.confidence, title: "medium" } },
-    { ...base, title: "Race Somewhere", sourceUrl: "https://a.rw/3", confidence: { ...base.confidence, location: "low" } },
-    { ...base, title: "Race Some Day", sourceUrl: "https://a.rw/4", confidence: { ...base.confidence, date: "medium" } },
+    { ...base, title: "Unknown", sourceUrl: "https://a.rw/2" },
+    { ...base, title: "Race Some Day", sourceUrl: "https://a.rw/4", date: null, confidence: { ...base.confidence, date: "low" } },
     { ...base, title: "Kigali Jazz Night", sourceUrl: "https://a.rw/5", date: "2027-01-20T18:00:00+02:00" },
   ];
   const r = await syncToSupabase(list, opts(sb, { moderate: g.moderate }));
   assert.equal(sb.calls.filter((c) => c.method === "POST").length, 0);
   assert.deepEqual(g.seen, []);
-  assert.deepEqual(r.dropped.map((d) => d.title), ["Old Race", "Maybe Race", "Race Somewhere", "Race Some Day", "Kigali Jazz Night"]);
+  assert.deepEqual(r.dropped.map((d) => d.title), ["Old Race", "Unknown", "Race Some Day", "Kigali Jazz Night"]);
   assert.match(r.dropped[0].reason, /past/);
-  assert.match(r.dropped[1].reason, /title/);
-  assert.match(r.dropped[2].reason, /place/);
-  assert.match(r.dropped[3].reason, /date/);
-  assert.match(r.dropped[4].reason, /Duplicate of listing l-7/);
+  assert.match(r.dropped[1].reason, /No title/);
+  assert.match(r.dropped[2].reason, /No date/);
+  assert.match(r.dropped[3].reason, /Duplicate of listing l-7/);
   assert.equal(r.dropped[0].source_url, "https://a.rw/1");
+});
+
+test("unsure title, date or place: stored as pending_review with the reasons in check_result.flags for the Review page", async () => {
+  const sb = fakeSupabase([]);
+  const g = grok();
+  const list = [
+    { ...base, title: "Maybe Race", sourceUrl: "https://a.rw/2", confidence: { ...base.confidence, title: "medium" } },
+    { ...base, title: "Race Somewhere", sourceUrl: "https://a.rw/3", location: null, confidence: { ...base.confidence, location: "low" } },
+    { ...base, title: "Race Some Day", sourceUrl: "https://a.rw/4", confidence: { ...base.confidence, date: "medium" } },
+  ];
+  const r = await syncToSupabase(list, opts(sb, { moderate: g.moderate }));
+  const posts = sb.calls.filter((c) => c.method === "POST").map((c) => c.body);
+  assert.deepEqual(posts.map((p) => p.status), ["pending_review", "pending_review", "pending_review"]);
+  assert.equal(r.insertedReview, 3);
+  assert.deepEqual(r.dropped, []);
+  assert.deepEqual(g.seen, ["Maybe Race", "Race Somewhere", "Race Some Day"], "the moderator still checks them");
+  assert.equal(posts[0].check_result.flags[0], 'Check the title: the AI wasn\'t sure (medium). Its best guess: "Maybe Race".');
+  assert.equal(posts[1].check_result.flags[0], "Check the place: the AI wasn't sure (low). The page may list several venues.");
+  assert.equal(posts[2].check_result.flags[0], "Check the date: the AI wasn't sure (medium). Its best guess: 2027-02-20.");
+  for (const p of posts) assert.deepEqual(p.check_result.fixes, p.check_result.flags);
+  assert.ok(r.decisions[1].startsWith("pending_review: Race Somewhere (Check the place"));
+});
+
+test("Grok's reasons also reach check_result.flags, and a live row has none", async () => {
+  const sb = fakeSupabase([]);
+  const g = grok({ "Flagged Race": { verdict: "flag", reasons: ["Looks like an advert."], confidence: "high" } });
+  await syncToSupabase([base, { ...base, title: "Flagged Race", sourceUrl: "https://a.rw/9" }], opts(sb, { moderate: g.moderate }));
+  const posts = sb.calls.filter((c) => c.method === "POST").map((c) => c.body);
+  assert.deepEqual(posts[0].check_result, { pass: true, fixes: [], flags: [] });
+  assert.deepEqual(posts[1].check_result.flags, ["AI moderator: Looks like an advert."]);
+});
+
+// p-kgm is an admin seed row (0001_init.sql): no source_url, address "Gisozi, Kigali".
+const kgmRow = { id: "p-kgm", type: "place", title: "Kigali Genocide Memorial", starts_at: null, ends_at: null, address: "Gisozi, Kigali", price: null, source: "admin", source_url: null, status: "live" };
+const kgmFound = { ...base, type: "place", category: "History & memorials", title: "The Kigali Genocide Memorial", date: undefined, endsAt: undefined,
+  location: { name: "KG 14 Ave, Gisozi, Kigali", lat: -1.93, lng: 30.06 }, price: null, sourceName: "Kigali Genocide Memorial", sourceUrl: "https://kgm.rw/visit/",
+  confidence: { title: "high", location: "medium" }, eventStatus: undefined };
+
+test("KGM case: a place with the same title as an admin listing is that listing: no insert, no write, not dropped", async () => {
+  const sb = fakeSupabase([kgmRow]);
+  const g = grok();
+  const r = await syncToSupabase([kgmFound], opts(sb, { moderate: g.moderate }));
+  assert.equal(sb.calls.filter((c) => c.method !== "GET").length, 0, "admin rows are never changed");
+  assert.equal(r.unchanged, 1);
+  assert.deepEqual(r.dropped, []);
+  assert.deepEqual(g.seen, []);
+  assert.match(r.decisions[0], /already listed as p-kgm/);
+});
+
+test("place title match ignores case, punctuation and \"the\"", async () => {
+  for (const title of ["KIGALI GENOCIDE MEMORIAL", "Kigali Genocide Memorial.", "the kigali-genocide memorial"]) {
+    const sb = fakeSupabase([kgmRow]);
+    const r = await syncToSupabase([{ ...kgmFound, title }], opts(sb));
+    assert.equal(r.unchanged, 1, title);
+    assert.equal(sb.calls.filter((c) => c.method === "POST").length, 0, title);
+  }
+});
+
+test("a place taken down by an admin is not re-inserted when found again by title", async () => {
+  const sb = fakeSupabase([{ ...kgmRow, status: "removed" }]);
+  const r = await syncToSupabase([kgmFound], opts(sb));
+  assert.equal(sb.calls.filter((c) => c.method !== "GET").length, 0);
+  assert.equal(r.skippedRemoved, 1);
+});
+
+test("a scraped place found again under another page with the same title is updated, not re-inserted", async () => {
+  const row = { ...kgmRow, id: "s-1", source: "scraped", source_url: "https://kgm.rw/old/", price: 1000 };
+  const sb = fakeSupabase([row]);
+  const r = await syncToSupabase([{ ...kgmFound, price: 0 }], opts(sb));
+  assert.equal(sb.calls.filter((c) => c.method === "POST").length, 0);
+  const patch = sb.calls.find((c) => c.method === "PATCH");
+  assert.match(patch.url, /id=eq\.s-1/);
+  assert.deepEqual(patch.body, { price: 0 }, "only the facts the sync already updates");
+  assert.equal(r.updated, 1);
+});
+
+test("a scraped place from the same page under a new title is the same listing", async () => {
+  const sb = fakeSupabase([{ ...kgmRow, id: "s-2", title: "Visit the memorial", source: "scraped", source_url: kgmFound.sourceUrl }]);
+  const r = await syncToSupabase([kgmFound], opts(sb));
+  assert.equal(sb.calls.filter((c) => c.method !== "GET").length, 0);
+  assert.equal(r.unchanged, 1);
+});
+
+test("events are not matched by title alone: same title on another day is a new listing", async () => {
+  const sb = fakeSupabase([{ id: "e-1", type: "event", title: "Tour du Rwanda 2027", starts_at: "2027-05-01T00:00:00+02:00", address: "Kigali", price: 0, source: "admin", source_url: null, status: "live" }]);
+  const r = await syncToSupabase([base], opts(sb));
+  assert.equal(sb.calls.filter((c) => c.method === "POST").length, 1);
+  assert.equal(r.unchanged, 0);
+});
+
+test("two places with the same title in one run: the second is a duplicate, never a PATCH of the row just inserted", async () => {
+  const sb = fakeSupabase([]);
+  const r = await syncToSupabase([kgmFound, { ...kgmFound, sourceUrl: "https://other.rw/kgm", location: { name: "Gisozi", lat: -1.93, lng: 30.06 } }], opts(sb));
+  assert.equal(sb.calls.filter((c) => c.method === "PATCH").length, 0, "never PATCH id=(this run)");
+  assert.equal(sb.calls.filter((c) => c.method === "POST").length, 1);
+  assert.equal(r.dropped.length, 1);
+  assert.match(r.dropped[0].reason, /Duplicate of a place found earlier in this run/);
 });
 
 test("same source_url: updates a changed date and price instead of inserting", async () => {
@@ -148,7 +243,7 @@ test("toRow carries image_candidate and has no id", () => {
   const r = toRow({ ...base, imageCandidate: { url: "u", owner: "o" } }, "pending_review", ["x"]);
   assert.equal("id" in r, false);
   assert.deepEqual(r.image_candidate, { url: "u", owner: "o" });
-  assert.deepEqual(r.check_result, { pass: false, fixes: ["x"] });
+  assert.deepEqual(r.check_result, { pass: false, fixes: ["x"], flags: ["x"] });
 });
 
 test("ends_at is written on insert", async () => {

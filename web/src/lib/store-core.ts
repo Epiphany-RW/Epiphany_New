@@ -4,7 +4,11 @@
  * Used by both backends (store-local.ts and store-remote.ts).
  */
 import { eventEndMs } from "./format";
-import type { AdminBooking, AdminListingStatus, AdminStats, AdminUser, Booking, GeoPoint, Listing, ListingType, ModerationResult, OperatorProfile, Role, ScrapeRun, ScrapeSettings, ScrapeSource, User } from "./types";
+import type {
+  AdminBooking, AdminListingStatus, AdminStats, AdminUser, Booking, DeviceKind, GeoPoint, HomeSection, Listing, ListingBreakdown, ListingDay,
+  ListingEventKind, ListingPerson, ListingStats, ListingType, ModerationResult, OperatorProfile, OwnerListingStats, Role, ScrapeRun, ScrapeSettings,
+  ScrapeSource, SharedTrip, Trip, TripItem, User,
+} from "./types";
 
 export class StoreError extends Error {}
 /** Sign-up worked, but the person must confirm their email before signing in. */
@@ -68,7 +72,7 @@ export function locate(): Promise<GeoPoint> {
   });
 }
 
-/** Events drop off public lists once they end (no end set: 6 hours after the start). */
+/** Events drop off public lists once they end (no end set: 6 hours after the start, or the end of that day for "Time TBA"). */
 export const isPastEvent = (l: { type: string; date?: string | null; endsAt?: string | null }, now = Date.now()) =>
   l.type === "event" && !!l.date && eventEndMs(l) < now;
 
@@ -76,7 +80,34 @@ export const isPastEvent = (l: { type: string; date?: string | null; endsAt?: st
 
 export type TestAccount = "visitor" | "operator" | "admin";
 
-export interface Backend {
+/** One view or click on a listing, as the browser reports it (lib/analytics.ts). */
+export interface TrackInput {
+  listingId: string;
+  kind: ListingEventKind;
+  /** Random id kept in this browser (16 to 64 characters). */
+  sessionId: string;
+  /** Where the visit came from: "whatsapp", "google", "direct", a host... */
+  referrer: string | null;
+  device: DeviceKind;
+}
+
+/**
+ * A trip plan. Signed-out visitors keep one in this browser (trip-local.ts);
+ * signed-in people keep it in their account (the backends below). One trip
+ * per person in the app; the database allows more.
+ */
+export interface TripStore {
+  /** The person's trip with its items, or null before they start one. */
+  getMyTrip(): Promise<Trip | null>;
+  /** Name and dates; creates the trip if there isn't one yet. Run validateTrip first. */
+  saveTripDetails(d: { title: string; startDate: string | null; endDate: string | null }): Promise<Trip>;
+  /** Adds at the end of that day (or of the ideas); creates the trip if needed. */
+  addTripItem(i: { listingId: string; day: string | null; startTime: string | null; note?: string }): Promise<TripItem>;
+  updateTripItem(id: string, patch: Partial<Pick<TripItem, "day" | "startTime" | "note" | "position">>): Promise<void>;
+  removeTripItem(id: string): Promise<void>;
+}
+
+export interface Backend extends TripStore {
   /** Restore the session before the first render. */
   init(): Promise<void>;
   currentUser(): User | null;
@@ -155,6 +186,36 @@ export interface Backend {
   scraperCancelRun(id: string): Promise<void>;
   /** A run stuck in "running" (the worker stopped): mark it failed so a new run can start. Needs 0011. */
   scraperFailRun(id: string): Promise<void>;
+
+  /* Homepage sections (0013). Public read of enabled ones; admins change them. */
+  /** Enabled sections in order. Throws when they can't be read; the home page then shows DEFAULT_HOME_SECTIONS. */
+  homeSections(): Promise<HomeSection[]>;
+  /** Views per live listing over the last 30 days, for "Most popular". Empty when unknown. */
+  listingPopularity(): Promise<Record<string, number>>;
+  adminHomeSections(): Promise<HomeSection[]>;
+  adminSaveHomeSection(s: HomeSection, isNew: boolean): Promise<void>;
+  adminDeleteHomeSection(id: string): Promise<void>;
+  /** Saves the order: ids[0] gets position 0, ids[1] position 1, and so on. */
+  adminReorderHomeSections(ids: string[]): Promise<void>;
+
+  /* Listing analytics (0013). */
+  /** Records a view or click. Never throws: a refused or failed event is dropped quietly. */
+  trackListingEvent(e: TrackInput): Promise<void>;
+  /** Admins: per listing, between two ISO instants. */
+  adminListingStats(fromIso: string, toIso: string): Promise<ListingStats[]>;
+  adminListingDaily(id: string, fromIso: string, toIso: string): Promise<ListingDay[]>;
+  adminListingBreakdown(id: string, fromIso: string, toIso: string): Promise<ListingBreakdown>;
+  adminListingPeople(id: string, fromIso: string, toIso: string): Promise<ListingPerson[]>;
+  /** Operators: views and clicks on their own listings (counts only). */
+  ownerListingStats(fromIso: string, toIso: string): Promise<OwnerListingStats[]>;
+
+  /* My trip, signed in (0013). The TripStore methods above work on the signed-in person's trip. */
+  /** Turn the read-only link on (resolves to its token) or off (null). */
+  setTripSharing(on: boolean): Promise<string | null>;
+  /** A shared plan by its link token; null when the link was turned off or never existed. */
+  getSharedTrip(token: string): Promise<SharedTrip | null>;
+  /** Copies a plan made while signed out into the account (merged into an existing trip). */
+  importTrip(trip: Trip): Promise<void>;
 }
 
 export const MODERATION_DOWN = "Automatic check unavailable";
@@ -178,4 +239,82 @@ export function validateSignUp(input: { name: string; email: string; password: s
   if (input.password.length < 8) throw new StoreError("Use at least 8 characters for your password.");
   if (!input.consent) throw new StoreError("Tick the box to agree to the privacy policy.");
   return { name: input.name.trim(), email };
+}
+
+/* ── Homepage sections ────────────────────────────────────────────────────── */
+
+/**
+ * The home page as it was before admins could edit it: three automatic rows.
+ * Shown when the home_sections table can't be read (before 0013 is run), and
+ * the same rows 0013 seeds, so nothing changes until an admin edits them.
+ */
+export const DEFAULT_HOME_SECTIONS: HomeSection[] = [
+  { id: "default-events", position: 0, enabled: true, kind: "row", title: "Happening soon", subtitle: null, mode: "auto", listingIds: [], autoType: "event", autoCategory: null, autoSort: "soonest", maxItems: 10 },
+  { id: "default-places", position: 1, enabled: true, kind: "row", title: "Places to go", subtitle: null, mode: "auto", listingIds: [], autoType: "place", autoCategory: null, autoSort: "soonest", maxItems: 10 },
+  { id: "default-items", position: 2, enabled: true, kind: "row", title: "Things to buy", subtitle: null, mode: "auto", listingIds: [], autoType: "item", autoCategory: null, autoSort: "soonest", maxItems: 10 },
+];
+
+export const HOME_PICK_MAX = 12;
+
+/** Same limits as the home_sections constraints in 0013, so both backends give the same messages. */
+export function validateHomeSection(s: HomeSection): HomeSection {
+  const title = s.title.trim();
+  const subtitle = s.subtitle?.trim() || null;
+  if (title.length < 1 || title.length > 80) throw new StoreError("Give the section a title of up to 80 characters.");
+  if (subtitle && subtitle.length > 140) throw new StoreError("Keep the subtitle to 140 characters or fewer.");
+  if (!Number.isInteger(s.maxItems) || s.maxItems < 1 || s.maxItems > HOME_PICK_MAX) throw new StoreError(`Show between 1 and ${HOME_PICK_MAX} listings.`);
+  const ids = [...new Set(s.listingIds)];
+  if (ids.length > HOME_PICK_MAX) throw new StoreError(`A section can hold up to ${HOME_PICK_MAX} picked listings.`);
+  if (s.mode === "pick" && ids.length === 0 && s.enabled) throw new StoreError("Pick at least one listing, or switch the section off.");
+  return {
+    ...s,
+    title,
+    subtitle,
+    listingIds: ids,
+    autoType: s.mode === "auto" ? s.autoType : null,
+    autoCategory: s.mode === "auto" && s.autoType ? s.autoCategory?.trim() || null : null,
+  };
+}
+
+/* ── Analytics ────────────────────────────────────────────────────────────── */
+
+/** The rules private.track_listing_event applies (0013); the local backend applies the same. */
+export const TRACK_RULES = {
+  /** A second view of the same listing from the same browser within this time isn't counted. */
+  viewDedupeMs: 30 * 60e3,
+  /** Any repeat of the same kind on the same listing within this time isn't counted (double taps). */
+  repeatDedupeMs: 10e3,
+  /** At most this many events per browser session per hour. */
+  perSessionHour: 300,
+} as const;
+
+/** Every kind except a view counts as a click. */
+export const CLICK_KINDS: ListingEventKind[] = ["book_click", "official_link", "directions", "share", "save", "contact"];
+
+/* ── My trip ──────────────────────────────────────────────────────────────── */
+
+export const TRIP_DEFAULT_TITLE = "My trip to Rwanda";
+export const TRIP_MAX_DAYS = 60;
+export const TRIP_NOTE_MAX = 200;
+export const TRIP_MAX_ITEMS = 200;
+
+/** Same rules as the trips constraints in 0013. Returns the cleaned values. */
+export function validateTrip(d: { title: string; startDate: string | null; endDate: string | null }) {
+  const title = d.title.trim() || TRIP_DEFAULT_TITLE;
+  if (title.length > 80) throw new StoreError("Keep the trip name to 80 characters or fewer.");
+  const date = /^\d{4}-\d{2}-\d{2}$/;
+  const startDate = d.startDate || null;
+  const endDate = d.endDate || null;
+  if ((startDate && !date.test(startDate)) || (endDate && !date.test(endDate))) throw new StoreError("Enter the dates as day, month and year.");
+  if (startDate && endDate) {
+    if (endDate < startDate) throw new StoreError("Your departure date is before your arrival date.");
+    if ((Date.parse(endDate) - Date.parse(startDate)) / 864e5 + 1 > TRIP_MAX_DAYS) throw new StoreError(`A plan can cover up to ${TRIP_MAX_DAYS} days.`);
+  }
+  return { title, startDate, endDate };
+}
+
+export function validateTripItem(i: { startTime?: string | null; note?: string; day?: string | null }) {
+  if (i.note != null && i.note.trim().length > TRIP_NOTE_MAX) throw new StoreError(`Keep the note to ${TRIP_NOTE_MAX} characters or fewer.`);
+  if (i.startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.startTime)) throw new StoreError("Enter the time as hours and minutes.");
+  if (i.day && !/^\d{4}-\d{2}-\d{2}$/.test(i.day)) throw new StoreError("Choose a day from the list.");
 }

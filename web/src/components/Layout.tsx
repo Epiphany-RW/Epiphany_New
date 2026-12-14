@@ -55,7 +55,7 @@ export function Layout({ children, title, back, hideBottomNav, bottomPad, footer
 /** The blue band under the header, as in the original AppHeader: title, subtitle and optional tools. */
 export function PageHeader({ title, subtitle, children, className }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <section className={cn("relative overflow-hidden bg-primary text-primary-foreground", className)}>
+    <section className={cn("dark relative overflow-hidden bg-primary text-primary-foreground", className)}>
       <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="container relative pb-6 pt-4 md:pb-8 md:pt-8">
         <h1 className="text-2xl font-bold tracking-tight md:text-4xl">{title}</h1>

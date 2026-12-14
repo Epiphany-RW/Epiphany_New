@@ -37,7 +37,8 @@ export default function Landing() {
   return (
     <Layout>
       {/* Hero: a real photo, the search, and the three ways in. */}
-      <section className="relative isolate overflow-hidden bg-primary">
+      {/* "dark": white text over the photo in both themes. */}
+      <section className="dark relative isolate overflow-hidden bg-primary">
         <img
           src={HERO.src}
           srcSet={`${HERO.small} 640w, ${HERO.src} 1200w`}
@@ -118,7 +119,7 @@ export default function Landing() {
         </section>
 
         {/* For operators: a real sequence, so it is numbered. */}
-        <section aria-labelledby="for-operators" className="relative overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground md:p-10">
+        <section aria-labelledby="for-operators" className="dark relative overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground md:p-10">
           <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative grid gap-8 lg:grid-cols-2 lg:items-center">
             <div>

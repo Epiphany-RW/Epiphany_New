@@ -1,0 +1,366 @@
+{
+  "_readme": "New scraper source candidates for Epiphany, researched and checked on 14 Dec 2026. Each page, robots.txt and terms page was fetched with a generic User-Agent ('Mozilla/5.0 (compatible; generic-research-check/1.0)'). 'server_rendered: true' means the sample event title and date were found in the raw HTML with no JavaScript run. Nothing here is switched on: these are proposals for the scrape_sources table / scraper/sources.json. Every shop source needs the maker's OK before it is switched on (team rule). Where a page says nothing about terms, 'terms.ok' is true with 'none found'; that is not the same as permission.",
+  "checked_on": "2026-12-14",
+  "sources": [
+    {
+      "id": "kigali-peace-marathon",
+      "name": "Kigali International Peace Marathon",
+      "url": "https://kigalimarathon.org/",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://kigalimarathon.org/robots.txt: 'User-agent: * / Disallow: /wp-admin/ / Allow: /wp-admin/admin-ajax.php / Disallow: /wp-content/uploads/exports-and-reports/'. The home page is not blocked."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found. The site has no terms page (/terms-and-conditions/ returns 'Page not found'); footer says 'Copyright 2005-2026 | Rwanda Athletics - ALMK'."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "22. Kigali Peace Marathon 2027: Saturday June 12 Run for Peace (10 km) / Sunday June 13 Half and Full Marathon",
+        "date": "2027-06-12 to 2027-06-13",
+        "evidence_url": "https://kigalimarathon.org/"
+      },
+      "images_ok_reason": "Organiser's own site (Rwanda Athletics) promoting its own race; same basis as the Tour du Rwanda source.",
+      "needs_permission": false,
+      "contact": "https://kigalimarathon.org/contact/ (contact form)",
+      "notes": "Raw HTML also says 'Registration: CLOSED - opens January 2027'. Start/finish at Amahoro Stadium per third-party listings; check the course page before quoting it."
+    },
+    {
+      "id": "eapce-2027",
+      "name": "East African Petroleum Conference and Exhibition (EAPCE'27)",
+      "url": "https://eapce.eac.int/",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://eapce.eac.int/robots.txt: 'User-agent: * / Disallow: /wp-admin/ / Allow: /wp-admin/admin-ajax.php'."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found. No terms link on the page; footer reads '(c) East African Community. All rights reserved. Executed by the EAC Secretariat & Rwanda Mines, Petroleum and Gas Board'."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "EAPCE'27 - East Africa Petroleum Conference and Exhibition",
+        "date": "2027-03-09 to 2027-03-11",
+        "evidence_url": "https://eapce.eac.int/"
+      },
+      "images_ok_reason": "Public body (EAC Secretariat with Rwanda Mines, Petroleum and Gas Board) promoting its own conference on its own site.",
+      "needs_permission": false,
+      "contact": "eac@eachq.org (from the page footer)",
+      "notes": "Business event. Raw HTML shows '9-11 March 2027'. New Times names the venue as Kigali Convention Centre; the site's venue page calls it the Kigali International Convention Centre. One-off edition; the site will move to the next host after March 2027."
+    },
+    {
+      "id": "ahaic-2027",
+      "name": "Africa Health Agenda International Conference (AHAIC 2027)",
+      "url": "https://ahaic.org/",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://ahaic.org/robots.txt (Yoast): 'User-agent: * / Disallow:' (empty, so everything allowed)."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "https://ahaic.org/terms-and-conditions/ fetched; no clause on scraping, crawling or automated access. It covers user content and says 'we do not guarantee the accuracy, completeness, or timeliness of any event listings'."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "AHAIC 2027 (Edition 07), Kigali Convention Centre",
+        "date": "2027-02-28 to 2027-03-03",
+        "evidence_url": "https://ahaic.org/"
+      },
+      "images_ok_reason": "Convenor (Amref Health Africa with Rwanda Ministry of Health, WHO AFRO, Africa CDC per press) promoting its own conference on its own site.",
+      "needs_permission": false,
+      "contact": "Via the site; data privacy statement links to amref.org. No direct email found on the home page.",
+      "notes": "Raw HTML: 'Early Bird ends 31 Dec 2026 Kigali · 28 Feb - 3 Mar 2027' and 'Kigali Convention Centre'. One-off edition in Kigali."
+    },
+    {
+      "id": "inclusive-fintech-forum",
+      "name": "Inclusive FinTech Forum (GFTN with Kigali International Financial Centre)",
+      "url": "https://gftn.co/global-forums/inclusive-fintech-forum",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://gftn.co/robots.txt: 'User-agent: * / Disallow: *?__hstc* / Disallow: /_hcms/preview/ / Disallow: /hs/manage-preferences/ ...'. Neither /global-forums/ nor /connections is disallowed."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "https://gftn.co/terms-and-conditions/ fetched; it is event registration terms (badges, refunds). No clause on scraping or automated access found."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "Inclusive FinTech Forum 2027, Kigali (KIFC collaboration)",
+        "date": "2027-03-16 to 2027-03-18",
+        "evidence_url": "https://gftn.co/connections"
+      },
+      "images_ok_reason": "Co-organiser's own site promoting its own forum.",
+      "needs_permission": false,
+      "contact": "Via gftn.co (no direct email found on the page)",
+      "notes": "The URL redirects to https://gftn.co/connections, which lists GFTN forums worldwide (Tokyo, Accra, Zurich, Tashkent, Luxembourg as well as Kigali). Use types:['event'] and keep only items in Rwanda, or the AI will pull in foreign forums. Raw HTML: '16-18 MAR 2027 | Kigali, Rwanda'."
+    },
+    {
+      "id": "uok-icgsd-2027",
+      "name": "International Conference on Green and Sustainable Development (University of Kigali)",
+      "url": "https://uok.ac.rw/international-conference-on-green-and-sustainable-development/",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://uok.ac.rw/robots.txt returns 404 (no robots file), so no path is disallowed."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found. No terms page linked; footer has 'Copyright 2026 University Of Kigali. All Rights Reserved' and a Privacy Policy link."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "ICGSD 2027, Kigali Serena Hotel",
+        "date": "2027-03-08 to 2027-03-11",
+        "evidence_url": "https://uok.ac.rw/international-conference-on-green-and-sustainable-development/"
+      },
+      "images_ok_reason": "University (co-host) promoting its own conference on its own site.",
+      "needs_permission": false,
+      "contact": "info@uok.ac.rw, +250 788 303 386 (from the page)",
+      "notes": "Academic conference. Raw HTML: 'VENUE: Kigali Serena Hotel', 'Conference Dates: March 8th - 11th, 2027', 'Registration closes: 28 February 2027'. Co-hosted with University of Fort Hare and North-West University."
+    },
+    {
+      "id": "kgm-ubumuntu-2027",
+      "name": "Ubumuntu Arts Festival (Kigali Genocide Memorial)",
+      "url": "https://kgm.rw/ubumuntu-arts-festival-returns-for-its-12th-edition-at-kigali-genocide-memorial/",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://kgm.rw/robots.txt (Yoast): 'User-agent: * / Disallow:' (everything allowed)."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "https://kgm.rw/terms-and-conditions/ fetched; no clause on scraping, crawling or automated access found. Footer: 'Copyright 2023 Aegis Trust'."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "Ubumuntu Arts Festival (13th edition), theme 'REIMAGINE - Repair. Reclaim. Renew', Kigali Genocide Memorial Amphitheatre",
+        "date": "2027-07-12 to 2027-07-18",
+        "evidence_url": "https://kgm.rw/ubumuntu-arts-festival-returns-for-its-12th-edition-at-kigali-genocide-memorial/"
+      },
+      "images_ok_reason": "Memorial (Aegis Trust) promoting the festival it hosts on its own site. Same domain we already use for kgm.rw/visit.",
+      "needs_permission": false,
+      "contact": "Via kgm.rw contact page",
+      "notes": "This is a news post dated 20 July 2026 that ends with 'The journey continues from 12-18 July 2027'. Do NOT use kgm.rw/events/ubumuntu-arts-festival/ instead: it still describes the 2024 (10th) edition. The '13th edition' label is our inference (the post is about the 12th); check before publishing. Scrape this one page, or add the event by hand."
+    },
+    {
+      "id": "mashariki-film-festival",
+      "name": "Mashariki African Film Festival (MAAFF)",
+      "url": "https://www.masharikifestival.org/",
+      "kind": "event",
+      "follow_links": 3,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://www.masharikifestival.org/robots.txt: 'User-agent: * / Disallow:' (everything allowed)."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found. No terms page linked; footer: '(c) 2026 Mashariki African Film Festival. All rights reserved.'"
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "Mashariki African Film Festival 2026, Kigali (annual, late November; 2027 dates not yet posted)",
+        "date": "2026-11-23 to 2026-11-29 (past; repeats yearly)",
+        "evidence_url": "https://www.masharikifestival.org/"
+      },
+      "images_ok_reason": "Festival's own site promoting its own festival.",
+      "needs_permission": false,
+      "contact": "No email on the home page; use the site's contact page or Instagram",
+      "notes": "Passes rule (e) on 'reliably each year' only: the 2026 edition ended on 29 Nov 2026 and nothing for 2027 is up yet. Worth switching on so the 2027 dates are picked up when posted (usually Sept/Oct). follow_links: news posts like 'Mashariki 2026: The Official Selection' carry programme details."
+    },
+    {
+      "id": "mountain-gorilla-rally",
+      "name": "Rwanda Mountain Gorilla Rally",
+      "url": "https://mountaingorillarally.com/",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://mountaingorillarally.com/robots.txt returns 404 (no robots file), so nothing is disallowed."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found. The footer 'Terms' and 'Privacy Policy' links point to '#' (placeholders); /terms returns 404. Footer: '2026 Rwanda Automobile Club'."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "Rwanda Mountain Gorilla Rally 2026 (FIA African Rally Championship round), Bugesera (annual, July; 2027 dates not yet posted)",
+        "date": "2026-07-10 to 2026-07-12 (past; repeats yearly)",
+        "evidence_url": "https://mountaingorillarally.com/"
+      },
+      "images_ok_reason": "Organiser (Rwanda Automobile Club) promoting its own rally on its own site.",
+      "needs_permission": false,
+      "contact": "https://mountaingorillarally.com/contact",
+      "notes": "Passes rule (e) on 'reliably each year' only: 2025 ran 4-6 July and 2026 ran 10-12 July (New Times). The page still shows 2026, so the scraper's date filter must drop past items until the 2027 page is up."
+    },
+    {
+      "id": "ultra-x-rwanda",
+      "name": "Ultra X Rwanda (Musanze and Burera)",
+      "url": "https://ultra-x.co/event/ultra-marathon-in-rwanda/",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://ultra-x.co/robots.txt: 'User-agent: * / Disallow: /wp/wp-admin/ / Allow: /wp/wp-admin/admin-ajax.php' and a Yoast block 'User-agent: * / Disallow:'."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "https://ultra-x.co/terms-conditions/ (participant terms): no clause on scraping or automated access. It does say materials including 'films, photographs, social media content and promotional materials are owned by us or our licensors and may not be copied, sold, licensed, modified or used commercially without written consent'."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "Ultra X Rwanda 2027: 110 km two-stage and 50 km single-stage ultra marathons, Burera and Musanze",
+        "date": "2027-12-04 to 2027-12-05",
+        "evidence_url": "https://ultra-x.co/event/ultra-marathon-in-rwanda/"
+      },
+      "images_ok_reason": "NOT OK without consent: the organiser's terms reserve its photographs and promotional materials ('may not be ... used commercially without written consent'). Set imagesAllowed:false, or ask Ultra X.",
+      "needs_permission": false,
+      "contact": "Via ultra-x.co contact route (UK organiser); local entries go through partner Tugende per third-party listings",
+      "notes": "Musanze-area event. https://ultra-x.co/rwanda redirects here. Raw HTML text: '4-5 December 2027'. Fees are in GBP for overseas entrants; don't convert to RWF."
+    },
+    {
+      "id": "rwanda-impact-marathon",
+      "name": "Rwanda Impact Marathon (Impact Marathon Series)",
+      "url": "https://www.impactmarathon.com/products/rwanda-impact-marathon-2027",
+      "kind": "event",
+      "follow_links": 0,
+      "robots": {
+        "allowed": true,
+        "evidence": "https://www.impactmarathon.com/robots.txt: 'User-agent: * / Disallow: /admin/ /bookings/ /cart /checkout /log-out ... /*sort= /*ref= /*utm_ ...'. /products/ is not disallowed."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "https://www.impactmarathon.com/terms-conditions fetched; no clause on scraping, crawling or automated access found."
+      },
+      "server_rendered": true,
+      "sample_upcoming": {
+        "title": "Rwanda Impact Marathon 2027 (6-night impact week with a race, southern Rwanda)",
+        "date": "2027-06-14 to 2027-06-20",
+        "evidence_url": "https://www.impactmarathon.com/products/rwanda-impact-marathon-2027"
+      },
+      "images_ok_reason": "Organiser's own page promoting its own event.",
+      "needs_permission": false,
+      "contact": "Via impactmarathon.com contact page",
+      "notes": "Raw HTML: 'Rwanda 14 - 20 June 2027 6 nights 9 spots left From $2,135.07 /pp' and '\"productDate\": \"2027-06-14\"'. Southern Rwanda (2026 edition was in Muganza; the 2027 page doesn't name the exact place). It is a paid charity-travel package for foreign runners, so file it under Tourism/Events and show the price in USD as given."
+    }
+  ],
+  "shop_sources": [
+    {
+      "id": "kivu-noir-coffee",
+      "name": "Kivu Noir Coffee",
+      "url": "https://rw.kivunoir.coffee/collections/all",
+      "kind": "item",
+      "follow_links": 9,
+      "follow_pattern": "^/products/[a-z0-9-]+$",
+      "robots": {
+        "allowed": true,
+        "evidence": "https://rw.kivunoir.coffee/robots.txt (Shopify): '# Public product, collection, page, blog, policy, cart, and localized HTML is crawlable.' and 'User-agent: * / Allow: /'. It also asks shopping agents to use its UCP/WebMCP interfaces for buying actions; we only read pages."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found for visitors: /policies/terms-of-service returns 404. robots.txt points to Shopify's merchant terms."
+      },
+      "server_rendered": true,
+      "sample_item": {
+        "title": "Kivu Noir Dark Roast - Whole Bean",
+        "price": "18,000 RWF (regular price shown on the product page)",
+        "evidence_url": "https://rw.kivunoir.coffee/products/kivu-noir-dark-roast-whole-bean"
+      },
+      "images_ok_reason": "Maker's own product photos; only show them after the maker agrees to be listed.",
+      "needs_permission": true,
+      "permission_note": "Needs the maker's OK before switching on (team rule).",
+      "contact": "info@kivunoir.coffee, +250 791 346 920 (product page); +250 782 950 046 (contact page); Instagram @kivunoircafe",
+      "notes": "Rwandan specialty roaster with cafes in Kigali. Store currency is RWF (Shopify.currency active RWF). The catalogue also lists a 'Buliza Estate Tour' from 360,000 RWF (an experience, not a product) and several 'copy-of-' duplicate listings; filter those out."
+    },
+    {
+      "id": "gorillas-coffee",
+      "name": "Gorilla's Coffee (Rwanda Farmers Coffee Company)",
+      "url": "https://gorillascoffee.com/shop/",
+      "kind": "item",
+      "follow_links": 4,
+      "follow_pattern": "^/product/[a-z0-9-]+/?$",
+      "robots": {
+        "allowed": true,
+        "evidence": "https://gorillascoffee.com/robots.txt: blocks SemrushBot, MJ12bot and AhrefsBot only; 'User-agent: * / Disallow: /wp-admin/ / Allow: /wp-admin/admin-ajax.php'."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found. /terms-and-conditions/ returns 404; the only policy linked is /food-safety-policy/."
+      },
+      "server_rendered": true,
+      "sample_item": {
+        "title": "Gorilla's Coffee Medium Roasted",
+        "price": "From 4,000 RWF (WooCommerce shows '4,000 Fr' with data-price-currency='RWF'; variable product, price depends on size)",
+        "evidence_url": "https://gorillascoffee.com/product/medium-roasted/"
+      },
+      "images_ok_reason": "Maker's own product photos; only show them after the maker agrees to be listed.",
+      "needs_permission": true,
+      "permission_note": "Needs the maker's OK before switching on (team rule).",
+      "contact": "info@gorillascoffee.com, +250 782 972 168 (from https://gorillascoffee.com/contact-us/)",
+      "notes": "WARNING: the raw HTML of the shop and product pages contains hidden links to unrelated spam sites (an online testosterone page and a replica-goods album). The site may be compromised. Do not follow off-site links, and worth telling the maker when partnerships get in touch. Only 4 products (light, medium, medium-to-dark, dark roast)."
+    },
+    {
+      "id": "rwanda-mountain-tea",
+      "name": "Rwanda Mountain Tea",
+      "url": "https://rwandamountaintea.com/shop-now/",
+      "kind": "item",
+      "follow_links": 5,
+      "follow_pattern": "^/product/[a-z0-9-]+/?$",
+      "robots": {
+        "allowed": true,
+        "evidence": "https://rwandamountaintea.com/robots.txt: 'User-agent: * ... Disallow: /*?add-to-cart= ... Disallow: /wp-admin/' and Yoast block 'User-agent: * / Disallow:'. It names AI crawlers (ClaudeBot, GPTBot, etc.) with the same rules as everyone and links an llms.txt."
+      },
+      "terms": {
+        "ok": true,
+        "evidence": "None found. /terms-and-conditions/ returns 404."
+      },
+      "server_rendered": true,
+      "sample_item": {
+        "title": "Peppermint Tea",
+        "price": "$3.50 (USD; no RWF price on the page)",
+        "evidence_url": "https://rwandamountaintea.com/"
+      },
+      "images_ok_reason": "Maker's own product photos; only show them after the maker agrees to be listed.",
+      "needs_permission": true,
+      "permission_note": "Needs the maker's OK before switching on (team rule).",
+      "contact": "info@rwandamountaintea.com, +250 787 772 740 (from the site)",
+      "notes": "Rwandan tea grower and processor. Prices are in USD only (Peppermint, Organic Green, Lemongrass $3.50; Loose Green Tea $2.50 on the home page). The app shows RWF, so ask the maker for RWF prices rather than converting ourselves. Skip the 'rmt-products-booklet' product link. /shop-now/ lists at least 10 /product/ links but shows no prices itself. Prices are on each product page as structured data (for example /product/chamomile-tea/: \"price\":\"3.50\", \"priceCurrency\":\"USD\"), so follow_links is needed. Raise it to 12 if you want the whole range."
+    }
+  ],
+  "rejected": [
+    { "name": "ICCA Congress 2027 (Kigali, 24-27 Oct 2027)", "url": "https://www.iccacongress.org/event/iccacongress2027/home", "reason": "Real and in the raw HTML (Next.js server render), and robots allows it ('Content-Signal: search=yes,ai-train=no,use=reference'). But the linked ICCA terms (iccaworld.org/terms-of-use) say 'ICCA authorises you to view the Materials on the Website solely for your personal, non-commercial use... You may not... reproduce, display, distribute... for any public or commercial purpose without the written permission of ICCA'. Add it by hand as a fact-only listing, with no copied text or images." },
+    { "name": "FIBA AfroCan 2027 (BK Arena, 2-11 July 2027) and BAL Nile Conference (BK Arena, 23 Apr-2 May 2027)", "url": "https://about.fiba.basketball/en/news/basketball-africa-league-announces-south-africa-and-rwanda-as-hosts-of-2027-season-conference-group-phase", "reason": "FIBA terms 4.2: 'Content may not be reproduced or modified in any way without prior permission from the relevant right holder.' The FIBA AfroCan 2027 event page has no Kigali or date in its raw HTML, and /events/fiba-afrocan-2027 is 'Page Not Found'. Strong candidates for hand-added listings." },
+    { "name": "Basketball Africa League", "url": "https://bal.nba.com/", "reason": "robots allows all, but neither '2027' nor 'Kigali' appears in the raw HTML (loaded with JavaScript). NBA site." },
+    { "name": "MWC Kigali (GSMA)", "url": "https://www.mwckigali.com/", "reason": "Page still shows 'MWC Kigali 2026 | 16-18 June 2026'; GSMA says MWC26 Kigali was postponed; no 2027 date posted." },
+    { "name": "UCI Gravel World Series Kigali (Gorilla Gravel Race)", "url": "https://ucigravelworldseries.com/en/kigali/", "reason": "Page last modified Jan 2024; no 2026 or 2027 date in the HTML. No official 2027 date found anywhere." },
+    { "name": "Kigali Genocide Memorial events listing", "url": "https://kgm.rw/events/", "reason": "Lists only 'Listening and Leading' and an Ubumuntu page describing the 2024 edition. Use the July 2026 news post instead (see kgm-ubumuntu-2027)." },
+    { "name": "Rwanda Convention Bureau event page (IPA Congress 2027)", "url": "https://www.rcb.rw/International-Pedriatics-Association.html", "reason": "Now returns 404 (site rebuilt in Next.js); rcb.rw/robots.txt also 404. Already off for being JS-rendered." },
+    { "name": "Embassy of Rwanda in Sweden (Africa-Nordic Health Summit, Kigali, Feb 2027)", "url": "https://www.rwandainsweden.gov.rw/info/info-details/building-toward-kigali-2027-two-health-webinars-lay-the-groundwork-for-the-africa-nordic-health-summit", "reason": "News post, not an event listing. It gives 'February 2027' with no exact day or venue. The 9-10 Feb 2027 date comes only from LinkedIn posts." },
+    { "name": "Norrsken House Kigali events", "url": "https://www.norrsken.org/events", "reason": "Server-rendered, but the list is mostly Stockholm and members-only (Kigali item: 'Members Office Hours with PwC') and shows no month or year." },
+    { "name": "Kigali Public Library", "url": "https://kplonline.org/", "reason": "robots allows all, but no dated events in the HTML ('News and events' section has no dates; news-details pages show only the footer year)." },
+    { "name": "University of Rwanda events", "url": "https://www.ur.ac.rw/?q=events", "reason": "Only past dates in the HTML (11-12-2026, 29-11-2026, Sept 2026); mostly academic notices." },
+    { "name": "YouthConnekt Africa", "url": "https://youthconnektafrica.org/", "reason": "No 2026 or 2027 date in the raw HTML." },
+    { "name": "Akagera National Park (African Parks)", "url": "https://akagera.org/", "reason": "Redirects to africanparks.org/the-parks/akagera; park information only, no events. Akagera events found online were add-ons to other races." },
+    { "name": "Rwanda Open golf / Kigali Golf Resort & Villas", "url": "https://kigaligolfresort.com/", "reason": "No official site responded (kigaligolfresort.com, kgrv.rw). No 2027 Rwanda Open date has been announced." },
+    { "name": "Nyungwe Ultra Trail; Rwandan Epic MTB", "url": "https://itra.run/Races/RaceDetails/Nyungwe.Ultra.Trail.Nyungwe.National.Park/2026/120123", "reason": "No organiser site found, and no 2027 edition announced (Nyungwe 2026 ran 9-10 Oct; Rwandan Epic's latest found is Dec 2025)." },
+    { "name": "CCF Academy (ccfrwanda.org)", "url": "https://ccfrwanda.org/", "reason": "Youth dance/music academy, not the Centre Culturel Francophone du Rwanda; no dated events. The real CCFR site was not found." },
+    { "name": "Sites that did not respond to our fetch", "url": "https://gica.rw/ ; https://www.ubumuntuartsfestival.com/ ; https://www.britishcouncil.rw/events ; https://www.institutfrancais-rwanda.com/ ; https://rwandaartscouncil.gov.rw/ ; https://www.kigaliglobaldialogue.org/", "reason": "Connection failed (status 000) on 14 Dec 2026. These domains were guesses or may block bots; not verified. Don't switch on." },
+    { "name": "RDB home page", "url": "https://rdb.rw/", "reason": "robots.txt timed out, so it couldn't be checked, and the home page had no 2027 events." },
+    { "name": "Sonia Mugabo (shop)", "url": "https://soniamugabo.com/", "reason": "Domain now serves an Indonesian gambling site ('PISANG138'). Do not use." },
+    { "name": "Moshions (shop)", "url": "https://moshions.com/", "reason": "Domain is parked for sale (redirects to sedo.com); moshions.rw did not respond." },
+    { "name": "Rwanda Clothing (shop)", "url": "https://rwandaclothing.com/", "reason": "WooCommerce store in USD, but /shop/ and /collections/all return 404 and the home page shows no prices. Recheck by hand." },
+    { "name": "House of Tayo (shop)", "url": "https://www.houseoftayo.com/", "reason": "Squarespace store in USD; /shop returns 404 and no prices were found on the home page." },
+    { "name": "Indego Africa (shop)", "url": "https://indegoafrica.org/collections/all", "reason": "Rwandan-made goods, but it is a US non-profit store priced in USD ('Free US Shipping on Orders over $150') that mixes in products from other countries. Not a local maker shop." },
+    { "name": "Murukali, RwandaMart, Tuma250", "url": "https://murukali.com/ ; https://rwandamart.rw/ ; https://tuma250.com/", "reason": "Marketplaces reselling other makers' goods, not the makers' own catalogues. Approach the makers directly." },
+    { "name": "Uzuri K&Y, Haute Baso, Inzuki Designs, Kazi Yetu, Nyamirambo Women's Center, Bourbon Coffee", "url": "https://uzuriky.com/ ; https://hautebaso.com/ ; https://inzukidesigns.com/ ; https://www.kaziyetu.com/ ; https://www.nwc-kigali.org/ ; https://bourboncoffee.rw/", "reason": "Did not respond, or returned an empty page (nwc-kigali.org: 752 bytes behind a Cloudflare content-signal robots file). Domains partly guessed; not verified." }
+  ]
+}

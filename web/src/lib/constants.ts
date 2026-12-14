@@ -56,8 +56,8 @@ export const TAKEN_DOWN_NOTE = "Taken down by Epiphany.";
 /** Owner-facing status of a listing: label and badge colours. */
 export function ownerStatus(l: { status: string; lastFixes?: string[] | null }): { key: "live" | "pending" | "needs_photo" | "removed" | "rejected"; label: string; cls: string } {
   if (l.lastFixes?.includes(TAKEN_DOWN_NOTE)) return { key: "removed", label: "Taken down", cls: "bg-secondary text-muted-foreground hover:bg-secondary" };
-  if (l.status === "live") return { key: "live", label: "Live", cls: "bg-success/20 text-emerald-300 hover:bg-success/20" };
+  if (l.status === "live") return { key: "live", label: "Live", cls: "bg-success/20 text-emerald-700 dark:text-emerald-300 hover:bg-success/20" };
   if (l.status === "pending") return { key: "pending", label: "Waiting for review", cls: "bg-gold/20 text-gold hover:bg-gold/20" };
-  if (l.status === "needs_photo") return { key: "needs_photo", label: "Needs a photo", cls: "bg-sky-400/15 text-sky-200 hover:bg-sky-400/15" };
-  return { key: "rejected", label: "Needs fixes", cls: "bg-destructive/20 text-red-300 hover:bg-destructive/20" };
+  if (l.status === "needs_photo") return { key: "needs_photo", label: "Needs a photo", cls: "bg-sky-400/15 text-sky-800 dark:text-sky-200 hover:bg-sky-400/15" };
+  return { key: "rejected", label: "Needs fixes", cls: "bg-destructive/20 text-red-700 dark:text-red-300 hover:bg-destructive/20" };
 }

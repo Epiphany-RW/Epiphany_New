@@ -12,6 +12,9 @@ const Bookings = lazy(() => import("./Bookings"));
 const Import = lazy(() => import("./Import"));
 const Scraper = lazy(() => import("./Scraper"));
 const NeedsPhoto = lazy(() => import("./NeedsPhoto"));
+const Homepage = lazy(() => import("./Homepage"));
+const Analytics = lazy(() => import("./Analytics"));
+const AnalyticsListing = lazy(() => import("./AnalyticsListing"));
 
 /** Admin area routes, under /admin. Every page checks the role (AdminPage); the database checks it again. */
 export default function AdminRoutes() {
@@ -29,6 +32,9 @@ export default function AdminRoutes() {
       <Route path="import" element={<Import />} />
       <Route path="scraper" element={<Scraper />} />
       <Route path="needs-photo" element={<NeedsPhoto />} />
+      <Route path="homepage" element={<Homepage />} />
+      <Route path="analytics" element={<Analytics />} />
+      <Route path="analytics/:id" element={<AnalyticsListing />} />
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
   );

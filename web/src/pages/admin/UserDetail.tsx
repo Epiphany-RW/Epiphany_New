@@ -186,7 +186,7 @@ export default function UserDetail() {
                     <span className="font-mono font-semibold text-gold">{b.code}</span>
                     <span className="min-w-0 flex-1 truncate">{b.title}</span>
                     <span className="text-muted-foreground">{fmtDay(b.at)}{b.total ? `, ${fmtRwf(b.total)}` : ""}</span>
-                    {b.cancelledAt && <span className="text-red-300">Cancelled</span>}
+                    {b.cancelledAt && <span className="text-red-700 dark:text-red-300">Cancelled</span>}
                   </li>
                 ))}
               </ul>
@@ -218,7 +218,7 @@ export default function UserDetail() {
           </div>
           {!self && (
             <div className="space-y-2 rounded-xl border border-destructive/40 p-4">
-              <h2 className="font-semibold text-red-200">Delete account</h2>
+              <h2 className="font-semibold text-red-800 dark:text-red-200">Delete account</h2>
               <p className="text-sm text-muted-foreground">Deletes the account, bookings and saved list for good. Listings are taken down, not deleted.</p>
               <Button variant="destructive" className="w-full" onClick={del}><Trash2 aria-hidden="true" />Delete account</Button>
             </div>

@@ -58,7 +58,8 @@ const hasTime = (iso: string) => {
   return (d.getUTCHours() + 2) % 24 !== 0 || d.getUTCMinutes() !== 0;
 };
 const endMs = (r: Row) =>
-  r.ends_at ? +new Date(r.ends_at) + (hasTime(r.ends_at) ? 0 : 864e5) : r.starts_at ? +new Date(r.starts_at) + 6 * 3600e3 : 0;
+  r.ends_at ? +new Date(r.ends_at) + (hasTime(r.ends_at) ? 0 : 864e5) : r.starts_at ? +new Date(r.starts_at) + (hasTime(r.starts_at) ? 6 * 3600e3 : 864e5) : 0;
+// (No end: a timed start runs 6 hours; a start with no time (TBA) lasts the whole day.)
 
 function rules(r: Row): string[] {
   const fixes: string[] = [];

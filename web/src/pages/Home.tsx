@@ -13,9 +13,9 @@ import { cn } from "@/lib/utils";
 
 const SHORTCUTS = [
   { to: "/explore?type=event", title: "Events", text: "Concerts, sports, classes and festivals", icon: Ticket, tone: "bg-gold/15 text-gold" },
-  { to: "/explore?type=place", title: "Places", text: "Parks, memorials, galleries and markets", icon: MapPin, tone: "bg-sky-400/15 text-sky-300" },
-  { to: "/explore?type=item", title: "Shop", text: "Crafts, fashion and coffee from local makers", icon: ShoppingBag, tone: "bg-emerald-400/15 text-emerald-300" },
-  { to: "/map", title: "Map", text: "See everything near you", icon: Map, tone: "bg-violet-400/15 text-violet-300" },
+  { to: "/explore?type=place", title: "Places", text: "Parks, memorials, galleries and markets", icon: MapPin, tone: "bg-sky-400/15 text-sky-700 dark:text-sky-300" },
+  { to: "/explore?type=item", title: "Shop", text: "Crafts, fashion and coffee from local makers", icon: ShoppingBag, tone: "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300" },
+  { to: "/map", title: "Map", text: "See everything near you", icon: Map, tone: "bg-violet-400/15 text-violet-700 dark:text-violet-300" },
 ];
 
 export default function Home() {

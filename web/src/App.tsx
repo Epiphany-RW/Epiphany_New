@@ -18,6 +18,8 @@ const Post = lazy(() => import("@/pages/Post"));
 const Admin = __ADMIN_SITE__ ? lazy(() => import("@/pages/admin")) : null;
 const AdminLogin = __ADMIN_SITE__ ? lazy(() => import("@/pages/admin/AdminLogin")) : null;
 const Privacy = lazy(() => import("@/pages/Privacy"));
+const Trip = lazy(() => import("@/pages/Trip"));
+const SharedTrip = lazy(() => import("@/pages/SharedTrip"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 /** Signed-in people go straight into the app, not the marketing page. */
@@ -97,6 +99,8 @@ function AppRoutes() {
       <Route path="/explore" element={<Explore />} />
       <Route path="/listing/:id" element={<ListingDetail />} />
       <Route path="/map" element={<MapPage />} />
+      <Route path="/trip" element={<Trip />} />
+      <Route path="/trip/shared/:token" element={<SharedTrip />} />
       <Route path="/login" element={<Login />} />
       <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
       <Route path="/account/operator" element={<RequireAuth><Operator /></RequireAuth>} />

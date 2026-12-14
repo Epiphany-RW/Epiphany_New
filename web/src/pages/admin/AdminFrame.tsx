@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  BookOpen, Bot, CalendarCheck, ExternalLink, ImageOff, LayoutDashboard, ListChecks, LogOut, Menu, ShieldCheck, Store, Upload, Users as UsersIcon,
+  BarChart3, BookOpen, Bot, CalendarCheck, ExternalLink, ImageOff, LayoutDashboard, LayoutTemplate, ListChecks, LogOut, Menu, ShieldCheck, Store, Upload, Users as UsersIcon,
 } from "lucide-react";
 import { BackButton } from "@/components/BackButton";
+import { ThemeChoices } from "@/components/ThemeToggle";
 import { LogoMark } from "@/components/Logo";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { signingOut, useUser } from "@/hooks/use-store";
@@ -17,6 +18,8 @@ export const ADMIN_SECTIONS = [
   { to: "/admin/listings", label: "Listings", icon: BookOpen },
   { to: "/admin/review", label: "Review", icon: ListChecks },
   { to: "/admin/needs-photo", label: "Needs a photo", icon: ImageOff },
+  { to: "/admin/homepage", label: "Homepage", icon: LayoutTemplate },
+  { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/admin/users", label: "Users", icon: UsersIcon },
   { to: "/admin/operators", label: "Operators", icon: Store },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
@@ -102,6 +105,7 @@ export function AdminFrame({ title, children, bottomPad, back }: { title?: strin
 
   const footer = (
     <div className="space-y-1 border-t border-border pt-3">
+      <ThemeChoices className="px-1 pb-1" />
       <a
         href={PUBLIC_SITE_URL}
         target="_blank"
