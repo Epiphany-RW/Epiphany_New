@@ -12,7 +12,7 @@ export type Theme = "light" | "dark";
 
 const KEY = "epiphany-theme";
 /** Browser bar colour per theme (meta theme-color), matching the page background. */
-const BAR: Record<Theme, string> = { dark: "#0b1a3d", light: "#f4f6fb" };
+const BAR: Record<Theme, string> = { dark: "#000000", light: "#ffffff" };
 
 export function getThemeChoice(): ThemeChoice {
   try {

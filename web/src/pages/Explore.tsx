@@ -91,7 +91,7 @@ export default function Explore() {
     <Layout title={head.title}>
       <PageHeader title={head.title} subtitle={head.sub}>
         <div className="flex max-w-3xl flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+          <div data-search-anchor className="light relative flex-1">
             <label htmlFor="explore-q" className="sr-only">Search</label>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
@@ -101,7 +101,7 @@ export default function Explore() {
               onChange={(e) => set({ q: e.target.value || null })}
               placeholder={type === "item" ? "Search crafts, coffee, fashion..." : type === "event" ? "Search events..." : "Search by name, area or category..."}
               enterKeyHint="search"
-              className="h-12 w-full rounded-xl border-0 bg-background pl-9 pr-3 text-base text-foreground shadow-lg placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="h-12 w-full rounded-xl border-0 bg-background pl-9 pr-3 text-base text-foreground shadow-lg placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--gold))]"
             />
           </div>
           <div className="flex gap-2">

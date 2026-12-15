@@ -94,15 +94,14 @@ export function ThemeMenu({ className }: { className?: string }) {
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`Theme: ${OPTIONS.find((o) => o.value === choice)?.label}. Change theme`}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground/90 hover:bg-secondary hover:text-foreground"
       >
         <Icon className="h-5 w-5" aria-hidden="true" />
       </button>
       {open && (
         <div
           id={panelId}
-          // The header is a dark island; the menu follows the page's own theme.
-          className={cn("absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-xl", theme === "light" ? "light" : "dark")}
+          className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-xl"
           // Tabbing out closes it. (A click inside blurs to nothing first, so only close when focus lands somewhere else.)
           onBlur={(e) => {
             const to = e.relatedTarget as Node | null;

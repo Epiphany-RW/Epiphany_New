@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 const gridCols = (n: number) => (n >= 3 ? "md:grid-cols-2 lg:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "");
 
 const SHORTCUTS = [
-  { to: "/explore?type=event", title: "Events", text: "Concerts, sports, classes and festivals", icon: Ticket, tone: "bg-gold/15 text-gold" },
-  { to: "/explore?type=place", title: "Places", text: "Parks, memorials, galleries and markets", icon: MapPin, tone: "bg-sky-400/15 text-sky-700 dark:text-sky-300" },
-  { to: "/explore?type=item", title: "Shop", text: "Crafts, fashion and coffee from local makers", icon: ShoppingBag, tone: "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300" },
-  { to: "/map", title: "Map", text: "See everything near you", icon: Map, tone: "bg-violet-400/15 text-violet-700 dark:text-violet-300" },
+  { to: "/explore?type=event", title: "Events", text: "Concerts, sports, classes and festivals", icon: Ticket },
+  { to: "/explore?type=place", title: "Places", text: "Parks, memorials, galleries and markets", icon: MapPin },
+  { to: "/explore?type=item", title: "Shop", text: "Crafts, fashion and coffee from local makers", icon: ShoppingBag },
+  { to: "/map", title: "Map", text: "See everything near you", icon: Map },
 ];
 
 export default function Home() {
@@ -32,14 +32,16 @@ export default function Home() {
   return (
     <Layout title="Home">
       <PageHeader title={`Hi ${firstName(user.name)}`} subtitle="What would you like to do today?">
-        <SearchBar className="max-w-2xl" />
+        <div data-search-anchor>
+          <SearchBar className="light max-w-2xl" />
+        </div>
       </PageHeader>
 
       <div className="container space-y-12 py-8 md:py-12">
         <nav aria-label="Browse" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {SHORTCUTS.map(({ to, title, text, icon: Icon, tone }) => (
+          {SHORTCUTS.map(({ to, title, text, icon: Icon }) => (
             <Link key={title} to={to} className="group flex items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/60 md:p-5">
-              <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", tone)}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0">

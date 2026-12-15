@@ -331,7 +331,7 @@ export default function Account() {
               </ul>
             </section>
           ) : (
-            <section aria-labelledby="become" className="dark relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground">
+            <section aria-labelledby="become" className="dark brand-band relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground">
               <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
               <div className="relative">
                 <Store className="h-6 w-6 text-gold" aria-hidden="true" />
