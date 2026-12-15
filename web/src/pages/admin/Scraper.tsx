@@ -246,7 +246,7 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
         <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{state.error}</p>
       ) : (
         <div className="mt-4 space-y-5">
-          {!s && <p className="text-sm text-muted-foreground">Settings are kept in Supabase. Defaults on the server: every 6 hours, Groq, good finds go live.</p>}
+          {!s && <p className="text-sm text-muted-foreground">Settings are saved in the database. Defaults on the server: every 6 hours, Groq, good finds go live.</p>}
           <form onSubmit={saveHours}>
             <Label htmlFor={`${id}-hrs`}>Run on its own every</Label>
             <div className="mt-1.5 flex gap-2">
@@ -540,7 +540,7 @@ function History({ runs, sources, canRun }: { runs: { data: ScrapeRun[] | undefi
       ) : runs.error ? (
         <p className="mt-3 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{runs.error}</p>
       ) : list.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">{canRun ? "No runs yet. Start one above, or wait for the schedule." : "Runs show here once the scraper runs on Supabase."}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{canRun ? "No runs yet. Start one above, or wait for the schedule." : "Runs show here once the scraper runs on the server."}</p>
       ) : (
         <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
           {list.map((r) => <RunRow key={r.id} r={r} name={r.sourceId ? sources.find((s) => s.id === r.sourceId)?.name ?? r.sourceId : "All sources"} />)}

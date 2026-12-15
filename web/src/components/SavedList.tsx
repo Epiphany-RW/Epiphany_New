@@ -30,11 +30,11 @@ export function SavedList({ items, userId, className }: { items: Listing[]; user
   };
 
   return (
-    <ul className={cn("grid gap-3", className)}>
+    <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", className)}>
       {items.map((l) => {
         const route = directionsUrl(l);
         return (
-          <li key={l.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/60">
+          <li key={l.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/60">
             <Link to={`/listing/${encodeURIComponent(l.id)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
               <ListingImage listing={l} className="h-14 w-16 shrink-0 rounded-lg" alt="" sizes="64px" />
               <span className="min-w-0">

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Check, Moon, Sun } from "lucide-react";
 import { setThemeChoice, type ThemeChoice, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -18,14 +18,20 @@ export function ThemeChoices({ stacked, className, onPicked }: { stacked?: boole
   return (
     <fieldset className={className}>
       <legend className={stacked ? "px-2 pb-1 text-xs font-medium text-muted-foreground" : "sr-only"}>Theme</legend>
-      <div className={stacked ? "flex flex-col gap-0.5" : "grid grid-cols-3 gap-1 rounded-lg bg-secondary/60 p-1"}>
+      <div className={stacked ? "flex flex-col gap-0.5" : "grid grid-cols-2 gap-1 rounded-lg bg-secondary/60 p-1"}>
         {OPTIONS.map(({ value, label, icon: Icon }) => (
           <label
             key={value}
             className={cn(
               "flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold",
-              stacked ? "pr-6" : "justify-center px-1 text-xs",
-              choice === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              stacked ? "pr-2" : "justify-center px-1 text-xs",
+              stacked
+                ? choice === value
+                  ? "bg-secondary font-semibold text-foreground"
+                  : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                : choice === value
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
             )}
           >
             <input
@@ -41,6 +47,7 @@ export function ThemeChoices({ stacked, className, onPicked }: { stacked?: boole
             />
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             {label}
+            {stacked && choice === value && <Check className="ml-auto h-4 w-4 shrink-0 text-gold" aria-hidden="true" />}
           </label>
         ))}
       </div>

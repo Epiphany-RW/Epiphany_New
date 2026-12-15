@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardCheck, ExternalLink, ImageOff, ImagePlus, Loader2, MapPin, Pencil, Ticket, Wallet, XCircle } from "lucide-react";
+import { Archive, CalendarDays, CheckCircle2, ClipboardCheck, ExternalLink, ImageOff, ImagePlus, Loader2, Lock, MapPin, Pencil, Ticket, Wallet, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -14,15 +14,17 @@ import { checkListing } from "@/lib/check";
 import { TYPES } from "@/lib/constants";
 import { fmtLongDay, fmtPrice, fmtStart, fmtWhen } from "@/lib/format";
 import { shrinkImage } from "@/lib/image";
-import { listListings, reviewListing, saveListing } from "@/lib/store";
+import { listListings, removedIds, reviewListing, saveListing, setTakenDown } from "@/lib/store";
 import type { Listing } from "@/lib/types";
-import { MODERATION_DOWN } from "@/lib/store-core";
+import { isPastEvent, MODERATION_DOWN } from "@/lib/store-core";
 import { AdminPage } from "./AdminShell";
+import { CandidatePhoto } from "./CandidatePhoto";
 import { RejectDialog } from "./RejectDialog";
 
 export default function Review() {
-  const all = useStoreQuery(() => listListings({ includeHidden: true }), []);
-  const pending = (all.data ?? []).filter((l) => l.status === "pending");
+  const all = useStoreQuery(() => Promise.all([listListings({ includeHidden: true }), removedIds()]), []);
+  const [list, removed] = all.data ?? [[], []];
+  const pending = list.filter((l) => l.status === "pending" && !removed.includes(l.id));
   return (
     <AdminPage title="Waiting for review" subtitle="Only what the AI check flagged, or couldn't check, waits here. Read its reasons, then approve or reject. Approve works once the rules pass.">
       {all.loading ? (
@@ -79,9 +81,20 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
       setBusy(null);
     }
   };
-  // Only the photo is missing: add it right here, then approve.
-  const onlyPhoto = !check.pass && check.fixes.every((f) => f.step === "photo");
-  const blockers = check.fixes.map((f) => f.text.replace(/\.$/, "").toLowerCase()).join(", ");
+  // Only the photo is missing (and nothing else needs checking): add it right here, then approve.
+  const onlyPhoto = !check.pass && check.fixes.every((f) => f.step === "photo") && !l.flags?.length;
+  // An event that's already over can't go live; archive it (taken down, kept for the record).
+  const over = l.type === "event" && isPastEvent(l);
+  // The source's photo couldn't be used: offer the manual upload instead.
+  const [byHand, setByHand] = useState(false);
+  const archive = () =>
+    confirm({
+      title: `Archive "${l.title || "Untitled"}"?`,
+      body: <p>The event is over, so it can't go live. Archiving takes it off the review list and keeps it under Listings, Taken down.</p>,
+      confirmLabel: "Archive",
+      success: "Archived",
+      onConfirm: () => setTakenDown(l.id, true).then(() => setApproved(true)),
+    });
   const [rejecting, setRejecting] = useState(false);
   const reject = async (fixes: string[]) => {
     await reviewListing(l.id, false, fixes);
@@ -93,12 +106,12 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
     <li className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row">
       {dialog}
       {l.image ? (
-        <ListingImage listing={l} className="aspect-[4/3] w-full shrink-0 rounded-lg sm:w-36" alt="" sizes="144px" />
+        <ListingImage listing={l} className="aspect-[4/3] w-full shrink-0 self-start rounded-lg sm:w-36" alt="" sizes="144px" />
       ) : (
-        <div className="flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-muted p-2 text-center text-xs text-muted-foreground sm:aspect-[4/3] sm:h-auto sm:w-36 sm:flex-col sm:gap-1">
-          <ImageOff className="h-5 w-5" aria-hidden="true" />
+        <p className="inline-flex w-fit shrink-0 items-center gap-1.5 self-start rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground sm:w-24 sm:flex-col sm:py-3 sm:text-center">
+          <ImageOff className="h-4 w-4" aria-hidden="true" />
           No photo yet
-        </div>
+        </p>
       )}
       <div className="min-w-0 flex-1 space-y-3">
         <div>
@@ -134,12 +147,7 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
             </li>
           )}
         </ul>
-        {l.imageCandidate && (
-          <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm">
-            <strong>The source has a photo.</strong>{" "}
-            <a href={l.imageCandidate.url} target="_blank" rel="noopener noreferrer" className="font-medium text-gold underline">See it</a> ({l.imageCandidate.owner.replace(/\.$/, "")}). Add it under "Edit and add photo" with that credit; remove it if the owner asks.
-          </p>
-        )}
+        {l.imageCandidate && !l.image && !over && <CandidatePhoto listing={l} onUnavailable={() => setByHand(true)} />}
         {!!l.flags?.length && (
           <div className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm">
             <p className="font-medium text-amber-900 dark:text-amber-100">{l.flags.length === 1 && l.flags[0] === MODERATION_DOWN ? "The AI check couldn't check this" : "Needs checking"}</p>
@@ -150,16 +158,25 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
           <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Passes the rules</p>
         ) : (
           <div id={fixesId} tabIndex={-1} className={`rounded-lg px-3 py-2 text-sm outline-none ${blocked ? "bg-destructive/15 ring-1 ring-destructive/60" : "bg-secondary"}`} role={blocked ? "alert" : undefined}>
-            <p className="font-medium">Before it can go live:</p>
+            <p className="font-medium">{over ? "It can't go live:" : "Before it can go live:"}</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">{check.fixes.map((f) => <li key={f.text}>{f.text}</li>)}</ul>
           </div>
         )}
-        {onlyPhoto && <AddPhoto listing={l} />}
+        {!l.image && !over && (byHand || (onlyPhoto && !l.imageCandidate)) && <AddPhoto listing={l} lead={onlyPhoto ? undefined : "Add a photo here."} />}
         {unsure.length > 0 && (
           <p className="text-sm text-muted-foreground">Fix the {unsureText} in the editor, then approve.</p>
         )}
         <div className="flex flex-wrap gap-2">
-          {unsure.length > 0 ? (
+          {over ? (
+            <>
+              <Button type="button" variant="gold" onClick={archive} disabled={!!busy}>
+                <Archive aria-hidden="true" /> Archive (it's over)
+              </Button>
+              <Button asChild variant="outline">
+                <Link to={editHref}><Pencil aria-hidden="true" /> Edit</Link>
+              </Button>
+            </>
+          ) : unsure.length > 0 ? (
             <>
               <Button asChild variant="gold">
                 <Link to={editHref}><Pencil aria-hidden="true" /> Fix the {unsureText}</Link>
@@ -168,7 +185,8 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
                 type="button"
                 variant="outline"
                 disabled={!!busy || !check.pass}
-                aria-describedby={check.pass ? undefined : `${fixesId}-why`}
+                aria-describedby={check.pass ? undefined : fixesId}
+                className="disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
                 onClick={() =>
                   confirm({
                     title: `Approve "${l.title || "Untitled"}" as it is?`,
@@ -178,16 +196,23 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
                   })
                 }
               >
-                {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />} Approve as it is
+                {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : check.pass ? <CheckCircle2 aria-hidden="true" /> : <Lock aria-hidden="true" />} Approve as it is
               </Button>
             </>
           ) : (
             <>
               <Button asChild variant="outline">
-                <Link to={editHref}><Pencil aria-hidden="true" /> Edit{l.image ? "" : " and add photo"}</Link>
+                <Link to={editHref}><Pencil aria-hidden="true" /> Edit</Link>
               </Button>
-              <Button type="button" variant="gold" onClick={approve} disabled={!!busy || !check.pass} aria-describedby={check.pass ? undefined : `${fixesId}-why`}>
-                {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />} Approve
+              <Button
+                type="button"
+                variant="gold"
+                onClick={approve}
+                disabled={!!busy || !check.pass}
+                aria-describedby={check.pass ? undefined : fixesId}
+                className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+              >
+                {busy === "approve" ? <Loader2 className="animate-spin" aria-hidden="true" /> : check.pass ? <CheckCircle2 aria-hidden="true" /> : <Lock aria-hidden="true" />} Approve
               </Button>
             </>
           )}
@@ -196,14 +221,6 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
           </Button>
           <RejectDialog open={rejecting} onOpenChange={setRejecting} title={l.title} onReject={reject} />
         </div>
-        {!check.pass && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p id={`${fixesId}-why`} className="text-sm font-medium text-red-700 dark:text-red-300">Can't approve yet: {blockers}.</p>
-            {!onlyPhoto && unsure.length === 0 && (
-              <Button asChild size="sm" variant="outline"><Link to={editHref}><Pencil aria-hidden="true" />Open in editor</Link></Button>
-            )}
-          </div>
-        )}
       </div>
     </li>
   );
@@ -216,7 +233,7 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
  * Storage first. The listing stays waiting for review, so Approve is still
  * a separate, deliberate step.
  */
-function AddPhoto({ listing: l }: { listing: Listing }) {
+function AddPhoto({ listing: l, lead = "Only the photo is missing. Add one here, then approve." }: { listing: Listing; lead?: string }) {
   const id = useId();
   const [image, setImage] = useState<string | null>(null);
   const [credit, setCredit] = useState("");
@@ -257,7 +274,7 @@ function AddPhoto({ listing: l }: { listing: Listing }) {
     <div className="space-y-3 rounded-lg border border-gold/50 bg-gold/10 p-3">
       {!image ? (
         <>
-          <p className="text-sm font-medium">Only the photo is missing. Add one here, then approve.</p>
+          <p className="text-sm font-medium">{lead}</p>
           <Button asChild variant="gold">
             <label htmlFor={`${id}-file`} className="cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold">
               <ImagePlus aria-hidden="true" />Add a photo

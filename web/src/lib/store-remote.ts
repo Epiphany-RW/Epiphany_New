@@ -8,10 +8,10 @@ import type { PostgrestError, User as AuthUser } from "@supabase/supabase-js";
 import { checkListing } from "./check";
 import { PRIVACY_VERSION, TAKEN_DOWN_NOTE } from "./constants";
 import {
-  type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, StoreError, type TestAccount,
-  TRIP_MAX_ITEMS, validateHomeSection, validateSignUp, validateTrip, validateTripItem,
+  type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, PhotoImportUnavailable, StoreError, type TestAccount,
+  TRIP_MAX_ITEMS, validateHomeSection, validateSignUp, validateTrip, validateTripItem, RESET_LINK_INVALID, validateNewPassword, validateResetEmail,
 } from "./store-core";
-import { PHOTO_BUCKET, supabase } from "./supabase";
+import { PHOTO_BUCKET, recoveryLink, supabase } from "./supabase";
 import type {
   AdminBooking, AdminStats, AdminUser, Booking, DeviceKind, HomeSection, Listing, ListingEventKind, ListingType, OperatorProfile, ModerationResult, Role,
   ScrapeRun, ScrapeRunStatus, ScrapeSource, Trip, TripItem, User,
@@ -128,6 +128,7 @@ function authError(e: { message?: string; code?: string; status?: number }, fall
   if (code === "email_not_confirmed") return new StoreError("Confirm your email first: open the link we sent you, then sign in.");
   if (code === "user_already_exists" || code === "email_exists") return new StoreError("There's already an account with that email. Sign in instead.");
   if (code === "weak_password") return new StoreError("Choose a stronger password: at least 8 characters, not a common one.");
+  if (code === "same_password") return new StoreError("That's your current password. Choose a new one.");
   if (code.startsWith("over_") || e.status === 429) return new StoreError("Too many tries. Wait a minute, then try again.");
   if (/failed to fetch|network/i.test(msg)) return new StoreError(OFFLINE);
   return new StoreError(fallback);
@@ -269,6 +270,18 @@ function toBooking(r: BookingRow): Booking {
 /* ── Session ──────────────────────────────────────────────────────────────── */
 let me: User | null = null;
 let authUser: AuthUser | null = null;
+/** Signed in by a password reset link and the new password isn't set yet. */
+let recovering = recoveryLink.opened;
+
+/**
+ * The reset page's state: "ready" to take a new password (a recovery session
+ * is in place), "invalid" when the link failed, "none" when opened without one.
+ */
+export function passwordRecovery(): { state: "ready" | "invalid" | "none" } {
+  if (recoveryLink.error) return { state: "invalid" };
+  if (recovering) return { state: me || authUser ? "ready" : "invalid" };
+  return { state: "none" };
+}
 
 /** Set before a Google redirect; consent is saved once the person is back. */
 const PENDING_CONSENT = "ep_pending_consent";
@@ -497,6 +510,7 @@ export const remoteBackend: Backend = {
       me = null;
     }
     client.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") recovering = true;
       const next = session?.user ?? null;
       // Don't call Supabase inside this callback (it can deadlock); defer.
       setTimeout(() => {
@@ -547,6 +561,28 @@ export const remoteBackend: Backend = {
   async signOut() {
     await sb().auth.signOut();
     await loadUser(null);
+  },
+
+  async requestPasswordReset(email, redirectTo) {
+    const e = validateResetEmail(email);
+    const { error } = await sb().auth.resetPasswordForEmail(e, { redirectTo });
+    // Only say what the person can act on (offline, too many tries); anything else gets the same answer as success.
+    if (error && (error.status === 429 || (error.code ?? "").startsWith("over_") || /failed to fetch|network/i.test(error.message ?? ""))) {
+      throw authError(error, "That didn't work. Try again.");
+    }
+    return { localToken: null };
+  },
+
+  async setNewPassword(password) {
+    validateNewPassword(password);
+    const { data: s } = await sb().auth.getSession();
+    if (!s.session) throw new StoreError(RESET_LINK_INVALID);
+    const { data, error } = await sb().auth.updateUser({ password });
+    if (error || !data.user) throw authError(error ?? {}, "Your new password didn't save. Try again.");
+    recovering = false;
+    const u = await loadUser(data.user);
+    if (!u) throw new StoreError("Your new password is saved. Sign in with it.");
+    return u;
   },
 
   async saveOperatorProfile(userId: string, profile: Omit<OperatorProfile, "since">) {
@@ -983,6 +1019,19 @@ export const remoteBackend: Backend = {
     if (res.error) throw dbError(res.error, "We couldn't remove the photo. Try again.");
     if (!res.data?.length) throw new StoreError("Only the Epiphany team can do that, and not on a taken-down listing.");
     emit();
+  },
+
+  async adminImportCandidatePhoto(id) {
+    try {
+      const r = await adminFn<{ url?: string }>({ action: "importCandidatePhoto", listingId: id });
+      if (!r?.url) throw new PhotoImportUnavailable("The server didn't send the photo back.");
+      return r.url;
+    } catch (e) {
+      // Not deployed (404 / no connection), or an older admin function that
+      // doesn't know this action yet: the photo has to be added by hand.
+      if (e instanceof StoreError && (e.message === NO_FUNCTION || /unknown action|invalid userId/i.test(e.message))) throw new PhotoImportUnavailable(e.message);
+      throw e;
+    }
   },
 
   /* Homepage sections (0013): anyone reads the enabled ones; only admins change them (RLS). */

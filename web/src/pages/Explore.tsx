@@ -1,13 +1,14 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Loader2, LocateFixed, Map as MapIcon, Search, SearchX, X } from "lucide-react";
+import { Compass, Loader2, LocateFixed, Map as MapIcon, Search, SearchX, X } from "lucide-react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { Layout, PageHeader } from "@/components/Layout";
 import { ListingCard, ListingCardSkeleton } from "@/components/ListingCard";
+import { ListingRow } from "@/components/ListingRow";
 import { Button } from "@/components/ui/button";
-import { usePosition, useStoreQuery } from "@/hooks/use-store";
+import { useMediaQuery, usePosition, useStoreQuery } from "@/hooks/use-store";
 import { CATEGORIES, CATEGORY_ICON, TYPES } from "@/lib/constants";
 import { eventEndMs, kigaliIso, kigaliParts, km, todayKigali } from "@/lib/format";
 import { listListings } from "@/lib/store";
@@ -52,6 +53,8 @@ export default function Explore() {
   const when = (params.get("when") as When | null) ?? null;
   const { pos, locating, error: posError, toggle } = usePosition();
   const { data, loading, error, reload } = useStoreQuery(() => listListings(), []);
+  // Phones get compact rows (quicker to skim, lighter on data); wider screens get cards.
+  const wide = useMediaQuery("(min-width: 640px)");
 
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -80,12 +83,15 @@ export default function Explore() {
 
   const head = HEAD[type];
   const filtersOn = !!(cat || q || when);
+  // Nothing of this type at all: no time or category filters to pick from.
+  const typeEmpty = type !== "all" && !loading && !error && !(data ?? []).some((l) => l.type === type);
+  const EmptyIcon = filtersOn ? SearchX : type === "all" ? Compass : TYPES[type].icon;
 
   return (
     <Layout title={head.title}>
       <PageHeader title={head.title} subtitle={head.sub}>
         <div className="flex max-w-3xl flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+          <div data-search-anchor className="light relative flex-1">
             <label htmlFor="explore-q" className="sr-only">Search</label>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
@@ -95,7 +101,7 @@ export default function Explore() {
               onChange={(e) => set({ q: e.target.value || null })}
               placeholder={type === "item" ? "Search crafts, coffee, fashion..." : type === "event" ? "Search events..." : "Search by name, area or category..."}
               enterKeyHint="search"
-              className="h-12 w-full rounded-xl border-0 bg-background pl-9 pr-3 text-base text-foreground shadow-lg placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="h-12 w-full rounded-xl border-0 bg-background pl-9 pr-3 text-base text-foreground shadow-lg placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--gold))]"
             />
           </div>
           <div className="flex gap-2">
@@ -132,18 +138,18 @@ export default function Explore() {
                 {t === "all" ? "All" : TYPES[t].plural}
               </Chip>
             ))}
-            {type === "event" && <span className="mx-1 w-px shrink-0 bg-border" aria-hidden="true" />}
-            {type === "event" &&
+            {type === "event" && !typeEmpty && <span className="mx-1 w-px shrink-0 bg-border" aria-hidden="true" />}
+            {type === "event" && !typeEmpty &&
               WHENS.map(([v, label]) => (
                 <Chip key={v} active={when === v} onClick={() => set({ when: when === v ? null : v })}>{label}</Chip>
               ))}
           </div>
-          {type !== "all" && (
+          {type !== "all" && !typeEmpty && (
             <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Category">
               {CATEGORIES[type].map((c) => {
                 const Icon = CATEGORY_ICON[c];
                 return (
-                  <Chip key={c} active={cat === c} onClick={() => set({ cat: cat === c ? null : c })} className="h-8 px-3 text-[13px]">
+                  <Chip key={c} active={cat === c} onClick={() => set({ cat: cat === c ? null : c })}>
                     {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
                     {c}
                   </Chip>
@@ -168,19 +174,29 @@ export default function Explore() {
                 {results.length > 0 && `${results.length} ${results.length === 1 ? "result" : "results"}${pos ? ", nearest first" : ""}`}
               </p>
               {filtersOn && (
-                <button type="button" onClick={() => set({ cat: null, q: null, when: null })} className="inline-flex items-center gap-1 text-sm font-medium text-gold hover:underline">
+                <button type="button" onClick={() => set({ cat: null, q: null, when: null })} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gold hover:underline">
                   <X className="h-4 w-4" aria-hidden="true" />
                   Clear filters
                 </button>
               )}
             </div>
             {results.length ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {results.map((l) => <ListingCard key={l.id} listing={l} pos={pos} />)}
-              </div>
+              wide ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {results.map((l) => <ListingCard key={l.id} listing={l} pos={pos} />)}
+                </div>
+              ) : (
+                <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
+                  {results.map((l) => (
+                    <li key={l.id}>
+                      <ListingRow l={l} pos={pos} to={`/listing/${encodeURIComponent(l.id)}`} />
+                    </li>
+                  ))}
+                </ul>
+              )
             ) : (
               <EmptyState
-                icon={SearchX}
+                icon={EmptyIcon}
                 title={
                   filtersOn
                     ? `Nothing matches${cat ? ` in ${cat}` : ""}${q ? ` for "${q}"` : ""}`

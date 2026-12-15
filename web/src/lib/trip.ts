@@ -5,7 +5,7 @@
 import { eventEndMs, fmtDay, fmtLongDay, fmtTime, hasStartTime, kigaliDate, kigaliIso, kigaliTime } from "./format";
 import type { Booking, Listing, TripItem } from "./types";
 
-export const KIGALI_TIME_NOTE = "Times are Kigali time (CAT, UTC+2).";
+export const KIGALI_TIME_NOTE = "All times are Kigali time.";
 
 /** "YYYY-MM-DD" plus n days. Noon Kigali time keeps it clear of any midnight edge. */
 export function addDays(day: string, n: number): string {

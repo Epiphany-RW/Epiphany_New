@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CalendarClock, Clock, MapPin, MessageCircle, ShieldCheck, Globe } from "lucide-react";
+import { CalendarClock, Clock, MapPin, MessageCircle, Globe } from "lucide-react";
 import { AddToTripButton } from "@/components/AddToTrip";
 import { ListingImage } from "@/components/ListingImage";
 import { needsBookingAhead } from "@/lib/booking";
@@ -27,6 +27,16 @@ export function priceLabel(l: Listing): string | null {
   return null;
 }
 
+/** "ahaic.org" for a scraped listing's source page, else its source name. */
+export function sourceDomain(l: Pick<Listing, "sourceUrl" | "sourceName">): string | null {
+  try {
+    if (l.sourceUrl) return new URL(l.sourceUrl).host.replace(/^www\./i, "");
+  } catch {
+    /* fall through */
+  }
+  return l.sourceName || null;
+}
+
 export function ListingCard({ listing: l, pos, className, preview, sizes, noTripButton }: Props) {
   // Day and month in Kigali time, whatever the visitor's own time zone.
   const d = l.type === "event" && l.date ? kigaliParts(l.date) : null;
@@ -34,6 +44,7 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
   const dist = pos && l.location?.lat != null && l.location.lng != null ? fmtKm(km(pos, { lat: l.location.lat, lng: l.location.lng })) : null;
   const CatIcon = CATEGORY_ICON[l.category] ?? TYPES[l.type].icon;
   const price = priceLabel(l);
+  const from = !l.operator && l.source === "scraped" ? sourceDomain(l) : null;
 
   const body = (
     <>
@@ -63,7 +74,7 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
           <CatIcon className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
           {l.category || TYPES[l.type].label}
         </p>
-        <h3 className="line-clamp-2 font-semibold leading-snug text-foreground">{l.title || "Untitled listing"}</h3>
+        <h3 className="line-clamp-2 min-h-[2.75rem] font-semibold leading-snug text-foreground">{l.title || "Untitled listing"}</h3>
         <ul className="space-y-1 text-sm text-muted-foreground">
           {d && (
             <li className="flex items-center gap-1.5">
@@ -85,21 +96,22 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
             </li>
           )}
         </ul>
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-          {l.operator ? (
-            <span className="truncate">By {l.operator.name}</span>
-          ) : l.source === "scraped" ? (
-            <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5" aria-hidden="true" />Found on the web</span>
-          ) : (
-            <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />Added by Epiphany</span>
-          )}
-          {l.operator?.whatsapp && (
-            <span className="flex items-center gap-1 text-whatsapp" title="Replies on WhatsApp">
-              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">On WhatsApp</span>
-            </span>
-          )}
-        </div>
+        {/* Who's behind it: the operator, or the site a scraped listing came from. Epiphany's own listings need no line. */}
+        {(l.operator || from) && (
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+            {l.operator ? (
+              <span className="truncate">By {l.operator.name}</span>
+            ) : (
+              <span className="flex min-w-0 items-center gap-1.5"><Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">From {from}</span></span>
+            )}
+            {l.operator?.whatsapp && (
+              <span className="flex items-center gap-1 text-whatsapp" title="Replies on WhatsApp">
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sr-only">On WhatsApp</span>
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </>
   );
@@ -107,7 +119,7 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
   const base = "group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60";
   if (preview) return <div className={cn(base, className)}>{body}</div>;
   const link = (
-    <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cn(base, noTripButton ? className : "w-full")} aria-label={`${l.title}${l.location?.name ? `, ${l.location.name}` : ""}${needsBookingAhead(l) ? ", book ahead" : ""}`}>
+    <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cn(base, noTripButton ? className : "w-full")}>
       {body}
     </Link>
   );

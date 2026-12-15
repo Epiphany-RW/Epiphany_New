@@ -15,7 +15,7 @@ import type {
   ModerationResult, OwnerListingStats, Role, ScrapeRun, ScrapeSettings, ScrapeSource, SharedTrip, Trip, TripItem, User,
 } from "./types";
 
-export { NeedsEmailConfirmation, StoreError, subscribe, getVersion, getSavedPosition, clearPosition, locate, DEFAULT_HOME_SECTIONS } from "./store-core";
+export { NeedsEmailConfirmation, PhotoImportUnavailable, StoreError, subscribe, getVersion, getSavedPosition, clearPosition, locate, DEFAULT_HOME_SECTIONS } from "./store-core";
 export type { TestAccount } from "./store-core";
 
 // The Supabase client is only downloaded when the keys are set.
@@ -56,6 +56,18 @@ export const signInWithGoogle = async (): Promise<void> => {
   return remote.signInWithGoogle();
 };
 export const signOut = (): Promise<void> => backend().signOut();
+/** "Forgot password?": the reset link opens /reset-password on this site (public or admin). */
+export const requestPasswordReset = (email: string): Promise<{ localToken: string | null }> =>
+  backend().requestPasswordReset(email, `${window.location.origin}/reset-password`);
+export const setNewPassword = (password: string, token: string | null): Promise<User> => backend().setNewPassword(password, token);
+/**
+ * Where the reset page stands. Supabase: from the recovery session the email
+ * link set up. Local store: a reset token in the link (?token=).
+ */
+export function passwordRecovery(localToken: string | null): { state: "ready" | "invalid" | "none" } {
+  if (remote) return remote.passwordRecovery();
+  return { state: localToken ? "ready" : "none" };
+}
 export const saveOperatorProfile = (userId: string, profile: Omit<OperatorProfile, "since">): Promise<User> =>
   backend().saveOperatorProfile(userId, profile);
 export const listOperators = (): Promise<User[]> => backend().listOperators();
@@ -115,6 +127,8 @@ export const moderationAvailable = (): boolean => backend().moderationAvailable;
 export const moderateListing = (id: string): Promise<ModerationResult> => backend().moderateListing(id);
 export const markModerationUnavailable = (id: string): Promise<void> => backend().markModerationUnavailable(id);
 export const adminRemovePhoto = (id: string): Promise<void> => backend().adminRemovePhoto(id);
+/** Server copy of a listing's source photo into our storage; returns its URL. Use useCandidatePhoto() rather than this directly. */
+export const adminImportCandidatePhoto = (id: string): Promise<string> => backend().adminImportCandidatePhoto(id);
 
 /* ── Homepage sections ────────────────────────────────────────────────────── */
 export const homeSections = (): Promise<HomeSection[]> => backend().homeSections();

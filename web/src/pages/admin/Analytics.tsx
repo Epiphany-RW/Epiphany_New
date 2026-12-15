@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, BarChart3 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowDown, ArrowUp, BarChart3, ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { useStoreQuery } from "@/hooks/use-store";
@@ -16,15 +16,16 @@ type SortKey = "views" | "uniqueVisitors" | "clicks" | "bookClicks" | "bookings"
 const clicksOf = (s: ListingStats) => s.bookClicks + s.officialLink + s.directions + s.shares + s.saves + s.contact;
 const COLS: { key: SortKey; label: string; title?: string }[] = [
   { key: "views", label: "Views" },
-  { key: "uniqueVisitors", label: "Visitors", title: "Different browsers that viewed it" },
+  { key: "uniqueVisitors", label: "People", title: "Different browsers that viewed it or tapped a button on it" },
   { key: "clicks", label: "Clicks", title: "Book, official site, directions, share, save and contact" },
   { key: "bookClicks", label: "Book clicks" },
   { key: "bookings", label: "Bookings", title: "Bookings made on Epiphany in the range" },
-  { key: "conversion", label: "Conversion", title: "Bookings per visitor" },
+  { key: "conversion", label: "Conversion", title: "Bookings per person" },
 ];
 
 export default function Analytics() {
   const r = useRange();
+  const navigate = useNavigate();
   const q = useStoreQuery(() => adminListingStats(r.fromIso, r.toIso), [r.fromIso, r.toIso]);
   const [type, setType] = useState<ListingType | "">("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "views", desc: true });
@@ -51,7 +52,7 @@ export default function Analytics() {
           type="button"
           title={c.title}
           onClick={() => setSort((s) => ({ key: c.key, desc: s.key === c.key ? !s.desc : c.key !== "title" }))}
-          className={cn("inline-flex min-h-9 items-center gap-1 rounded hover:text-foreground", on && "text-foreground")}
+          className={cn("inline-flex min-h-11 items-center gap-1 rounded hover:text-foreground", on && "text-foreground")}
         >
           {c.label}
           {on && (sort.desc ? <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />)}
@@ -77,7 +78,7 @@ export default function Analytics() {
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Views" value={fmtN(sum((s) => s.views))} />
-            <StatTile label="Visitors" value={fmtN(sum((s) => s.uniqueVisitors))} sub="Different browsers, per listing, added up" />
+            <StatTile label="People who did anything" value={fmtN(sum((s) => s.uniqueVisitors))} sub="Browsers that viewed or tapped, per listing, added up" />
             <StatTile label="Clicks" value={fmtN(sum(clicksOf))} sub="Book, official site, directions, share, save, contact" />
             <StatTile label="Bookings" value={fmtN(sum((s) => s.bookings))} sub="Made on Epiphany" />
           </div>
@@ -107,11 +108,13 @@ export default function Analytics() {
                   <tr>
                     {head({ key: "title", label: "Listing" })}
                     {COLS.map((c) => head(c, "text-right"))}
+                    <td className="w-8" aria-hidden="true" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {rows.map((s) => (
-                    <tr key={s.id} className="hover:bg-card/60">
+                    // The title is the link (keyboard and screen readers); the whole row also opens it on click.
+                    <tr key={s.id} className="group cursor-pointer hover:bg-secondary/60" onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) navigate(`/admin/analytics/${encodeURIComponent(s.id)}${r.days === 30 ? "" : `?days=${r.days}`}`); }}>
                       <th scope="row" className="max-w-[320px] px-3 py-2 text-left font-normal">
                         <Link to={`/admin/analytics/${encodeURIComponent(s.id)}${r.days === 30 ? "" : `?days=${r.days}`}`} className="line-clamp-2 font-medium hover:underline">{s.title}</Link>
                         <span className="text-xs text-muted-foreground">{TYPES[s.type].label}</span>
@@ -122,6 +125,7 @@ export default function Analytics() {
                       <td className="px-3 py-2 text-right tabular-nums">{fmtN(s.bookClicks)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{fmtN(s.bookings)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{fmtPct(s.conversion)}</td>
+                      <td className="pr-3 text-muted-foreground group-hover:text-foreground" aria-hidden="true"><ChevronRight className="h-4 w-4" /></td>
                     </tr>
                   ))}
                 </tbody>

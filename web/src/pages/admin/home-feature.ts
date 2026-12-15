@@ -12,6 +12,18 @@ export function pickCarousel(sections: HomeSection[]): HomeSection | null {
   return featured.find((s) => s.enabled) ?? featured[0] ?? null;
 }
 
+/** Ids in any hand-picked carousel, for the "Featured" state on the Listings page. */
+export function featuredIds(sections: HomeSection[]): Set<string> {
+  return new Set(sections.filter((s) => s.kind === "featured" && s.mode === "pick").flatMap((s) => s.listingIds));
+}
+
+/** Takes the listing out of every hand-picked carousel it's in. Resolves to the confirmation to show. */
+export async function unfeatureOnHomepage(l: Listing): Promise<string> {
+  const sections = (await adminHomeSections()).filter((s) => s.kind === "featured" && s.mode === "pick" && s.listingIds.includes(l.id));
+  for (const s of sections) await adminSaveHomeSection({ ...s, listingIds: s.listingIds.filter((id) => id !== l.id) }, false);
+  return sections.length ? `Removed from the homepage carousel.` : "It wasn't in a homepage carousel.";
+}
+
 /** Adds the listing to the homepage carousel, creating one at the top if there's none. Resolves to the confirmation to show. */
 export async function featureOnHomepage(l: Listing): Promise<string> {
   if (l.status !== "live") throw new StoreError("Only live listings can be featured.");

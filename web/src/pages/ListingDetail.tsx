@@ -10,13 +10,13 @@ import { toast } from "sonner";
 import { actionLabel, BookingPanel, directionsUrl, mapsUrl, waUrl } from "@/components/BookingPanel";
 import { EmptyState } from "@/components/EmptyState";
 import { Layout } from "@/components/Layout";
-import { ListingImage } from "@/components/ListingImage";
+import { ImagePlaceholder } from "@/components/ListingImage";
 import { OsmMap } from "@/components/OsmMap";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery, usePosition, useStoreQuery, useUser } from "@/hooks/use-store";
 import { track } from "@/lib/analytics";
-import { bookingHost, bookingLabel, bookingLinkOf } from "@/lib/booking";
+import { bookingFact, bookingHost, bookingLabel, bookingLinkOf, isFreeEntry } from "@/lib/booking";
 import { CATEGORY_ICON, TYPES } from "@/lib/constants";
 import { eventEndMs, fmtKm, fmtLongDay, fmtPrice, fmtStart, fmtTime, fmtWhen, hasStartTime, initials, isMultiDay, kigaliDayCount, kigaliParts, km } from "@/lib/format";
 import { adminRemovePhoto, bookedCount, getListing, isSaved, listMyBookings, toggleSaved } from "@/lib/store";
@@ -38,7 +38,7 @@ function Fact({ icon: Icon, main, sub }: { icon: typeof Clock; main: ReactNode; 
 }
 
 function priceText(l: Listing) {
-  if (l.type === "place") return l.priceRange || "Check prices with the place";
+  if (l.type === "place") return isFreeEntry(l) ? "Free entry" : l.priceRange || "Check prices with the place";
   if (l.price === 0) return "Free";
   if (l.price != null && l.price > 0) return l.type === "event" ? `${fmtPrice(l.price)} per ticket` : fmtPrice(l.price);
   return l.type === "event" ? "Price TBA" : "Ask the organiser";
@@ -186,6 +186,8 @@ export default function ListingDetail() {
   // The official page to book, buy tickets or register (0008). Not offered
   // once an event has ended or while the listing isn't live.
   const official = canBook ? bookingLinkOf(l) : null;
+  const free = isFreeEntry(l);
+  const fact = bookingFact(l, !!official);
 
   const startBooking = () => {
     track(l.id, "book_click");
@@ -212,7 +214,7 @@ export default function ListingDetail() {
 
   const summary = (
     <div>
-      <p className="text-xl font-bold">{l.type === "place" && !l.priceRange ? "Plan your visit" : priceText(l)}</p>
+      <p className="text-xl font-bold">{l.type === "place" && !l.priceRange && !free ? "Plan your visit" : priceText(l)}</p>
       <p className="text-sm text-muted-foreground">
         {l.type === "event" && l.date ? (multi || l.endsAt ? fmtWhen(l) : `${fmtLongDay(l.date)}, ${fmtStart(l.date)}`) : l.type === "place" ? "Pick a day and how many people" : l.stock ? `${l.stock} in stock` : t.label}
       </p>
@@ -250,20 +252,20 @@ export default function ListingDetail() {
       <div className="lg:container lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10 lg:py-8">
         <article className="min-w-0">
           <figure>
-            <ListingImage listing={l} eager sizes="(min-width: 1024px) 60vw, 100vw" className="aspect-[4/3] w-full sm:aspect-[16/9] lg:rounded-2xl" alt={l.title} />
-            {l.photoCredit && <PhotoCredit c={l.photoCredit} />}
+            <Hero listing={l} />
+            {l.image && l.photoCredit && <PhotoCredit c={l.photoCredit} />}
           </figure>
 
           <div className="container space-y-8 py-6 lg:px-0">
             <header>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium">
                   <CatIcon className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
                   {t.label}, {l.category}
                 </p>
                 {__ADMIN_SITE__ && user?.role === "admin" && (
-                  <>
-                    <Button asChild variant="outline" size="sm" className="ml-auto">
+                  <div className="ml-auto flex flex-wrap gap-2">
+                    <Button asChild variant="outline" size="sm">
                       <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}>Edit as admin</Link>
                     </Button>
                     {l.image && (
@@ -291,18 +293,20 @@ export default function ListingDetail() {
                         <ImageOff aria-hidden="true" />Remove photo
                       </Button>
                     )}
-                  </>
+                  </div>
                 )}
+              </div>
+              <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-4xl">{l.title}</h1>
+              <div className={cn("mt-4 grid gap-2 sm:max-w-sm", live ? "grid-cols-2" : "grid-cols-1")}>
                 {live && (
-                  <Button type="button" variant="ghost" size="sm" className={cn("min-h-11", !(__ADMIN_SITE__ && user?.role === "admin") && "ml-auto")} onClick={() => setTripOpen(true)}>
+                  <Button type="button" variant="outline" onClick={() => setTripOpen(true)}>
                     <CalendarPlus aria-hidden="true" /> Add to my trip
                   </Button>
                 )}
-                <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={share}>
+                <Button type="button" variant="outline" onClick={share}>
                   <Share2 aria-hidden="true" /> Share
                 </Button>
               </div>
-              <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-4xl">{l.title}</h1>
             </header>
 
             <ul className="grid gap-4 sm:grid-cols-2">
@@ -324,43 +328,29 @@ export default function ListingDetail() {
                 <Fact
                   icon={MapPin}
                   main={l.location.name}
-                  sub={
-                    <>
-                      {dist && <>{dist}. </>}
-                      {(route ?? dirs) && <a href={(route ?? dirs)!} target="_blank" rel="noopener noreferrer" onClick={onDirections} className="font-medium text-gold hover:underline">Directions</a>}
-                    </>
-                  }
+                  sub={dist ?? undefined}
                 />
               )}
               <Fact
                 icon={Wallet}
                 main={priceText(l)}
-                sub={l.price && l.price > 0 ? (l.operator?.merchantCode ? "Pay the operator with MoMo" : "Pay the operator directly") : l.type === "place" && l.priceRange ? "Typical price per person" : l.type === "event" && l.price == null ? "Not announced yet. Check with the organiser." : undefined}
+                sub={l.price && l.price > 0 ? (l.operator?.merchantCode ? "Pay the operator with MoMo" : "Pay the operator directly") : l.type === "place" && free ? "Entry" : l.type === "place" && l.priceRange ? "Typical price per person" : l.type === "event" && l.price == null ? "Not announced yet. Check with the organiser." : undefined}
               />
               {l.type === "place" && <Fact icon={Clock} main={l.hours || "Opening hours not listed"} sub={l.hours ? "Opening hours" : "Check with the place before you go"} />}
               {l.type === "event" && <Fact icon={Users} main={l.capacity ? `${l.capacity} places` : "No set limit"} sub="Capacity" />}
               {l.type === "item" && <Fact icon={Package} main={l.stock ? `${l.stock} in stock` : "Ask about stock"} sub="Availability" />}
-              {(official || l.bookingNote) && (
-                <Fact
-                  icon={Ticket}
-                  main={l.bookingNote || (l.type === "event" ? "Tickets and registration on the official site" : "Book on the official site")}
-                  sub={
-                    official ? (
-                      <a href={official} target="_blank" rel="noopener noreferrer" onClick={onOfficial} className="inline-flex items-center gap-1 font-medium text-gold hover:underline">
-                        {bookingHost(official)}
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span className="sr-only">(opens in a new tab)</span>
-                      </a>
-                    ) : (
-                      "Booking"
-                    )
-                  }
-                />
-              )}
+              {fact && <Fact icon={Ticket} main={fact} sub="Booking" />}
               {l.type === "item" && (l.delivery || l.pickup) && (
                 <Fact icon={Truck} main={[l.pickup && "Pick up", l.delivery && "Delivery"].filter(Boolean).join(" or ")} sub="How you get it" />
               )}
             </ul>
+
+            {(l.bookingNote || official || !bookable) && (
+              <section aria-labelledby="booking-m" className="lg:hidden">
+                <h2 id="booking-m" className="text-lg font-semibold">{bookable ? "Booking" : official ? "Booking" : "Visiting"}</h2>
+                <BookingInfo listing={l} official={official} bookable={bookable} free={free} className="mt-2 max-w-prose" />
+              </section>
+            )}
 
             <section aria-labelledby="about">
               <h2 id="about" className="text-lg font-semibold">About</h2>
@@ -368,7 +358,7 @@ export default function ListingDetail() {
             </section>
 
             <section aria-labelledby="host">
-              <h2 id="host" className="text-lg font-semibold">{!l.operator ? "Listed by" : l.type === "item" ? "Seller" : l.type === "place" ? "Run by" : "Organiser"}</h2>
+              <h2 id="host" className="text-lg font-semibold">{!l.operator ? "About this listing" : l.type === "item" ? "Seller" : l.type === "place" ? "Run by" : "Organiser"}</h2>
               <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
                 {l.operator ? (
                   <>
@@ -402,8 +392,10 @@ export default function ListingDetail() {
                   <>
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary"><ShieldCheck className="h-5 w-5 text-success" aria-hidden="true" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold">Added by Epiphany</p>
-                      <p className="text-sm text-muted-foreground">A real place, not run on Epiphany. Check hours and prices with them before you go.</p>
+                      <p className="text-sm text-foreground/90">
+                        Listed by Epiphany from official sources. Epiphany doesn't run this {t.noun};{" "}
+                        {l.type === "event" ? "check times and prices with the organiser before you go." : "check hours and prices with them before you go."}
+                      </p>
                     </div>
                   </>
                 )}
@@ -414,9 +406,9 @@ export default function ListingDetail() {
               <section aria-labelledby="where">
                 <div className="flex items-end justify-between">
                   <h2 id="where" className="text-lg font-semibold">Location</h2>
-                  {dirs && (
-                    <a href={dirs} target="_blank" rel="noopener noreferrer" onClick={onDirections} className="inline-flex items-center gap-1.5 text-sm font-medium text-gold hover:underline">
-                      <Navigation className="h-4 w-4" aria-hidden="true" /> Open in Google Maps
+                  {bookable && (route ?? dirs) && (
+                    <a href={(route ?? dirs)!} target="_blank" rel="noopener noreferrer" onClick={onDirections} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-gold hover:underline">
+                      <Navigation className="h-4 w-4" aria-hidden="true" /> Get directions
                     </a>
                   )}
                 </div>
@@ -444,11 +436,7 @@ export default function ListingDetail() {
               {ended && <p className="mb-4 text-sm text-muted-foreground">This event has ended.</p>}
               {official && <OfficialBooking listing={l} url={official} className="mb-3" onOpen={onOfficial} />}
               <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} onDirections={onDirections} stacked secondary={!!official} />
-              <p className="mt-4 text-sm text-muted-foreground">
-                {official
-                  ? `Booking happens on ${bookingHost(official)}, not through Epiphany. Check the details there before you pay.`
-                  : `${l.title} doesn't take bookings through Epiphany. Check opening hours and prices with them before you go.`}
-              </p>
+              <BookingInfo listing={l} official={official} bookable={false} free={free} className="mt-4" />
             </div>
           ) : (
           <div id="book-box" tabIndex={-1} className="sticky top-24 rounded-2xl border border-border bg-card p-6 shadow-xl outline-none focus-visible:ring-2 focus-visible:ring-gold">
@@ -474,6 +462,7 @@ export default function ListingDetail() {
                 <OfficialBooking listing={l} url={official} secondary onOpen={onOfficial} />
               </>
             )}
+            {(official || l.bookingNote) && <BookingInfo listing={l} official={official} bookable free={free} className="mt-3" />}
           </div>
           )}
         </aside>
@@ -489,10 +478,7 @@ export default function ListingDetail() {
                 <OfficialBooking listing={l} url={official} compact onOpen={onOfficial} />
               </div>
             ) : (
-              <>
-                <p className="mb-2 text-xs text-muted-foreground">{l.type === "event" ? "No booking through Epiphany. Just turn up, or check with the organiser." : "No booking needed through Epiphany. Check hours with them before you go."}</p>
-                <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} onDirections={onDirections} />
-              </>
+              <VisitActions route={route} saved={!!saved.data} saving={saving} onSave={() => void toggleSave()} onDirections={onDirections} />
             )}
           </div>
         ) : (
@@ -500,7 +486,7 @@ export default function ListingDetail() {
           <div className="min-w-0 flex-1">{summary}</div>
           {official && (
             <Button asChild variant="outline" size="lg" className="shrink-0 px-3">
-              <a href={official} target="_blank" rel="noopener noreferrer" onClick={onOfficial} aria-label={`Official site: ${bookingLabel(l)} on ${bookingHost(official)} (opens in a new tab)`}>
+              <a href={official} target="_blank" rel="noopener noreferrer" onClick={onOfficial} aria-label={`${bookingLabel(l, false, bookingHost(official))} (opens in a new tab)`}>
                 <ExternalLink aria-hidden="true" />
                 <span className="hidden min-[400px]:inline">Official</span>
               </a>
@@ -544,19 +530,20 @@ function VisitActions({ route, saved, saving, onSave, onDirections, stacked, sec
         <Button
           type="button"
           variant="outline"
-          size="icon"
-          className={cn("h-auto min-h-11 w-11 shrink-0", saved && "border-gold/60 text-gold hover:text-gold")}
+          className={cn("h-auto min-h-12 w-[4.25rem] shrink-0 flex-col gap-0.5 px-1 py-1 text-[11px] leading-none", saved && "border-gold/60 text-gold hover:text-gold")}
           onClick={onSave}
           disabled={saving}
           aria-label={saved ? "Saved for later" : "Save for later"}
           aria-pressed={saved}
         >
           <Bookmark className={cn(saved && "fill-current")} aria-hidden="true" />
+          {saved ? "Saved" : "Save"}
         </Button>
         {route && (
-          <Button asChild variant="outline" size="icon" className="h-auto min-h-11 w-11 shrink-0">
+          <Button asChild variant="outline" className="h-auto min-h-12 w-[4.25rem] shrink-0 flex-col gap-0.5 px-1 py-1 text-[11px] leading-none">
             <a href={route} target="_blank" rel="noopener noreferrer" onClick={onDirections} aria-label="Get directions (opens Google Maps)">
               <Navigation aria-hidden="true" />
+              Directions
             </a>
           </Button>
         )}
@@ -594,8 +581,8 @@ function VisitActions({ route, saved, saving, onSave, onDirections, stacked, sec
  */
 function OfficialBooking({ listing: l, url, secondary, compact, className, onOpen }: { listing: Listing; url: string; secondary?: boolean; compact?: boolean; className?: string; onOpen: () => void }) {
   const host = bookingHost(url);
-  const label = secondary ? "Official site" : bookingLabel(l, compact);
-  const a11y = `${secondary ? "Official site: " : ""}${bookingLabel(l)} on ${host} (opens in a new tab)`;
+  const label = secondary ? `Official site: ${host}` : bookingLabel(l, compact, host);
+  const a11y = `${secondary ? `Official site: ${host}` : bookingLabel(l, false, host)} (opens in a new tab)`;
   if (compact) {
     return (
       <Button asChild variant="gold" size="lg" className={cn("h-auto min-h-11 min-w-0 flex-1 flex-col gap-0 py-1.5", className)}>
@@ -608,16 +595,12 @@ function OfficialBooking({ listing: l, url, secondary, compact, className, onOpe
   }
   return (
     <div className={className}>
-      <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className="w-full">
+      <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className="h-auto min-h-12 w-full whitespace-normal py-2 text-center">
         <a href={url} target="_blank" rel="noopener noreferrer" aria-label={a11y} onClick={onOpen}>
           {label}
           <ExternalLink aria-hidden="true" />
         </a>
       </Button>
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        {secondary ? `${l.type === "event" ? "Tickets also" : "Also bookable"} on ${host}` : `Opens ${host}`}
-        {l.bookingNote ? <span className="mt-1 block text-sm text-foreground/90">{l.bookingNote}</span> : null}
-      </p>
     </div>
   );
 }
@@ -637,6 +620,62 @@ function BookedNote({ code, done }: { code: string; done: string }) {
       <p className="text-sm text-muted-foreground">You've {done}. Your code:</p>
       <p className="font-mono text-2xl font-bold tracking-wider text-gold">{code}</p>
       <Button asChild variant="outline" className="w-full"><Link to="/account">See my bookings</Link></Button>
+    </div>
+  );
+}
+
+/**
+ * The listing photo, capped in height so the title shows on the first screen
+ * (16:10 on phones, at most 420px tall on desktop). Portrait and square
+ * images (event posters, logos) are shown whole on a blurred copy of
+ * themselves instead of being cropped. No photo: a short branded band.
+ */
+function Hero({ listing: l }: { listing: Listing }) {
+  const [poster, setPoster] = useState(false);
+  if (!l.image) return <ImagePlaceholder listing={l} className="h-24 w-full lg:rounded-2xl" />;
+  const srcSet = l.imageSmall ? `${l.imageSmall} 640w, ${l.image} 1200w` : undefined;
+  return (
+    <div className="relative aspect-[16/10] w-full overflow-hidden bg-navy sm:aspect-[16/9] lg:aspect-auto lg:h-[420px] lg:rounded-2xl">
+      {poster && (
+        <img src={l.imageSmall || l.image} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
+      )}
+      <img
+        src={l.image}
+        srcSet={srcSet}
+        sizes={srcSet ? "(min-width: 1024px) 60vw, 100vw" : undefined}
+        alt={l.title}
+        decoding="async"
+        {...{ fetchpriority: "high" }}
+        onLoad={(e) => {
+          const i = e.currentTarget;
+          if (i.naturalHeight > 0 && i.naturalWidth / i.naturalHeight < 1.2) setPoster(true);
+        }}
+        className={cn("relative h-full w-full", poster ? "object-contain" : "object-cover")}
+      />
+    </div>
+  );
+}
+
+/**
+ * The booking note, shown once: in the desktop booking box, or in the page on
+ * phones (where the box is the bottom bar). Says where booking happens.
+ */
+function BookingInfo({ listing: l, official, bookable, free, className }: { listing: Listing; official: string | null; bookable: boolean; free: boolean; className?: string }) {
+  const host = bookingHost(official);
+  const tail = bookable
+    ? official && host
+      ? `${l.type === "event" ? "Tickets are also sold" : "You can also book"} on ${host}.`
+      : null
+    : official && host
+      ? `Booking happens on ${host}, not through Epiphany. Check the details there before you ${free ? "go" : "pay"}.`
+      : l.type === "event"
+        ? "No booking through Epiphany. Check the details with the organiser before you go."
+        : `${l.title} doesn't take bookings through Epiphany. Check opening hours and prices with them before you go.`;
+  if (!l.bookingNote && !tail) return null;
+  return (
+    <div className={cn("space-y-2 text-sm", className)}>
+      {l.bookingNote && <p className="leading-relaxed text-foreground/90">{l.bookingNote}</p>}
+      {tail && <p className="text-muted-foreground">{tail}</p>}
     </div>
   );
 }

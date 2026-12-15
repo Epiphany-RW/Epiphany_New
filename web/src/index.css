@@ -104,6 +104,14 @@
     color-scheme: dark;
   }
 
+  /* Blue bands (page headers, sign-in): the deep blue with white text, 9:1, in
+     both themes. Use together with "dark". */
+  .brand-band {
+    --primary: 217 77% 32%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 45 94% 49%;
+  }
+
   /* Dark islands inside a light page take their text colour with them. */
   .dark,
   .light {
@@ -149,7 +157,7 @@
   .pb-nav {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     .pb-nav {
       padding-bottom: 0;
     }

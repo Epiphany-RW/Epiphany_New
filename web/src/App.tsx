@@ -20,6 +20,7 @@ const AdminLogin = __ADMIN_SITE__ ? lazy(() => import("@/pages/admin/AdminLogin"
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Trip = lazy(() => import("@/pages/Trip"));
 const SharedTrip = lazy(() => import("@/pages/SharedTrip"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 /** Signed-in people go straight into the app, not the marketing page. */
@@ -85,6 +86,7 @@ function AdminSiteRoutes() {
   return (
     <Routes>
       {AdminLogin && <Route path="/login" element={<AdminLogin />} />}
+      <Route path="/reset-password" element={<ResetPassword />} />
       {Admin && <Route path="/admin/*" element={<RequireAdmin><Admin /></RequireAdmin>} />}
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
@@ -102,6 +104,7 @@ function AppRoutes() {
       <Route path="/trip" element={<Trip />} />
       <Route path="/trip/shared/:token" element={<SharedTrip />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
       <Route path="/account/operator" element={<RequireAuth><Operator /></RequireAuth>} />
       <Route path="/post" element={<Post />} />

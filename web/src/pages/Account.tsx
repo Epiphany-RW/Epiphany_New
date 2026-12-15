@@ -250,7 +250,7 @@ export default function Account() {
             <section aria-labelledby="listings">
               <div className="flex items-center justify-between gap-4">
                 <h2 id="listings" className="text-xl font-bold tracking-tight">My listings</h2>
-                <Button asChild variant="gold" size="sm"><Link to="/post"><PlusCircle aria-hidden="true" />Post a listing</Link></Button>
+                <Button asChild variant="gold" size="sm" className="min-h-11"><Link to="/post"><PlusCircle aria-hidden="true" />Post a listing</Link></Button>
               </div>
               {listings.loading ? (
                 <div className="mt-4 h-20 animate-pulse rounded-xl bg-muted" />
@@ -280,7 +280,11 @@ export default function Account() {
                           {reason && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{reason}</p>}
                           {st.key === "live" && stats.data && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              Last 30 days: {fmtCount(stats.data.get(l.id)?.views ?? 0, "view")}, {fmtCount(stats.data.get(l.id)?.clicks ?? 0, "click")}
+                              {(() => {
+                                const v = stats.data.get(l.id)?.views ?? 0;
+                                const c = stats.data.get(l.id)?.clicks ?? 0;
+                                return `Seen ${fmtCount(v, "time")}. ${fmtCount(c, "tap")} on Book, Order, WhatsApp, Directions, Share or Save (last 30 days).`;
+                              })()}
                             </p>
                           )}
                         </div>
@@ -318,7 +322,7 @@ export default function Account() {
                   <h2 id="op-card" className="font-semibold">{op.business}</h2>
                   <p className="text-sm text-muted-foreground">Posts {op.kinds.map((k) => TYPES[k].plural.toLowerCase()).join(", ")}</p>
                 </div>
-                <Button asChild variant="ghost" size="sm"><Link to="/account/operator"><Pencil aria-hidden="true" />Edit</Link></Button>
+                <Button asChild variant="ghost" size="sm" className="min-h-11"><Link to="/account/operator"><Pencil aria-hidden="true" />Edit</Link></Button>
               </div>
               <ul className="mt-4 space-y-2 text-sm">
                 <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" aria-hidden="true" />{fmtPhone(op.phone)}</li>
@@ -327,7 +331,7 @@ export default function Account() {
               </ul>
             </section>
           ) : (
-            <section aria-labelledby="become" className="dark relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground">
+            <section aria-labelledby="become" className="dark brand-band relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground">
               <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
               <div className="relative">
                 <Store className="h-6 w-6 text-gold" aria-hidden="true" />

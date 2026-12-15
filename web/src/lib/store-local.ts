@@ -13,7 +13,8 @@ import seedSources from "@/data/scrape-sources.json";
 import type { DeviceKind, HomeSection, ListingEventKind, ListingStats, ScrapeSource, Trip } from "./types";
 import {
   type Backend, CLICK_KINDS, DEFAULT_HOME_SECTIONS, NEEDS_PHOTO_FIX, NO_SCRAPER_LOCAL, emit, emptyListingCounts, isPastEvent, LAST_ADMIN, load, save,
-  StoreError, SUSPENDED, type TestAccount, TRACK_RULES, TRIP_MAX_ITEMS, validateHomeSection, validateSignUp, validateTrip,
+  RESET_LINK_INVALID, StoreError, SUSPENDED, type TestAccount, TRACK_RULES, TRIP_MAX_ITEMS, validateHomeSection, validateNewPassword,
+  validateResetEmail, validateSignUp, validateTrip,
 } from "./store-core";
 import { localTripStore } from "./trip-local";
 import type { AdminBooking, AdminListingStatus, Booking, Listing, OperatorProfile, User } from "./types";
@@ -32,6 +33,8 @@ const K = {
   home: "ep_home_sections",
   /** Listing views and clicks, newest last (capped). */
   events: "ep_events",
+  /** A password reset started in this browser (there's no email locally): email, token, expiry. */
+  reset: "ep_password_reset",
 } as const;
 /** Each signed-in person's trip: ep_trip_u_<user id>. */
 const TRIP_PREFIX = "ep_trip_u_";
@@ -173,6 +176,26 @@ export const localBackend: Backend = {
   async signOut() {
     localStorage.removeItem(K.session);
     emit();
+  },
+
+  // No email in the local store: the reset is kept in this browser for an hour and the page links straight to it.
+  async requestPasswordReset(email) {
+    const e = validateResetEmail(email);
+    const token = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : uid("reset") + uid("");
+    save(K.reset, { email: e, token, exp: Date.now() + 3600e3 });
+    return { localToken: token };
+  },
+
+  async setNewPassword(password, token) {
+    validateNewPassword(password);
+    const r = load<{ email: string; token: string; exp: number } | null>(K.reset, null);
+    const u = r && token && r.token === token && r.exp > Date.now() ? allUsers().find((x) => x.email === r.email) : null;
+    if (!u) throw new StoreError(RESET_LINK_INVALID);
+    const updated: User = { ...u, pw: await sha256(password) };
+    putUser(updated);
+    localStorage.removeItem(K.reset);
+    save(K.session, u.id);
+    return updated;
   },
 
   async saveOperatorProfile(userId: string, profile: Omit<OperatorProfile, "since">) {
@@ -518,6 +541,14 @@ export const localBackend: Backend = {
     if (!l) throw new StoreError("That listing no longer exists.");
     const next: Listing = { ...l, image: null, imageSmall: null, photoCredit: null, imageCandidate: null, status: "needs_photo", lastFixes: [NEEDS_PHOTO_FIX], flags: null };
     save(K.listings, [...load<Listing[]>(K.listings, []).filter((x) => x.id !== id), next]);
+  },
+
+  // No server here: the photo stays a link to the source (fine for trying the flow on one browser).
+  async adminImportCandidatePhoto(id) {
+    requireAdmin();
+    const l = (await listListings({ includeHidden: true })).find((x) => x.id === id);
+    if (!l?.imageCandidate?.url) throw new StoreError("That listing has no source photo any more.");
+    return l.imageCandidate.url;
   },
 
   /* ── Homepage sections ──────────────────────────────────────────────────── */

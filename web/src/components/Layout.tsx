@@ -1,15 +1,22 @@
 import { useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
+import { BackButton } from "@/components/BackButton";
 import { BottomNav } from "@/components/BottomNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useUser } from "@/hooks/use-store";
 import { cn } from "@/lib/utils";
 
 interface LayoutProps {
   children: ReactNode;
   /** Page title for the browser tab. */
   title?: string;
-  /** Back control in the header; a string is the parent page when there is no history (see SiteHeader). */
+  /**
+   * Child pages (a listing, account settings, the post form): a Back row under
+   * the header, so the header itself is identical on every page. A string is
+   * the parent page to go to when there is no earlier page in the app (opened
+   * from a shared link); { direct } always goes there.
+   */
   back?: boolean | string | { to: string; direct: true };
   /** Hide the mobile bottom nav on pages with their own fixed action bar. */
   hideBottomNav?: boolean;
@@ -21,6 +28,7 @@ interface LayoutProps {
 
 export function Layout({ children, title, back, hideBottomNav, bottomPad, footer = true }: LayoutProps) {
   const { pathname } = useLocation();
+  const user = useUser();
   useEffect(() => {
     document.title = title ? `${title} | Epiphany` : "Epiphany: events, places and local shopping in Rwanda";
   }, [title]);
@@ -36,7 +44,18 @@ export function Layout({ children, title, back, hideBottomNav, bottomPad, footer
       >
         Skip to content
       </a>
-      <SiteHeader back={back} />
+      <SiteHeader />
+      {back && (
+        <div className="border-b border-border bg-background">
+          <div className="container flex h-12 items-center">
+            <BackButton
+              fallback={typeof back === "string" ? back : typeof back === "object" ? back.to : user ? "/home" : "/"}
+              direct={typeof back === "object"}
+              className="-ml-3 min-h-11 px-3 text-sm text-foreground/90 hover:bg-secondary hover:text-foreground"
+            />
+          </div>
+        </div>
+      )}
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
@@ -55,7 +74,7 @@ export function Layout({ children, title, back, hideBottomNav, bottomPad, footer
 /** The blue band under the header, as in the original AppHeader: title, subtitle and optional tools. */
 export function PageHeader({ title, subtitle, children, className }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <section className={cn("dark relative overflow-hidden bg-primary text-primary-foreground", className)}>
+    <section className={cn("dark brand-band relative overflow-hidden bg-primary text-primary-foreground", className)}>
       <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="container relative pb-6 pt-4 md:pb-8 md:pt-8">
         <h1 className="text-2xl font-bold tracking-tight md:text-4xl">{title}</h1>

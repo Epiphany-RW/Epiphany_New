@@ -12,7 +12,7 @@ export function BottomNav() {
     { icon: Compass, label: "Explore", to: "/explore", active: pathname === "/explore" },
     { icon: PlusCircle, label: "Post", to: "/post", active: pathname.startsWith("/post") },
     { icon: Map, label: "Map", to: "/map", active: pathname === "/map" },
-    { icon: Luggage, label: "Trip", to: "/trip", active: pathname.startsWith("/trip") },
+    { icon: Luggage, label: "Trip", to: "/trip", active: pathname === "/trip" },
     {
       icon: User,
       label: user ? "Account" : "Sign in",
@@ -21,7 +21,7 @@ export function BottomNav() {
     },
   ];
   return (
-    <nav aria-label="App" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur md:hidden">
+    <nav aria-label="App" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur lg:hidden">
       <ul className="mx-auto grid h-16 max-w-md grid-cols-6">
         {items.map(({ icon: Icon, label, to, active }) => (
           <li key={label}>

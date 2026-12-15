@@ -4,7 +4,7 @@ import { ExternalLink, Users as UsersIcon } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { Button } from "@/components/ui/button";
-import { useStoreQuery } from "@/hooks/use-store";
+import { useMediaQuery, useStoreQuery } from "@/hooks/use-store";
 import { TYPES } from "@/lib/constants";
 import { fmtDateTime } from "@/lib/format";
 import { publicListingUrl } from "@/lib/site";
@@ -19,7 +19,7 @@ const KIND_LABEL: Record<ListingEventKind, string> = {
   view: "Views", book_click: "Book clicks", official_link: "Official site", directions: "Directions", share: "Shares", save: "Saves", contact: "Contact",
 };
 const DEVICE_LABEL: Record<DeviceKind, string> = { phone: "Phone", tablet: "Tablet", desktop: "Computer" };
-const REF_LABEL: Record<string, string> = { direct: "Direct or unknown", google: "Google", whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", x: "X (Twitter)" };
+const REF_LABEL: Record<string, string> = { home: "Home page", explore: "Explore", search: "Search", map: "Map", trip: "A trip plan", share: "Shared link", direct: "Direct or unknown", google: "Google", whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", x: "X (Twitter)" };
 
 export default function AnalyticsListing() {
   const { id = "" } = useParams();
@@ -72,7 +72,7 @@ function Detail({ stats: s, daily, breakdown, people, range }: { stats: ListingS
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Views" value={fmtN(s.views)} />
-        <StatTile label="Visitors" value={fmtN(s.uniqueVisitors)} sub={`${fmtN(s.signedInVisitors)} signed in`} />
+        <StatTile label="People who did anything" value={fmtN(s.uniqueVisitors)} sub={`Viewed or tapped. ${fmtN(s.signedInVisitors)} signed in`} />
         <StatTile label="Clicks" value={fmtN(clicks)} />
         <StatTile label="Bookings" value={fmtN(s.bookings)} sub={`Conversion ${fmtPct(s.conversion)}`} />
       </div>
@@ -92,6 +92,10 @@ function Detail({ stats: s, daily, breakdown, people, range }: { stats: ListingS
   );
 }
 
+/** "16 Nov" for a Kigali day (YYYY-MM-DD), for the chart's x axis. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDay = (day: string) => `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`;
+
 /** Largest "nice" number (1, 2 or 5 times a power of ten) at or above n, for the axis top. */
 function niceMax(n: number) {
   if (n <= 4) return Math.max(1, n);
@@ -107,7 +111,11 @@ function DailyChart({ days }: { days: ListingDay[] }) {
   const top = niceMax(Math.max(0, ...days.map((d) => d[metric])));
   const ticks = top <= 4 ? Array.from({ length: top + 1 }, (_, i) => i) : [0, top / 2, top];
   const word = metric === "views" ? "views" : "clicks";
+  // Phones: first, middle and last day only, so the labels never run together.
+  const wide = useMediaQuery("(min-width: 640px)");
   const labelEvery = days.length <= 7 ? 1 : days.length <= 30 ? 7 : 14;
+  const mid = Math.floor((days.length - 1) / 2);
+  const labelled = (i: number) => (wide ? (days.length - 1 - i) % labelEvery === 0 : i === 0 || i === days.length - 1 || (days.length > 4 && i === mid));
   const a = active != null ? days[active] : null;
 
   return (
@@ -120,7 +128,7 @@ function DailyChart({ days }: { days: ListingDay[] }) {
               <button key={m} type="button" aria-pressed={metric === m} onClick={() => setMetric(m)} className={cn("min-h-9 rounded-md px-3 text-sm font-medium capitalize", metric === m ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground")}>{m}</button>
             ))}
           </div>
-          <Button type="button" variant="ghost" size="sm" className="min-h-10" aria-pressed={asTable} onClick={() => setAsTable((t) => !t)}>{asTable ? "Show chart" : "Show as table"}</Button>
+          <Button type="button" variant="outline" size="sm" className="min-h-11" aria-pressed={asTable} onClick={() => setAsTable((t) => !t)}>{asTable ? "Show chart" : "Show as table"}</Button>
         </div>
       </div>
 
@@ -174,9 +182,9 @@ function DailyChart({ days }: { days: ListingDay[] }) {
               {/* x axis */}
               <div className="relative mt-1 h-5 text-xs text-muted-foreground" aria-hidden="true">
                 {days.map((d, i) =>
-                  (days.length - 1 - i) % labelEvery === 0 ? (
+                  labelled(i) ? (
                     <span key={d.day} className="absolute whitespace-nowrap" style={{ left: `${((i + 0.5) / days.length) * 100}%`, transform: i === days.length - 1 ? "translateX(-100%)" : i === 0 ? "none" : "translateX(-50%)" }}>
-                      {fmtTripDay(d.day).replace(/^\w+ /, "")}
+                      {shortDay(d.day)}
                     </span>
                   ) : null,
                 )}

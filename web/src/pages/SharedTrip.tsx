@@ -1,5 +1,5 @@
 import { useParams, Link } from "react-router-dom";
-import { Clock, Lightbulb, Luggage, MapPin } from "lucide-react";
+import { Clock, Compass, Lightbulb, Luggage, MapPin } from "lucide-react";
 import { Layout, PageHeader } from "@/components/Layout";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useStoreQuery } from "@/hooks/use-store";
 import { TYPES } from "@/lib/constants";
 import { getSharedTrip } from "@/lib/store";
+import { TRIP_DEFAULT_TITLE } from "@/lib/store-core";
 import { daysBetween, fmtTripDay, fmtTripLongDay, KIGALI_TIME_NOTE } from "@/lib/trip";
 import type { SharedTrip } from "@/lib/types";
 
@@ -40,8 +41,8 @@ export default function SharedTripPage() {
     return (
       <Layout title="Trip not found" back="/">
         <div className="container py-10">
-          <EmptyState icon={Luggage} title="This trip isn't shared any more" action={<Button asChild variant="gold"><Link to="/trip">Plan your own trip</Link></Button>}>
-            The link may be mistyped, or the person who shared it stopped sharing.
+          <EmptyState icon={Luggage} title="We can't open this trip" action={<Button asChild variant="gold"><Link to="/trip">Plan your own trip</Link></Button>}>
+            The link may be mistyped, or the person stopped sharing it.
           </EmptyState>
         </div>
       </Layout>
@@ -55,10 +56,16 @@ export default function SharedTripPage() {
   const ideas = t.items.filter((i) => !i.day);
 
   return (
-    <Layout title={t.title} back="/">
+    <Layout title="Trip plan shared with you" back="/">
       <PageHeader
-        title={t.title}
-        subtitle={<>{t.startDate && t.endDate ? `${fmtTripDay(t.startDate)} to ${fmtTripDay(t.endDate)}. ` : ""}A shared plan, read-only. {KIGALI_TIME_NOTE}</>}
+        title="Trip plan shared with you"
+        subtitle={
+          <>
+            {t.title && t.title !== TRIP_DEFAULT_TITLE ? `${t.title}. ` : ""}
+            {t.startDate && t.endDate ? `${fmtTripDay(t.startDate)} to ${fmtTripDay(t.endDate)}. ` : ""}
+            Read-only. {KIGALI_TIME_NOTE}
+          </>
+        }
       />
       <div className="container space-y-4 py-6 md:py-10">
         {days.length === 0 && ideas.length === 0 && (
@@ -79,9 +86,10 @@ export default function SharedTripPage() {
             <ul className="mt-3 space-y-3">{ideas.map((i) => <SharedStop key={i.id} item={i} />)}</ul>
           </section>
         )}
-        <p className="text-sm text-muted-foreground">
-          Want your own? <Link to="/trip" className="font-medium text-gold hover:underline">Plan a trip on Epiphany</Link>.
-        </p>
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+          <Button asChild variant="gold"><Link to="/trip"><Luggage aria-hidden="true" />Plan your own trip</Link></Button>
+          <Button asChild variant="outline"><Link to="/explore"><Compass aria-hidden="true" />Explore Rwanda</Link></Button>
+        </div>
       </div>
     </Layout>
   );

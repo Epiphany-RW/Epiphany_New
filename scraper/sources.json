@@ -11,7 +11,7 @@
       "enabled": true,
       "imagesAllowed": true,
       "imagesNote": "Organiser (Rwanda Cycling Federation) promoting its own race on its own site.",
-      "note": "Official site of the race (Rwanda Cycling Federation). 2027 edition, 20 to 28 Feb 2027. No JSON-LD, so the AI (Grok) reads it. robots.txt allows all."
+      "note": "Official site of the race (Rwanda Cycling Federation). 2027 edition, 20 to 28 Feb 2027. It doesn't publish structured event data, so the AI reads the page. robots.txt allows all."
     },
     {
       "id": "tour-du-rwanda-side-events",
@@ -23,7 +23,7 @@
       "enabled": true,
       "imagesAllowed": true,
       "imagesNote": "Organiser promoting its own side events on its own site.",
-      "note": "Side events around the race. No JSON-LD, so the AI (Grok) reads it."
+      "note": "Side events around the race. It doesn't publish structured event data, so the AI reads the page."
     },
     {
       "id": "kwita-izina",
@@ -59,7 +59,7 @@
       "enabled": true,
       "imagesAllowed": true,
       "imagesNote": "The memorial presenting itself on its own visitor page.",
-      "note": "Official visitor page. robots.txt allows all. No Place JSON-LD, so the AI (Grok) reads it."
+      "note": "Official visitor page. robots.txt allows all. It doesn't publish structured place data, so the AI reads the page."
     },
     {
       "id": "inema-arts-center",
@@ -72,7 +72,7 @@
       "enabled": true,
       "imagesAllowed": true,
       "imagesNote": "Gallery promoting itself and its own shows on its own site.",
-      "note": "Official site of the Kigali gallery. No JSON-LD, so the AI (Grok) reads it."
+      "note": "Official site of the Kigali gallery. It doesn't publish structured event data, so the AI reads the page."
     },
     {
       "id": "ishyo-arts-centre",

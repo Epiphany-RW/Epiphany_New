@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
-  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Copy, Lightbulb, Link2, Loader2,
-  Luggage, Map as MapIcon, MapPin, Share2, Trash2,
+  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Copy, Lightbulb, Link2, List, Loader2,
+  Luggage, Map as MapIcon, MapPin, MessageCircle, Pencil, Share2, Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Layout, PageHeader } from "@/components/Layout";
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useStoreQuery, useUser } from "@/hooks/use-store";
+import { useMediaQuery, useStoreQuery, useUser } from "@/hooks/use-store";
 import { KIGALI, TYPES } from "@/lib/constants";
 import { todayKigali } from "@/lib/format";
 import {
@@ -23,7 +23,13 @@ import {
   removeTripItem, saveTripDetails, setTripSharing, updateTripItem,
 } from "@/lib/store";
 import { TRIP_DEFAULT_TITLE, TRIP_MAX_DAYS } from "@/lib/store-core";
-import { addDays, buildStops, daysBetween, defaultSlot, eventDays, eventStartText, fmtTripDay, fmtTripLongDay, KIGALI_TIME_NOTE, sortDay, stopWarnings, type PlanStop } from "@/lib/trip";
+import { addDays, buildStops, daysBetween, defaultSlot, eventDays, eventStartText, fmtTripDay, fmtTripLongDay, sortDay, stopWarnings, type PlanStop } from "@/lib/trip";
+
+/** Times every 15 minutes, "06:00" to "23:45", shown the same way as on the plan. */
+const TIMES = Array.from({ length: 72 }, (_, i) => {
+  const m = 6 * 60 + i * 15;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+});
 import type { Booking, Listing, Trip } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +48,7 @@ export default function TripPage() {
 
   return (
     <Layout title="My trip">
-      <PageHeader title="My trip" subtitle={<>Plan your days in Rwanda: events, places to visit and things to pick up. {KIGALI_TIME_NOTE}</>} />
+      <PageHeader title="My trip" subtitle="Plan your days in Rwanda: events, places to visit and things to pick up." />
       <div className="container space-y-6 py-6 md:py-10">
         {user && guestTripWaiting() && <GuestTripOffer />}
         {loading ? (
@@ -130,6 +136,9 @@ function Plan({ trip, listings, bookings, saved, signedIn, tab, setTab }: PlanPr
   const savedIdeas = saved.filter((l) => !inTrip.has(l.id));
   const empty = !items.length && !stops.length && !range.length;
   const dates = { startDate: trip?.startDate ?? null, endDate: trip?.endDate ?? null };
+  // Phones and tablets: ideas above the days, so what's still to schedule isn't at the very bottom.
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const ideasTray = <IdeasTray ideas={ideas} saved={savedIdeas} days={days} dates={dates} />;
 
   const jumpTo = (day: string) => {
     setTab("days");
@@ -153,12 +162,14 @@ function Plan({ trip, listings, bookings, saved, signedIn, tab, setTab }: PlanPr
         </EmptyState>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+          {!wide && ideasTray}
           <Tabs value={tab} onValueChange={setTab} className="min-w-0">
             <TabsList aria-label="How to show your trip">
-              <TabsTrigger value="days" className="min-h-10"><CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" />Day by day</TabsTrigger>
-              <TabsTrigger value="calendar" className="min-h-10"><CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" />Month</TabsTrigger>
+              <TabsTrigger value="days"><List className="mr-1.5 h-4 w-4" aria-hidden="true" />Day by day</TabsTrigger>
+              <TabsTrigger value="calendar"><CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" />Month</TabsTrigger>
             </TabsList>
             <TabsContent value="days" className="mt-4 space-y-4">
+              {days.length > 0 && <p className="text-xs text-muted-foreground">All times are Kigali time.</p>}
               {days.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">
                   Set your arrival and departure above to get a card for each day, then add your ideas to them.
@@ -174,7 +185,7 @@ function Plan({ trip, listings, bookings, saved, signedIn, tab, setTab }: PlanPr
             </TabsContent>
           </Tabs>
           <aside className="space-y-6 lg:sticky lg:top-20">
-            <IdeasTray ideas={ideas} saved={savedIdeas} days={days} dates={dates} />
+            {wide && ideasTray}
             <SharePlan trip={trip} signedIn={signedIn} />
           </aside>
         </div>
@@ -196,6 +207,12 @@ function TripDates({ trip }: { trip: Trip | null }) {
     setEnd(trip?.endDate ?? "");
   }, [trip?.startDate, trip?.endDate]);
   const changed = start !== (trip?.startDate ?? "") || end !== (trip?.endDate ?? "");
+  const saved = !!(trip?.startDate && trip.endDate);
+  // Dates already set: one line with "Change dates"; the form opens on request.
+  const [editing, setEditing] = useState(!saved);
+  useEffect(() => {
+    if (!saved) setEditing(true);
+  }, [saved]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -205,6 +222,7 @@ function TripDates({ trip }: { trip: Trip | null }) {
     try {
       await saveTripDetails({ title: trip?.title ?? TRIP_DEFAULT_TITLE, startDate: start || null, endDate: end || null });
       toast.success(start ? "Trip dates saved" : "Trip dates cleared");
+      if (start) setEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That didn't work. Try again.");
     } finally {
@@ -212,10 +230,28 @@ function TripDates({ trip }: { trip: Trip | null }) {
     }
   };
 
+  if (saved && !editing) {
+    return (
+      <section aria-labelledby={`${id}-h`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-border bg-card px-4 py-2 sm:px-5">
+        <h2 id={`${id}-h`} className="flex items-center gap-2 font-semibold">
+          <CalendarDays className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+          <span>
+            {fmtTripDay(trip!.startDate!)} to {fmtTripDay(trip!.endDate!)}
+            <span className="font-normal text-muted-foreground">, {daysBetween(trip!.startDate, trip!.endDate).length} days</span>
+          </span>
+        </h2>
+        <Button type="button" variant="ghost" className="-mr-2 px-3 text-gold hover:text-gold" onClick={() => setEditing(true)} aria-expanded={false}>
+          <Pencil aria-hidden="true" />
+          Change dates
+        </Button>
+      </section>
+    );
+  }
+
   return (
     <form onSubmit={submit} className="rounded-2xl border border-border bg-card p-4 sm:p-5" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`} className="font-semibold">When are you in Rwanda?</h2>
-      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div className="mt-3 grid gap-3 sm:grid-cols-[14rem_14rem_auto] sm:items-end">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-start`}>Arrival</Label>
           <Input id={`${id}-start`} type="date" value={start} onChange={(e) => { setStart(e.target.value); if (e.target.value && (!end || end < e.target.value)) setEnd(e.target.value); }} />
@@ -224,17 +260,21 @@ function TripDates({ trip }: { trip: Trip | null }) {
           <Label htmlFor={`${id}-end`}>Departure</Label>
           <Input id={`${id}-end`} type="date" value={end} min={start || undefined} max={start ? addDays(start, TRIP_MAX_DAYS - 1) : undefined} onChange={(e) => setEnd(e.target.value)} />
         </div>
-        <Button type="submit" variant={changed ? "gold" : "outline"} className="h-11" disabled={busy || !changed}>
-          {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Save dates
-        </Button>
+        <div className="flex gap-2">
+          {changed && (
+            <Button type="submit" variant="gold" className="h-11" disabled={busy}>
+              {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+              Save dates
+            </Button>
+          )}
+          {saved && (
+            <Button type="button" variant="ghost" className="h-11" onClick={() => { setStart(trip?.startDate ?? ""); setEnd(trip?.endDate ?? ""); setError(null); setEditing(false); }}>
+              Cancel
+            </Button>
+          )}
+        </div>
       </div>
       {error && <p className="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
-      {trip?.startDate && trip.endDate && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {fmtTripDay(trip.startDate)} to {fmtTripDay(trip.endDate)}, {daysBetween(trip.startDate, trip.endDate).length} days.
-        </p>
-      )}
     </form>
   );
 }
@@ -300,8 +340,7 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
   const l = s.listing;
   const it = s.item;
   const warnings = stopWarnings(s, dayStops, dates);
-  const [time, setTime] = useState(it?.startTime ?? "");
-  useEffect(() => setTime(it?.startTime ?? ""), [it?.startTime]);
+  const [editing, setEditing] = useState(false);
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try {
@@ -325,10 +364,11 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
     });
   };
   const canSwap = (o: PlanStop | undefined) => !!it && !!o?.item && !s.time && !o.time;
-  const saveTime = () => {
+  const saveTime = (time: string) => {
     if (!it || (time || null) === it.startTime) return;
     void run(() => updateTripItem(it.id, { startTime: time || null }));
   };
+  const times = it?.startTime && !TIMES.includes(it.startTime) ? [...TIMES, it.startTime].sort() : TIMES;
 
   return (
     <li className="rounded-xl border border-border bg-background/40 p-3">
@@ -369,11 +409,26 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
         </div>
       </div>
 
-      {it ? (
+      {it && !editing ? (
+        <div className="mt-2 flex justify-end">
+          <Button type="button" variant="ghost" size="sm" className="min-h-11 text-muted-foreground" aria-expanded={false} onClick={() => setEditing(true)}>
+            <Pencil aria-hidden="true" />
+            Edit<span className="sr-only"> {l?.title ?? "this stop"}</span>
+          </Button>
+        </div>
+      ) : it ? (
         <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
           <div className="space-y-1">
             <Label htmlFor={`${id}-time`} className="text-xs">Time</Label>
-            <Input id={`${id}-time`} type="time" value={time} onChange={(e) => setTime(e.target.value)} onBlur={saveTime} className="h-11 w-32" />
+            <select
+              id={`${id}-time`}
+              value={it.startTime ?? ""}
+              onChange={(e) => saveTime(e.target.value)}
+              className="h-11 w-28 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <option value="">No time</option>
+              {times.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <Label htmlFor={`${id}-move`} className="text-xs">Move to</Label>
@@ -404,6 +459,9 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
               }
             >
               <Trash2 aria-hidden="true" />
+            </Button>
+            <Button type="button" variant="ghost" className="h-11 px-3" aria-expanded onClick={() => setEditing(false)}>
+              Done
             </Button>
           </div>
         </div>
@@ -438,7 +496,7 @@ function IdeasTray({ ideas, saved, days, dates }: { ideas: PlanStop[]; saved: Li
         <Lightbulb className="h-5 w-5 text-gold" aria-hidden="true" />
         Ideas
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Not on a day yet. Choose a day for each when you're ready.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Not on a day yet, including places you saved for later. Choose a day for each when you're ready.</p>
       {ideas.length === 0 && saved.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           Nothing here. Use "Add to my trip" on a listing, or <Link to="/explore" className="font-medium text-gold hover:underline">explore</Link>.
@@ -481,7 +539,7 @@ function Idea({ listing: l, title, itemId, days, dates, savedOnly }: { listing: 
   return (
     <li className="rounded-xl border border-border bg-background/40 p-3">
       <div className="flex items-start gap-2">
-        {l ? <Link to={`/listing/${encodeURIComponent(l.id)}`} className="min-w-0 flex-1 text-sm font-semibold leading-snug hover:underline">{title}</Link> : <p className="min-w-0 flex-1 text-sm font-semibold">{title}</p>}
+        {l ? <Link to={`/listing/${encodeURIComponent(l.id)}`} className="flex min-h-11 min-w-0 flex-1 items-center text-sm font-semibold leading-snug hover:underline">{title}</Link> : <p className="min-w-0 flex-1 text-sm font-semibold">{title}</p>}
         {itemId && (
           <button type="button" onClick={remove} className="-m-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-red-700 dark:hover:text-red-300" aria-label={`Remove ${title} from your ideas`}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -547,20 +605,27 @@ function MonthView({ days, range, stops, onPick }: { days: string[]; range: stri
                 const n = count(d);
                 const inTrip = range.includes(d);
                 const dayNum = Number(d.slice(8));
+                const isToday = d === todayKigali();
                 const cls = cn(
                   "flex h-12 w-full flex-col items-center justify-center rounded-lg sm:h-14",
                   inTrip ? "bg-primary/15 font-semibold" : "text-muted-foreground",
-                  d === todayKigali() && "ring-2 ring-gold",
+                );
+                // Today: a gold dot under the number (rings are for keyboard focus only).
+                const num = (
+                  <span className={cn("relative", isToday && "font-bold text-foreground after:absolute after:-bottom-1.5 after:left-1/2 after:h-1.5 after:w-1.5 after:-translate-x-1/2 after:rounded-full after:bg-[hsl(var(--gold-ink))]")}>
+                    {dayNum}
+                    {isToday && <span className="sr-only"> (today)</span>}
+                  </span>
                 );
                 return (
                   <td key={i}>
                     {n > 0 || inTrip ? (
-                      <button type="button" onClick={() => onPick(d)} className={cn(cls, "hover:bg-primary/25")} aria-label={`${fmtTripLongDay(d)}: ${n ? `${n} planned` : "nothing planned"}`}>
-                        <span>{dayNum}</span>
-                        {n > 0 && <span className="mt-0.5 rounded-full bg-gold px-1.5 text-[10px] font-bold leading-4 text-gold-foreground">{n}</span>}
+                      <button type="button" onClick={() => onPick(d)} className={cn(cls, "hover:bg-primary/25")} aria-label={`${fmtTripLongDay(d)}${isToday ? ", today" : ""}: ${n ? `${n} planned` : "nothing planned"}`}>
+                        {num}
+                        {n > 0 && <span className={cn("rounded-full bg-gold px-1.5 text-[10px] font-bold leading-4 text-gold-foreground", isToday ? "mt-2" : "mt-0.5")}>{n}</span>}
                       </button>
                     ) : (
-                      <span className={cls}>{dayNum}</span>
+                      <span className={cls}>{num}</span>
                     )}
                   </td>
                 );
@@ -569,7 +634,7 @@ function MonthView({ days, range, stops, onPick }: { days: string[]; range: stri
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-muted-foreground">Shaded: your trip. Numbers: how many things are planned. {KIGALI_TIME_NOTE}</p>
+      <p className="mt-2 text-xs text-muted-foreground">Shaded: your trip. Numbers: how many things are planned. Gold dot: today. All times are Kigali time.</p>
     </section>
   );
 }
@@ -592,14 +657,29 @@ function SharePlan({ trip, signedIn }: { trip: Trip | null; signedIn: boolean })
       setBusy(false);
     }
   };
+  const [showLink, setShowLink] = useState(false);
   const copy = async () => {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Link copied");
     } catch {
+      setShowLink(true);
       toast.error("Couldn't copy. Select the link and copy it.");
     }
+  };
+  // The phone's own share sheet (WhatsApp and the rest) when there is one; otherwise copy.
+  const shareLink = async () => {
+    if (!url) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: trip?.title || "My trip", url });
+      } catch {
+        /* closed the share sheet */
+      }
+      return;
+    }
+    await copy();
   };
 
   return (
@@ -613,11 +693,24 @@ function SharePlan({ trip, signedIn }: { trip: Trip | null; signedIn: boolean })
       ) : url ? (
         <>
           <p className="mt-1 text-sm text-muted-foreground">Anyone with this link can see your plan, but not change it. Booking codes aren't shown.</p>
-          <label htmlFor="share-url" className="sr-only">Share link</label>
-          <div className="mt-3 flex gap-2">
-            <Input id="share-url" readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="h-11 min-w-0 flex-1 text-xs" />
-            <Button type="button" variant="gold" className="h-11" onClick={copy}><Copy aria-hidden="true" />Copy</Button>
+          <div className="mt-3 grid gap-2">
+            <Button type="button" variant="gold" onClick={() => void shareLink()}><Share2 aria-hidden="true" />Share link</Button>
+            <Button asChild variant="outline">
+              <a href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
+                <MessageCircle aria-hidden="true" />Send on WhatsApp
+              </a>
+            </Button>
           </div>
+          <Button type="button" variant="ghost" className="mt-1 min-h-11 px-2" aria-expanded={showLink} aria-controls="share-url-box" onClick={() => setShowLink((v) => !v)}>
+            <Link2 aria-hidden="true" />{showLink ? "Hide link" : "Show link"}
+          </Button>
+          {showLink && (
+            <div id="share-url-box" className="flex gap-2">
+              <label htmlFor="share-url" className="sr-only">Share link</label>
+              <Input id="share-url" readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="h-11 min-w-0 flex-1 text-xs" />
+              <Button type="button" variant="outline" className="h-11" onClick={copy}><Copy aria-hidden="true" />Copy</Button>
+            </div>
+          )}
           <Button
             type="button"
             variant="ghost"

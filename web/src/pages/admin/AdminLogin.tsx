@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { ForgotPasswordForm, ForgotPasswordLink } from "@/components/ForgotPassword";
 import { LogoMark } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
   const NOT_ADMIN = "This account isn't an Epiphany admin. Sign in with an admin account.";
   const [error, setError] = useState<string | null>(params.get("denied") ? NOT_ADMIN : null);
+  const [forgot, setForgot] = useState(params.get("forgot") === "1");
 
   useEffect(() => {
     document.title = "Sign in | Epiphany admin";
@@ -58,6 +60,11 @@ export default function AdminLogin() {
           <h1 className="mt-3 text-2xl font-bold tracking-tight">Epiphany admin</h1>
           <p className="mt-1 text-sm text-muted-foreground">For the Epiphany team only.</p>
         </div>
+        {forgot ? (
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-xl">
+            <ForgotPasswordForm idPrefix="afp" initialEmail={email} onBack={() => { setForgot(false); setError(null); }} />
+          </div>
+        ) : (
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xl" noValidate>
           <div className="space-y-1.5">
             <Label htmlFor="a-email">Email</Label>
@@ -70,12 +77,13 @@ export default function AdminLogin() {
             <Label htmlFor="a-pw">Password</Label>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="a-pw" type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9 pr-11" required />
-              <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground" aria-label={show ? "Hide password" : "Show password"}>
+              <Input id="a-pw" type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9 pr-12" required />
+              <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground" aria-label={show ? "Hide password" : "Show password"}>
                 {show ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
             </div>
           </div>
+          <ForgotPasswordLink onClick={() => { setForgot(true); setError(null); }} />
           {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
           <Button type="submit" variant="gold" size="lg" className="w-full" disabled={busy}>
             {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
@@ -83,6 +91,7 @@ export default function AdminLogin() {
           </Button>
           <p className="text-center text-xs text-muted-foreground">No account? Ask an Epiphany admin to create one for you.</p>
         </form>
+        )}
       </div>
     </main>
   );
