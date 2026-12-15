@@ -15,7 +15,7 @@ import type {
   ModerationResult, OwnerListingStats, Role, ScrapeRun, ScrapeSettings, ScrapeSource, SharedTrip, Trip, TripItem, User,
 } from "./types";
 
-export { NeedsEmailConfirmation, PhotoImportUnavailable, StoreError, subscribe, getVersion, getSavedPosition, clearPosition, locate, DEFAULT_HOME_SECTIONS } from "./store-core";
+export { AccountExists, NeedsEmailConfirmation, PhotoImportUnavailable, StoreError, subscribe, getVersion, getSavedPosition, clearPosition, locate, DEFAULT_HOME_SECTIONS } from "./store-core";
 export type { TestAccount } from "./store-core";
 
 // The Supabase client is only downloaded when the keys are set.
@@ -48,6 +48,8 @@ export async function initStore(): Promise<void> {
 /* ── Accounts ─────────────────────────────────────────────────────────────── */
 /** Synchronous read of the signed-in user (restored by initStore). */
 export const currentUser = (): User | null => active?.currentUser() ?? null;
+/** Pick up changes an admin made to this person's account elsewhere. */
+export const refreshAccount = (): Promise<void> => backend().refreshAccount();
 export const signIn = (email: string, password: string): Promise<User> => backend().signIn(email, password);
 export const signUp = (input: { name: string; email: string; password: string; consent: boolean }): Promise<User> => backend().signUp(input);
 export const testSignIn = (kind: TestAccount): Promise<User> => backend().testSignIn(kind);
@@ -103,6 +105,7 @@ export const adminListUsers = (): Promise<AdminUser[]> => backend().adminListUse
 export const adminCreateUser = (input: { name: string; email: string; password: string; role: Role }): Promise<void> => backend().adminCreateUser(input);
 export const adminSetRole =(userId: string, role: Role): Promise<void> => backend().adminSetRole(userId, role);
 export const adminSetSuspended = (userId: string, suspended: boolean): Promise<void> => backend().adminSetSuspended(userId, suspended);
+export const adminRepairProfile = (userId: string): Promise<void> => backend().adminRepairProfile(userId);
 export const adminDeleteUser = (userId: string): Promise<void> => backend().adminDeleteUser(userId);
 export const adminSaveOperator = (userId: string, profile: Omit<OperatorProfile, "since">): Promise<void> => backend().adminSaveOperator(userId, profile);
 export const adminRevokeOperator = (userId: string): Promise<void> => backend().adminRevokeOperator(userId);

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Loader2, Pencil, Store, X } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery } from "@/hooks/use-store";
@@ -24,7 +25,7 @@ export default function Operators() {
       {users.loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : users.error ? (
-        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{users.error}</p>
+        <LoadError title="Operators didn't load" message={users.error} onRetry={users.reload} />
       ) : ops.length === 0 ? (
         <EmptyState icon={Store} title="No operators yet">When someone becomes an operator, they show up here.</EmptyState>
       ) : (

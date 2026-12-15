@@ -229,7 +229,7 @@ function People({ people, anonymous }: { people: ListingPerson[]; anonymous: num
   return (
     <section aria-labelledby="people-h" className="rounded-xl border border-border bg-card p-4 md:p-5">
       <h2 id="people-h" className="flex items-center gap-2 font-semibold"><UsersIcon className="h-4 w-4 text-gold" aria-hidden="true" />Who viewed or clicked</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Signed-in people only, most recent first.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Signed-in people only, most recent first.{people.length >= 500 && " Only the latest 500 are listed."}</p>
       {people.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">No signed-in visitors in this range.</p>
       ) : (

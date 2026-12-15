@@ -49,8 +49,8 @@ const otherCarousel = (s: HomeSection, all: HomeSection[]) => (s.kind === "featu
 
 export default function Homepage() {
   const q = useStoreQuery(() => adminHomeSections(), []);
-  // Every listing, to say which sections are empty for visitors right now. Optional: the list works without it.
-  const listings = useStoreQuery(() => listListings({ includeHidden: true }).catch(() => null), []);
+  // What visitors can see, to say which sections are empty for them right now. The list works without it.
+  const listings = useStoreQuery(() => listListings(), []);
   const { confirm, dialog } = useConfirm();
   const [editing, setEditing] = useState<{ section: HomeSection; isNew: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -307,7 +307,7 @@ function Picker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =>
   const id = useId();
   // Public listings to pick from; every listing (hidden ones too) to name the picked ones that don't show.
   const live = useStoreQuery(() => listListings(), []);
-  const every = useStoreQuery(() => listListings({ includeHidden: true }).catch(() => null), []);
+  const every = useStoreQuery(() => listListings({ includeHidden: true }), []);
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(8);
   useEffect(() => setShown(8), [q]);
@@ -341,8 +341,12 @@ function Picker({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =>
                 <li key={lid} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background/50 p-2">
                   {l ? <ListingImage listing={l} sizes="48px" className="h-10 w-12 shrink-0 rounded" alt="" /> : <span className="h-10 w-12 shrink-0 rounded bg-secondary" aria-hidden="true" />}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{l?.title ?? "Deleted listing"}</p>
-                    {gone && <p className="text-xs text-amber-800 dark:text-amber-300">{goneReason(l)}</p>}
+                    <p className="truncate text-sm font-medium">{l?.title ?? (every.data ? "Deleted listing" : "Hidden listing")}</p>
+                    {gone && (
+                      <p className="text-xs text-amber-800 dark:text-amber-300">
+                        {l || every.data ? goneReason(l) : every.loading ? "Checking why it's hidden" : "Not live. We couldn't check why, and it may still exist."}
+                      </p>
+                    )}
                   </div>
                   <Button type="button" variant="ghost" size="icon" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${l?.title ?? "this"} up`}><ArrowUp aria-hidden="true" /></Button>
                   <Button type="button" variant="ghost" size="icon" onClick={() => move(i, 1)} disabled={i === ids.length - 1} aria-label={`Move ${l?.title ?? "this"} down`}><ArrowDown aria-hidden="true" /></Button>

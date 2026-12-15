@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { keepsOldData, type LiveQuery, liveChanged, READ_TIMEOUT, registerQuery } from "@/lib/live";
 import * as store from "@/lib/store";
 import type { GeoPoint, User } from "@/lib/types";
 
@@ -24,26 +25,80 @@ export interface AsyncState<T> {
  */
 export const signingOut = { current: false };
 
-/** Load data from the store and reload it whenever the store changes. `reload` tries again after an error. */
-export function useStoreQuery<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T> & { reload: () => void } {
+interface QueryState<T> {
+  /** Which question this answers; data for other deps (another user, another date range) is never shown. */
+  run: () => Promise<T>;
+  data: T | undefined;
+  loaded: boolean;
+  error: string | null;
+}
+
+/**
+ * Load data from the store and reload it whenever the store changes. `reload`
+ * tries again after an error (and shows the page loading); `refresh` re-reads
+ * quietly. Pages with useAutoRefresh also pick up changes made elsewhere and
+ * keep showing the last data when a re-read fails (lib/live.ts).
+ */
+export function useStoreQuery<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T> & { reload: () => void; refresh: () => Promise<void> } {
   const v = useStoreVersion();
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<AsyncState<T>>({ data: undefined, loading: true, error: null });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(fn, deps);
+  const [state, setState] = useState<QueryState<T>>({ run, data: undefined, loaded: false, error: null });
+  const [job] = useState(() => ({ id: 0, startedAt: 0, promise: null as Promise<void> | null }));
+  const [live] = useState<LiveQuery>(() => ({ refresh: () => Promise.resolve(), updatedAt: null, failed: null }));
+
+  /** Starts a read; an older one still on its way is ignored when it lands. */
+  const start = useCallback((): Promise<void> => {
+    const id = ++job.id;
+    const promise = Promise.resolve()
+      .then(run)
+      .then(
+        (data) => {
+          if (job.id !== id) return;
+          setState({ run, data, loaded: true, error: null });
+          live.updatedAt = Date.now();
+          live.failed = null;
+        },
+        (e: unknown) => {
+          if (job.id !== id) return;
+          const error = e instanceof Error ? e.message : "Something went wrong.";
+          const keep = keepsOldData();
+          setState((s) => (keep && s.run === run && s.loaded ? s : { run, data: undefined, loaded: false, error }));
+          if (!keep) live.updatedAt = null;
+          live.failed = error;
+        },
+      )
+      .then(() => {
+        if (job.id !== id) return;
+        job.promise = null;
+        liveChanged();
+      });
+    job.startedAt = Date.now();
+    job.promise = promise;
+    return promise;
+  }, [run, job, live]);
+  const refresh = useCallback(() => (job.promise && Date.now() - job.startedAt < READ_TIMEOUT ? job.promise : start()), [job, start]);
+
   useEffect(() => {
-    let alive = true;
-    setState((s) => ({ ...s, loading: s.data === undefined || s.error !== null, error: null }));
-    run().then(
-      (data) => alive && setState({ data, loading: false, error: null }),
-      (e: unknown) => alive && setState({ data: undefined, loading: false, error: e instanceof Error ? e.message : "Something went wrong." }),
-    );
+    live.refresh = refresh;
+    live.updatedAt = null;
+    live.failed = null;
+  }, [live, refresh]);
+  useEffect(() => registerQuery(live), [live]);
+  useEffect(() => {
+    void start();
     return () => {
-      alive = false;
+      job.id++;
+      job.promise = null;
     };
-  }, [run, v, attempt]);
-  const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  return { ...state, reload };
+  }, [start, v, job]);
+
+  const reload = useCallback(() => {
+    setState((s) => ({ ...s, error: null }));
+    void start();
+  }, [start]);
+  const now = state.run === run ? state : { data: undefined, loaded: false, error: null };
+  return { data: now.data, loading: !now.loaded && now.error === null, error: now.error, reload, refresh };
 }
 
 /** "Near me": the saved position plus a toggle that asks the browser for it. */

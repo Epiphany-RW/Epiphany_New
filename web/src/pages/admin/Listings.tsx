@@ -4,6 +4,7 @@ import { ExternalLink, Eye, EyeOff, ImageOff, Loader2, MoreHorizontal, Pencil, P
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { ListingImage } from "@/components/ListingImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { adminHomeSections, adminRemovePhoto, deleteListing, listListings, remov
 import type { Listing } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AdminPage } from "./AdminShell";
+import { ResultCount } from "./ResultCount";
 import { featuredIds, featureOnHomepage, unfeatureOnHomepage } from "./home-feature";
 
 type Status = "live" | "pending" | "needs_photo" | "removed" | "rejected";
@@ -50,8 +52,8 @@ export default function Listings() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const all = useStoreQuery(() => Promise.all([listListings({ includeHidden: true }), removedIds()]), []);
-  // Which listings are in a homepage carousel, for the filled "Featured" star. Optional: the list works without it.
-  const home = useStoreQuery(() => adminHomeSections().then(featuredIds, () => new Set<string>()), []);
+  // Which listings are in a homepage carousel, for the filled "Featured" star. The list works without it.
+  const home = useStoreQuery(() => adminHomeSections().then(featuredIds), []);
   const featured = home.data ?? new Set<string>();
   // Phones: the secondary actions for one listing, in a sheet.
   const [more, setMore] = useState<Listing | null>(null);
@@ -91,6 +93,14 @@ export default function Listings() {
       .sort((a, b) => (b.updatedAt ?? b.createdAt ?? "").localeCompare(a.updatedAt ?? a.createdAt ?? ""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, removed, q, type, status, source, from, until]);
+
+  const filtered = !!(q.trim() || type || status || source || from || until);
+  const clear = () => {
+    const next = new URLSearchParams(params);
+    for (const k of ["q", "type", "status", "source", "from", "until"]) next.delete(k);
+    setParams(next, { replace: true });
+    setSelected(new Set());
+  };
 
   const toggle = (id: string) =>
     setSelected((s) => {
@@ -236,8 +246,9 @@ export default function Listings() {
       <div className="mt-4 flex min-h-10 flex-wrap items-center gap-2 text-sm">
         <label className="flex items-center gap-2 text-muted-foreground">
           <Checkbox checked={allOn} onCheckedChange={(on) => setSelected(on ? new Set(rows.map((l) => l.id)) : new Set())} aria-label="Select all shown" />
-          {chosen.length ? `${chosen.length} selected` : `${rows.length} listing${rows.length === 1 ? "" : "s"}`}
+          {chosen.length ? `${chosen.length} selected` : "Select all"}
         </label>
+        {all.data && <ResultCount shown={rows.length} total={list.length} noun="listing" filtered={filtered} onClear={clear} />}
         {chosen.length > 0 && (
           <div className="ml-auto flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => bulkTakeDown(true)}><EyeOff aria-hidden="true" />Take down</Button>
@@ -247,10 +258,11 @@ export default function Listings() {
         )}
       </div>
 
+      {home.error && <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">Couldn't check which listings are on the homepage, so the Featured stars may be missing.</p>}
       {all.loading ? (
         <Loader2 className="mt-6 h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : all.error ? (
-        <p className="mt-4 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{all.error}</p>
+        <LoadError title="Listings didn't load" message={all.error} onRetry={all.reload} className="mt-4" />
       ) : rows.length === 0 ? (
         <EmptyState title="No listings match" className="mt-4">Change the search or filters, or create a new listing.</EmptyState>
       ) : (

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ChevronDown, Info, Loader2, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { LoadError } from "@/components/LoadError";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -47,18 +48,19 @@ const host = (u: string) => {
 
 export default function Scraper() {
   const canRun = scraperCanRun();
-  const [tick, setTick] = useState(0);
   const sources = useStoreQuery(() => scraperSources(), []);
   const settings = useStoreQuery(() => scraperSettings(), []);
-  const runs = useStoreQuery(() => scraperRuns(), [tick]);
+  const runs = useStoreQuery(() => scraperRuns(), []);
   const active = runs.data?.find((r) => r.status === "queued" || r.status === "running") ?? null;
 
-  // Poll every 5 s while a run is waiting or running.
+  // Poll every 5 s while a run is waiting or running and someone is looking.
+  const going = !!active;
+  const { refresh } = runs;
   useEffect(() => {
-    if (!active) return;
-    const t = setInterval(() => setTick((n) => n + 1), 5000);
+    if (!going) return;
+    const t = setInterval(() => document.visibilityState === "visible" && void refresh(), 5000);
     return () => clearInterval(t);
-  }, [active]);
+  }, [going, refresh]);
 
   return (
     <AdminPage title="Scraper" subtitle="Reads public pages about events and places in Rwanda and turns them into listings. Run it now, change how it runs, and choose which sites it reads.">
@@ -72,7 +74,13 @@ export default function Scraper() {
       )}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-10">
-          <RunControls canRun={canRun} sources={sources.data ?? []} active={active} />
+          {runs.loading ? (
+            <Loader2 className="h-5 w-5 animate-spin text-gold" aria-label="Loading" />
+          ) : runs.error ? (
+            <LoadError title="The scraper runs didn't load" message="We can't tell whether a run is already going. Try again before you start one." onRetry={runs.reload} />
+          ) : (
+            <RunControls canRun={canRun} sources={sources.data ?? []} active={active} />
+          )}
           <Sources canRun={canRun} state={sources} />
           <History runs={runs} sources={sources.data ?? []} canRun={canRun} />
         </div>
@@ -209,12 +217,19 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
   const [provider, setProvider] = useState("");
   const [model, setModel] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
+  // Follow the saved value, but never over something being typed.
+  const [savedHours, setSavedHours] = useState("");
+  const nowHours = s ? String(s.intervalHours) : "";
+  if (nowHours !== savedHours) {
+    setSavedHours(nowHours);
+    if (hours === savedHours) setHours(nowHours);
+  }
+  const editAi = () => {
     if (!s) return;
-    setHours(String(s.intervalHours));
     setProvider(s.provider);
     setModel(s.model);
-  }, [s]);
+    setEditingAi(true);
+  };
 
   const save = async (patch: Partial<ScrapeSettings>, ok: string) => {
     setBusy(true);
@@ -311,7 +326,7 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
                   {s ? providerName(s.provider) : "Groq"}
                   <span className="block truncate text-xs text-muted-foreground">{s?.model ?? "Set on the server"}</span>
                 </p>
-                <Button size="sm" variant="outline" onClick={() => setEditingAi(true)} disabled={off}><Pencil aria-hidden="true" />Edit</Button>
+                <Button size="sm" variant="outline" onClick={editAi} disabled={off}><Pencil aria-hidden="true" />Edit</Button>
               </div>
             )}
           </div>
@@ -542,9 +557,12 @@ function History({ runs, sources, canRun }: { runs: { data: ScrapeRun[] | undefi
       ) : list.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">{canRun ? "No runs yet. Start one above, or wait for the schedule." : "Runs show here once the scraper runs on the server."}</p>
       ) : (
+        <>
+        {list.length >= 50 && <p className="mt-1 text-sm text-muted-foreground">The latest 50 runs.</p>}
         <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
           {list.map((r) => <RunRow key={r.id} r={r} name={r.sourceId ? sources.find((s) => s.id === r.sourceId)?.name ?? r.sourceId : "All sources"} />)}
         </ul>
+        </>
       )}
     </section>
   );

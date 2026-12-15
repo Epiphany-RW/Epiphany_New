@@ -5,10 +5,12 @@ import {
 } from "lucide-react";
 import { BackButton } from "@/components/BackButton";
 import { ThemeChoices } from "@/components/ThemeToggle";
+import { LiveStatus } from "@/components/LiveStatus";
 import { LogoMark } from "@/components/Logo";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { signingOut, useUser } from "@/hooks/use-store";
 import { initials } from "@/lib/format";
+import { useAutoRefresh } from "@/lib/live";
 import { PUBLIC_SITE_URL } from "@/lib/site";
 import { signOut } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -79,6 +81,8 @@ export function AdminFrame({ title, children, bottomPad, back }: { title?: strin
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
+  // Sign-ups, bookings and scraper runs happen elsewhere: keep every admin page current.
+  useAutoRefresh(30e3);
 
   useEffect(() => {
     document.title = title ? `${title} | Epiphany admin` : "Epiphany admin";
@@ -200,6 +204,7 @@ export function AdminHeading({ title, subtitle, children, back }: { title: React
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+          <LiveStatus className="-mb-2 mt-1" />
         </div>
         {children && <div className="flex shrink-0 flex-wrap gap-2">{children}</div>}
       </div>

@@ -4,6 +4,7 @@ import { Archive, CalendarDays, CheckCircle2, ClipboardCheck, ExternalLink, Imag
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { ListingImage } from "@/components/ListingImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,7 @@ export default function Review() {
       {all.loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : all.error ? (
-        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{all.error}</p>
+        <LoadError title="Listings didn't load" message={all.error} onRetry={all.reload} />
       ) : pending.length ? (
         <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {pending.map((l) => <ReviewCard key={l.id} listing={l} />)}

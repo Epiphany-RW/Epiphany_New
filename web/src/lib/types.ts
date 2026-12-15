@@ -141,7 +141,12 @@ export interface AdminUser extends User {
   /** From Supabase Auth; undefined when the admin Edge Function isn't deployed (and in local mode). */
   lastSignInAt?: string | null;
   listingCount: number;
+  /** Every booking, cancelled ones included. */
   bookingCount: number;
+  /** How many of those are cancelled. Undefined from an admin function older than this app. */
+  cancelledCount?: number;
+  /** They can sign in but have no profiles row (made before the sign-up trigger existed): can't book or post until repaired. */
+  profileMissing?: boolean;
 }
 
 /** A booking plus who runs the listing, for the admin bookings list. */
