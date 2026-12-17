@@ -1,10 +1,11 @@
-import { useEffect, useState, type MouseEvent } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { LogIn, Search } from "lucide-react";
-import { ThemeMenu } from "@/components/ThemeToggle";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Menu, Search, User as UserIcon } from "lucide-react";
+import { ThemeChoices } from "@/components/ThemeToggle";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { useUser } from "@/hooks/use-store";
 import { initials } from "@/lib/format";
+import type { User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Height of the header bar (h-16). */
@@ -64,6 +65,125 @@ const navLink = (active: boolean) =>
     active && "bg-secondary text-foreground after:absolute after:inset-x-3 after:-bottom-[10px] after:h-0.5 after:rounded-full after:bg-gold",
   );
 
+const menuItem = "flex min-h-11 items-center px-4 text-sm text-foreground transition-colors hover:bg-accent";
+
+interface AccountMenuProps {
+  user: User | null;
+  loginHref: string;
+  pathname: string;
+  /** On the sign-in page itself, so the menu leaves out its sign-in links. */
+  onLogin: boolean;
+}
+
+/**
+ * The pill at the far right: account, the pages that aren't in the nav, and the
+ * theme. Escape, a click outside, picking a link or tabbing out closes it.
+ */
+function AccountMenu({ user, loginHref, pathname, onLogin }: AccountMenuProps) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const close = () => setOpen(false);
+  const divider = <span className="my-2 block h-px bg-border" aria-hidden />;
+  const pages = [
+    ...(user ? [{ to: "/home", label: "Home" }] : []),
+    { to: "/map", label: "Map" },
+    { to: "/trip", label: "My trip" },
+    { to: "/post", label: "Post a listing" },
+  ];
+
+  return (
+    <div
+      ref={box}
+      className="relative shrink-0"
+      // Tabbing out closes it. (A click inside can blur to nothing first, so only close when focus lands somewhere else.)
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close();
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-controls={panelId}
+        aria-label={user ? `Menu, signed in as ${user.name}` : "Sign in, create an account or open the menu"}
+        className={cn(
+          "flex h-11 items-center gap-3 rounded-full border border-border bg-card pl-1.5 pr-3.5 transition-shadow hover:shadow-md",
+          open && "shadow-md",
+        )}
+      >
+        {user ? (
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-xs font-bold text-gold-foreground">{initials(user.name)}</span>
+        ) : (
+          <>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-muted-foreground">
+              <UserIcon className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="hidden text-sm font-medium text-foreground sm:inline">Sign in</span>
+          </>
+        )}
+        <Menu className="h-4 w-4 text-foreground" aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div
+          id={panelId}
+          // Scrolls inside itself on a short screen: the header is sticky, so the page can't scroll to the rest.
+          className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-9rem)] w-60 overflow-hidden overflow-y-auto rounded-2xl border border-border bg-popover py-2 text-popover-foreground shadow-xl lg:max-h-[calc(100dvh-5rem)]"
+        >
+          {user ? (
+            <>
+              <Link to="/account" onClick={close} className={cn(menuItem, "font-semibold")}>My account</Link>
+              {divider}
+            </>
+          ) : (
+            !onLogin && (
+              <>
+                <Link to={loginHref} onClick={close} className={cn(menuItem, "font-semibold")}>Sign in</Link>
+                <Link to={`${loginHref}&mode=signup`} onClick={close} className={menuItem}>Create an account</Link>
+                {divider}
+              </>
+            )
+          )}
+          {pages.map(({ to, label }) => {
+            const active = pathname.startsWith(to);
+            return (
+              <Link key={to} to={to} onClick={close} aria-current={active ? "page" : undefined} className={cn(menuItem, active && "bg-accent font-medium")}>
+                {label}
+              </Link>
+            );
+          })}
+          {divider}
+          <ThemeChoices stacked className="px-2" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The same header on every page; child pages put their Back row under it (see Layout). */
 export function SiteHeader() {
   const user = useUser();
@@ -83,14 +203,9 @@ export function SiteHeader() {
   };
 
   const links = [
-    ...(user ? [{ to: "/home", label: "Home", active: pathname === "/home" }] : []),
-    { to: "/explore", label: "Explore", active: pathname === "/explore" && !type },
     { to: "/explore?type=event", label: "Events", active: pathname === "/explore" && type === "event" },
     { to: "/explore?type=place", label: "Places", active: pathname === "/explore" && type === "place" },
     { to: "/explore?type=item", label: "Shop", active: pathname === "/explore" && type === "item" },
-    { to: "/map", label: "Map", active: pathname === "/map" },
-    { to: "/trip", label: "My trip", active: pathname === "/trip" },
-    { to: "/post", label: "Post a listing", active: pathname.startsWith("/post") },
   ];
 
   return (
@@ -112,7 +227,7 @@ export function SiteHeader() {
 
         {/* The nav links and the search pill share one slot between the logo and
             the controls on the right, so the pill takes the links' place and can
-            never overlap the theme toggle or sign-in. */}
+            never overlap them. */}
         <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center">
           <nav
             aria-label="Main"
@@ -123,9 +238,9 @@ export function SiteHeader() {
             )}
           >
             {links.map((l) => (
-              <NavLink key={l.label} to={l.to} className={() => navLink(l.active)} aria-current={l.active ? "page" : undefined} end>
+              <Link key={l.label} to={l.to} className={navLink(l.active)} aria-current={l.active ? "page" : undefined}>
                 {l.label}
-              </NavLink>
+              </Link>
             ))}
           </nav>
 
@@ -137,7 +252,7 @@ export function SiteHeader() {
               aria-hidden={collapsed ? undefined : true}
               tabIndex={collapsed ? undefined : -1}
               className={cn(
-                "flex h-11 min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-full border border-border bg-card pl-2.5 pr-1.5 text-sm text-foreground shadow-sm transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:border-primary motion-reduce:transition-none lg:gap-3 lg:pl-5",
+                "flex h-11 min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-full border border-border bg-card pl-2.5 pr-1.5 text-sm text-foreground shadow-sm transition-[opacity,transform] duration-200 [transition-timing-function:cubic-bezier(0.2,0,0,1)] hover:border-primary motion-reduce:transition-none lg:gap-3 lg:pl-5",
                 collapsed ? "pointer-events-auto translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-2 scale-95 opacity-0",
               )}
             >
@@ -154,32 +269,17 @@ export function SiteHeader() {
         </div>
 
         <div className="ml-auto flex items-center gap-1 lg:ml-0 lg:gap-2">
-          <ThemeMenu />
-          {user ? (
-            <Link
-              to="/account"
-              className={cn(
-                "flex min-h-11 min-w-11 items-center gap-2 rounded-full py-1 pl-1.5 pr-1.5 text-sm font-medium hover:bg-secondary lg:pr-3",
-                pathname.startsWith("/account") && "bg-secondary",
-              )}
-              aria-label={`Your account, ${user.name}`}
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-xs font-bold text-gold-foreground">
-                {initials(user.name)}
-              </span>
-              <span className="hidden max-w-[9rem] truncate lg:inline">{user.name.split(" ")[0]}</span>
-            </Link>
-          ) : (
-            !onLogin && (
-              <Link
-                to={loginHref}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-gold px-4 text-sm font-semibold text-gold-foreground hover:bg-gold/90"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                Sign in
-              </Link>
-            )
-          )}
+          <Link
+            to="/post"
+            aria-current={pathname.startsWith("/post") ? "page" : undefined}
+            className={cn(
+              "hidden rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:inline-flex",
+              pathname.startsWith("/post") && "bg-accent text-foreground",
+            )}
+          >
+            Post a listing
+          </Link>
+          <AccountMenu user={user} loginHref={loginHref} pathname={pathname} onLogin={onLogin} />
         </div>
       </div>
     </header>
