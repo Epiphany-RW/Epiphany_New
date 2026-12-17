@@ -32,12 +32,11 @@ export function SiteFooter() {
     },
   ];
   return (
-    <footer className="border-t border-border bg-card/40">
-      <div className="container grid grid-cols-2 gap-x-6 gap-y-8 py-10 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="mt-20 border-t border-border bg-background">
+      <div className="container grid grid-cols-2 gap-x-6 gap-y-8 pb-6 pt-14 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 max-w-xs sm:col-span-3 lg:col-span-1">
-          <Link to={user ? "/home" : "/"} className="inline-flex items-center gap-2 font-bold text-foreground">
+          <Link to={user ? "/home" : "/"} className="inline-flex items-center gap-2 font-bold text-foreground" aria-label="Epiphany home">
             <LogoMark className="h-8 w-8" />
-            <span className="text-lg">Epiphany</span>
           </Link>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             Events, places to visit and things to buy from local makers across Rwanda.
@@ -60,6 +59,15 @@ export function SiteFooter() {
           <p>&copy; {new Date().getFullYear()} Epiphany. Kigali, Rwanda.</p>
           <p>Prices in Rwandan francs (RWF). Pay operators directly.</p>
         </div>
+      </div>
+      {/* Decoration, clipped by the bottom edge. Hidden from screen readers: the copyright line already names Epiphany. */}
+      <div className="container overflow-hidden pt-10">
+        <span
+          aria-hidden="true"
+          className="block select-none translate-y-[0.14em] text-[22vw] font-bold leading-[0.78] tracking-[-0.05em] text-foreground/[0.07] lg:text-[length:min(22vw,16rem)]"
+        >
+          Epiphany
+        </span>
       </div>
     </footer>
   );

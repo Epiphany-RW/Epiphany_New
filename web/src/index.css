@@ -140,9 +140,9 @@
 }
 
 @layer utilities {
-  /* The diagonal gold line pattern from the original welcome and loading screens. */
+  /* Empty on purpose: the gold stripes are gone, but the elements that had them
+     keep the class, so a texture can come back here in one place. */
   .rw-pattern {
-    background-image: repeating-linear-gradient(45deg, transparent, transparent 35px, hsl(var(--gold) / 0.1) 35px, hsl(var(--gold) / 0.1) 36px);
   }
   .scrollbar-none {
     scrollbar-width: none;
