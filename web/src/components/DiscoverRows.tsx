@@ -1,25 +1,47 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { PlusCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, PlusCircle } from "lucide-react";
+import { AddToTripButton } from "@/components/AddToTrip";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { LoadError } from "@/components/LoadError";
-import { ListingCard, ListingCardSkeleton } from "@/components/ListingCard";
+import { CostLine, ListingCard, ListingCardSkeleton, priceLabel } from "@/components/ListingCard";
+import { ListingImage } from "@/components/ListingImage";
 import { Button } from "@/components/ui/button";
-import { usePosition, useStoreQuery } from "@/hooks/use-store";
+import { useMediaQuery, usePosition, useStoreQuery } from "@/hooks/use-store";
+import { needsBookingAhead } from "@/lib/booking";
 import { TYPES } from "@/lib/constants";
 import { sectionListings, sectionSeeAll } from "@/lib/home";
 import { DEFAULT_HOME_SECTIONS, homeSections, listingPopularity, listListings } from "@/lib/store";
-import type { HomeSection, Listing, ListingType } from "@/lib/types";
+import type { GeoPoint, HomeSection, Listing, ListingType } from "@/lib/types";
 
-/** Hide cards that would sit alone on an unfinished last grid row; "See all" covers the rest. */
-function rowFit(i: number, n: number) {
-  const full = (cols: number) => (n >= cols ? Math.floor(n / cols) * cols : n);
-  return [i >= full(2) && "sm:max-lg:hidden", i >= full(4) && "lg:max-xl:hidden", i >= full(5) && "xl:hidden"].filter(Boolean).join(" ");
-}
+/** Past five, the closed cards are slivers with unreadable titles; "See all" covers the rest. */
+const ACCORDION_MAX = 5;
 
-function Row({ section, shown, pos }: { section: HomeSection; shown: Listing[]; pos: { lat: number; lng: number } | null }) {
+const arrow = "inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-gold disabled:opacity-40";
+
+/**
+ * One home section. On phones, a vertical list of row cards. From md up, an
+ * accordion of photos: the open one grows and the rest give way.
+ */
+function Row({ section, shown, pos }: { section: HomeSection; shown: Listing[]; pos: GeoPoint | null }) {
   const all = sectionSeeAll(section);
   const id = `row-${section.id}`;
+  // Only one layout is in the page at a time. Hiding the other with CSS would
+  // still download its photos: browsers load hidden lazy images on a reload.
+  const wide = useMediaQuery("(min-width: 768px)");
+  const [picked, setPicked] = useState(0);
+  const last = Math.min(shown.length, ACCORDION_MAX) - 1;
+  const open = Math.min(picked, last);
+
+  // Opening a closed card removes the button that was pressed, so hand its focus to the card's link.
+  const openLink = useRef<HTMLAnchorElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    openLink.current?.focus({ preventScroll: true });
+  }, [open]);
+
   return (
     <section aria-labelledby={id}>
       <div className="mb-4 flex items-end justify-between gap-4">
@@ -27,17 +49,80 @@ function Row({ section, shown, pos }: { section: HomeSection; shown: Listing[]; 
           <h2 id={id} className="text-xl font-bold tracking-tight md:text-2xl">{section.title}</h2>
           {section.subtitle && <p className="mt-1 text-sm text-muted-foreground">{section.subtitle}</p>}
         </div>
-        {all && (
-          <Link to={all.to} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-gold hover:underline">
-            {all.label}
-          </Link>
-        )}
+        <div className="flex shrink-0 items-center gap-4">
+          {all && (
+            <Link to={all.to} className="inline-flex min-h-11 items-center text-sm font-medium text-gold hover:underline">
+              {all.label}
+            </Link>
+          )}
+          {wide && last > 0 && (
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setPicked(open - 1)} disabled={open === 0} className={arrow} aria-label={`Previous in ${section.title}`} aria-controls={`${id}-cards`}>
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => setPicked(open + 1)} disabled={open === last} className={arrow} aria-label={`Next in ${section.title}`} aria-controls={`${id}-cards`}>
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
-        {shown.map((l, i) => (
-          <ListingCard key={l.id} listing={l} pos={pos} className={`w-[78%] shrink-0 snap-start sm:w-auto ${rowFit(i, shown.length)}`} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 80vw" />
-        ))}
-      </div>
+      {wide ? (
+        <div id={`${id}-cards`} className="flex h-[460px] gap-3">
+          {shown.slice(0, ACCORDION_MAX).map((l, i) => (
+            <div
+              key={l.id}
+              style={{ flexGrow: i === open ? 3.4 : 1 }}
+              className="relative min-w-0 basis-0 overflow-hidden rounded-xl border transition-[flex-grow] duration-300 [transition-timing-function:cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+            >
+              <ListingImage listing={l} sizes="640px" className="absolute inset-0 h-full w-full" alt="" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" aria-hidden="true" />
+              {i === open ? (
+                <div className="absolute inset-x-3 bottom-3 animate-in fade-in-0 duration-300">
+                  {/* bg-black/55 under the blur is what guarantees contrast: photos run from bright sky to dark rooms. */}
+                  <div className="inline-flex max-w-full flex-col gap-1.5 rounded-xl border border-white/20 bg-black/55 p-3 align-bottom backdrop-blur-md">
+                    <h3 className="truncate text-lg font-semibold leading-snug text-white">{l.title}</h3>
+                    <CostLine listing={l} pos={pos} onPhoto />
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <Link
+                        ref={openLink}
+                        to={`/listing/${encodeURIComponent(l.id)}`}
+                        aria-label={`${needsBookingAhead(l) ? "Book ahead" : "See details"}: ${l.title}`}
+                        className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground hover:bg-gold/90 focus-visible:outline-white"
+                      >
+                        {needsBookingAhead(l) ? "Book ahead" : "See details"}
+                      </Link>
+                      <AddToTripButton listing={l} className="focus-visible:outline-white" />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="absolute inset-x-0 bottom-0 animate-in break-words p-3 text-white fade-in-0 duration-300">
+                    <h3 className="text-xs font-semibold leading-snug lg:text-sm">{l.title}</h3>
+                    <p className="mt-1 text-xs font-medium">{priceLabel(l) ?? "Ask"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      moveFocus.current = true;
+                      setPicked(i);
+                    }}
+                    aria-label={`Show ${l.title}`}
+                    className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[hsl(var(--gold))]"
+                  />
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div id={`${id}-cards`} className="grid grid-cols-1 gap-4">
+          {shown.map((l) => (
+            <ListingCard key={l.id} listing={l} pos={pos} sizes="(min-width: 640px) 100vw, 128px" />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
