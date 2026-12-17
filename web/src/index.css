@@ -164,22 +164,48 @@
   }
 }
 
-/* The hero panel shrinks and fades as it scrolls off the top, with no script.
-   A browser without scroll timelines shows it still. */
+/* The hero panel flies into its card in the row below as it scrolls off the top.
+   HeroShowcase measures the way there and scrolling does the rest. It doesn't
+   move when no card is open for it, or in a browser without scroll timelines. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    @keyframes hero-leave {
-      to {
-        transform: scale(0.94) translateY(-10px);
-        opacity: 0.5;
+    /* It crosses the row's link and arrows on the way, so clicks go through it. */
+    @keyframes hero-fly {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+      72% {
+        opacity: 1;
+        pointer-events: none;
+      }
+      100% {
+        transform: translate(var(--fly-x, 0px), var(--fly-y, 0px)) scale(var(--fly-scale, 1));
+        opacity: 0;
+        pointer-events: none;
       }
     }
-    .hero-exit {
+    /* Hidden at the end, so the link can't be clicked or tabbed to once it has gone. */
+    @keyframes hero-caption {
+      to {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+    .hero-fly {
+      transform-origin: top left;
       /* 1ms, not 0: Firefox needs a duration, even though scrolling drives it. */
-      animation: hero-leave 1ms linear both;
+      animation: hero-fly 1ms linear both;
       /* These two go after the shorthand, which resets them. */
       animation-timeline: view();
       animation-range: exit 0% exit 100%;
+      /* For the caption: view() there would follow the panel, which clips, not the page. */
+      view-timeline: --hero;
+    }
+    .hero-caption {
+      animation: hero-caption 1ms linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 60%;
     }
   }
 }

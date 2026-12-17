@@ -86,6 +86,7 @@ function Row({ section, shown, pos, openId }: { section: HomeSection; shown: Lis
           {shown.slice(0, ACCORDION_MAX).map((l, i) => (
             <div
               key={l.id}
+              data-hero-target={openId && l.id === openId && i === open ? "" : undefined}
               style={{ flexGrow: i === open ? 3.4 : 1 }}
               className="relative min-w-0 basis-0 overflow-hidden rounded-xl border transition-[flex-grow] duration-300 [transition-timing-function:cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
             >
