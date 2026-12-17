@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CalendarClock, Clock, MapPin, MessageCircle, Globe } from "lucide-react";
+import { CalendarClock, Clock, MessageCircle, Globe } from "lucide-react";
 import { AddToTripButton } from "@/components/AddToTrip";
 import { ListingImage } from "@/components/ListingImage";
 import { needsBookingAhead } from "@/lib/booking";
@@ -58,16 +58,6 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
             </span>
           </div>
         )}
-        {price && (
-          <span
-            className={cn(
-              "absolute bottom-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow",
-              l.price === 0 ? "bg-success text-success-foreground" : l.price == null ? "bg-background/90 text-foreground backdrop-blur" : "bg-gold text-gold-foreground",
-            )}
-          >
-            {l.type === "event" && l.price && l.price > 0 ? `From ${price}` : price}
-          </span>
-        )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -75,18 +65,17 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
           {l.category || TYPES[l.type].label}
         </p>
         <h3 className="line-clamp-2 min-h-[2.75rem] font-semibold leading-snug text-foreground">{l.title || "Untitled listing"}</h3>
+        {/* Always here, in the same place on every card: cost and distance are what people decide on. */}
+        <p className="truncate text-[15px] font-semibold leading-tight text-foreground">
+          <span className={cn(l.price === 0 && "text-primary")}>{price ?? "Ask"}</span>
+          <span className="px-1.5 text-muted-foreground" aria-hidden="true">·</span>
+          <span className="font-normal text-muted-foreground">{dist ?? l.location?.name ?? "Rwanda"}</span>
+        </p>
         <ul className="space-y-1 text-sm text-muted-foreground">
           {d && (
             <li className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {fmtWhen(l)}
-            </li>
-          )}
-          {l.location?.name && (
-            <li className="flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{l.location.name}</span>
-              {dist && <span className="shrink-0 text-foreground/80">({dist})</span>}
             </li>
           )}
           {needsBookingAhead(l) && (
