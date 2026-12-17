@@ -14,7 +14,7 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2 font-bold tracking-tight text-foreground", className)}>
+    <span className={cn("flex items-center gap-2 font-bold tracking-tight text-primary", className)}>
       <LogoMark className="h-9 w-9 shrink-0" />
       <span className="text-xl">Epiphany</span>
     </span>
