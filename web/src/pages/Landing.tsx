@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Compass, LocateFixed, MapPin, MessageCircle, ShoppingBag, Smartphone, Ticket, Loader2 } from "lucide-react";
 import { DiscoverRows, glassPanel, photoScrim } from "@/components/DiscoverRows";
@@ -26,6 +26,13 @@ const quick = [
  */
 const SHOWCASE = new Set(["Nature & parks", "Day trips", "Museums & galleries", "Markets", "Landmarks", "Music", "Sports"]);
 
+/** Where an element sits on screen before the flight moves it. Its transform starts from the top left, so taking the shift off is enough. */
+function atRest(el: HTMLElement) {
+  const r = el.getBoundingClientRect();
+  const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+  return { left: r.left - m.e, top: r.top - m.f, width: el.offsetWidth };
+}
+
 /** Desktop half of the hero: four real listings in turn. `onShow` reports the one on screen, so the row below can open it. */
 function HeroShowcase({ onShow }: { onShow: (id: string) => void }) {
   const { pos } = usePosition();
@@ -44,7 +51,7 @@ function HeroShowcase({ onShow }: { onShow: (id: string) => void }) {
       const el = box.current;
       // Hold while someone is on the panel, so the link can't change under them, and
       // once it starts to scroll away, so the row below stays on what they last saw.
-      if (!el || el.matches(":hover, :focus-within") || el.getBoundingClientRect().top < 0) return;
+      if (!el || el.matches(":hover, :focus-within") || atRest(el).top < 0) return;
       setIndex((i) => (i + 1) % count);
     }, 5000);
     return () => clearInterval(timer);
@@ -54,9 +61,52 @@ function HeroShowcase({ onShow }: { onShow: (id: string) => void }) {
     if (currentId) onShow(currentId);
   }, [currentId, onShow]);
 
+  // The way from this panel to its open card in the row below, as CSS variables
+  // for the scroll animation in index.css (.hero-fly). The gap between the two
+  // doesn't change on scroll, so this runs only when the card or the page does.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const panel = box.current;
+      if (!panel) return;
+      // Only write what changed, so a measurement can never set off another one.
+      const set = (name: string, value: string) => {
+        if (panel.style.getPropertyValue(name) !== value) panel.style.setProperty(name, value);
+      };
+      const target = document.querySelector("[data-hero-target]");
+      if (!target) {
+        // All three: a leftover --fly-y would still send the panel down the page.
+        for (const name of ["--fly-x", "--fly-y", "--fly-scale"]) panel.style.removeProperty(name);
+        return;
+      }
+      // A card that has just been opened is still narrow. Wait until it has grown.
+      const growing = target.getAnimations();
+      if (growing.length) {
+        void Promise.allSettled(growing.map((g) => g.finished)).then(measure);
+        return;
+      }
+      const a = atRest(panel);
+      const b = target.getBoundingClientRect();
+      if (!a.width || !b.width) return;
+      set("--fly-x", `${Math.round(b.left - a.left)}px`);
+      set("--fly-y", `${Math.round(b.top - a.top)}px`);
+      set("--fly-scale", (b.width / a.width).toFixed(4));
+    };
+    measure();
+    const seen = new MutationObserver(measure);
+    seen.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-hero-target"] });
+    const sized = new ResizeObserver(measure);
+    sized.observe(document.documentElement);
+    window.addEventListener("resize", measure);
+    return () => {
+      seen.disconnect();
+      sized.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
   if (!loading && !current) return null;
   return (
-    <div ref={box} className="hero-exit relative hidden h-[460px] overflow-hidden rounded-3xl bg-muted lg:block">
+    <div ref={box} className="hero-fly relative hidden h-[460px] overflow-hidden rounded-3xl bg-muted lg:block">
       {items.map((l, i) => (
         <ListingImage
           key={l.id}
@@ -71,7 +121,7 @@ function HeroShowcase({ onShow }: { onShow: (id: string) => void }) {
         <>
           <div className={photoScrim} aria-hidden="true" />
           <div key={current.id} className="absolute inset-x-3 bottom-3 animate-in fade-in-0 duration-300">
-            <Link to={`/listing/${encodeURIComponent(current.id)}`} className={cn(glassPanel, "focus-visible:outline-white")}>
+            <Link to={`/listing/${encodeURIComponent(current.id)}`} className={cn(glassPanel, "hero-caption pointer-events-auto focus-visible:outline-white")}>
               <p className="truncate text-lg font-semibold leading-snug text-white">{current.title}</p>
               <CostLine listing={current} pos={pos} onPhoto />
             </Link>
