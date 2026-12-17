@@ -1,10 +1,15 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Compass, LocateFixed, MapPin, MessageCircle, ShoppingBag, Smartphone, Ticket, Loader2 } from "lucide-react";
-import { DiscoverRows } from "@/components/DiscoverRows";
+import { DiscoverRows, glassPanel, photoScrim } from "@/components/DiscoverRows";
 import { Layout } from "@/components/Layout";
+import { CostLine } from "@/components/ListingCard";
+import { ListingImage } from "@/components/ListingImage";
 import { SearchBar } from "@/components/SearchBar";
 import { Button } from "@/components/ui/button";
-import { usePosition } from "@/hooks/use-store";
+import { useMediaQuery, usePosition, useStoreQuery } from "@/hooks/use-store";
+import { listListings } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const quick = [
@@ -13,8 +18,75 @@ const quick = [
   { to: "/explore?type=item", label: "Shop", icon: ShoppingBag },
 ];
 
+/**
+ * The only categories the hero may show. A list of what is allowed, never of
+ * what isn't: without it the hero put a grave at the Kigali Genocide Memorial
+ * under "Find what's on in Rwanda". A new category stays out until someone
+ * adds it here, so the worst case is a missing photo.
+ */
+const SHOWCASE = new Set(["Nature & parks", "Day trips", "Museums & galleries", "Markets", "Landmarks", "Music", "Sports"]);
+
+/** Desktop half of the hero: four real listings in turn. `onShow` reports the one on screen, so the row below can open it. */
+function HeroShowcase({ onShow }: { onShow: (id: string) => void }) {
+  const { pos } = usePosition();
+  const { data, loading } = useStoreQuery(() => listListings(), []);
+  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [index, setIndex] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const items = (data ?? []).filter((l) => l.image && SHOWCASE.has(l.category)).slice(0, 4);
+  const count = items.length;
+  const current = items[index] ?? items[0];
+  const currentId = current?.id;
+
+  useEffect(() => {
+    if (still || count < 2) return;
+    const timer = setInterval(() => {
+      const el = box.current;
+      // Hold while someone is on the panel, so the link can't change under them, and
+      // once it starts to scroll away, so the row below stays on what they last saw.
+      if (!el || el.matches(":hover, :focus-within") || el.getBoundingClientRect().top < 0) return;
+      setIndex((i) => (i + 1) % count);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [still, count]);
+
+  useEffect(() => {
+    if (currentId) onShow(currentId);
+  }, [currentId, onShow]);
+
+  if (!loading && !current) return null;
+  return (
+    <div ref={box} className="hero-exit relative hidden h-[460px] overflow-hidden rounded-3xl bg-muted lg:block">
+      {items.map((l, i) => (
+        <ListingImage
+          key={l.id}
+          listing={l}
+          sizes="(min-width: 1280px) 570px, 40vw"
+          eager={i === 0}
+          alt=""
+          className={cn("absolute inset-0 h-full w-full transition-opacity duration-700", l === current ? "opacity-100" : "opacity-0")}
+        />
+      ))}
+      {current && (
+        <>
+          <div className={photoScrim} aria-hidden="true" />
+          <div key={current.id} className="absolute inset-x-3 bottom-3 animate-in fade-in-0 duration-300">
+            <Link to={`/listing/${encodeURIComponent(current.id)}`} className={cn(glassPanel, "focus-visible:outline-white")}>
+              <p className="truncate text-lg font-semibold leading-snug text-white">{current.title}</p>
+              <CostLine listing={current} pos={pos} onPhoto />
+            </Link>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Landing() {
   const navigate = useNavigate();
+  // In JS, not a hidden class: a hidden image is still downloaded, and phones must not pay for this.
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const [shownId, setShownId] = useState<string | null>(null);
   const { pos, locating, toggle } = usePosition();
 
   const nearMe = async () => {
@@ -30,7 +102,7 @@ export default function Landing() {
           background. The header turns into a compact search once the search
           below (data-search-anchor) scrolls behind it; see SiteHeader. */}
       <section className="border-b border-border bg-background">
-        <div className="container pb-14 pt-16 md:pb-24 md:pt-28">
+        <div className="container grid items-center gap-12 pb-14 pt-16 md:pb-24 md:pt-28 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="max-w-3xl">
             <h1 className="text-[2.6rem] font-bold leading-[1.03] tracking-[-0.03em] text-foreground sm:text-6xl md:text-7xl">
               Find what's on<br />in Rwanda
@@ -63,11 +135,12 @@ export default function Landing() {
               </button>
             </nav>
           </div>
+          {wide && <HeroShowcase onShow={setShownId} />}
         </div>
       </section>
 
       <div className="container space-y-16 py-10 md:py-16">
-        <DiscoverRows />
+        <DiscoverRows openId={shownId} />
       </div>
 
       {/* The two bands below keep the same colour in both themes: the page flips,

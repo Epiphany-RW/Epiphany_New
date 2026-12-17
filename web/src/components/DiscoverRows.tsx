@@ -17,13 +17,18 @@ import type { GeoPoint, HomeSection, Listing, ListingType } from "@/lib/types";
 /** Past five, the closed cards are slivers with unreadable titles; "See all" covers the rest. */
 const ACCORDION_MAX = 5;
 
+/** Text over a photo: the scrim, then the glass panel. Shared with the hero on the landing page. */
+export const photoScrim = "absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent";
+/** bg-black/55 under the blur is what guarantees contrast: photos run from bright sky to dark rooms. */
+export const glassPanel = "inline-flex max-w-full flex-col gap-1.5 rounded-xl border border-white/20 bg-black/55 p-3 align-bottom backdrop-blur-md";
+
 const arrow = "inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-gold disabled:opacity-40";
 
 /**
  * One home section. On phones, a vertical list of row cards. From md up, an
  * accordion of photos: the open one grows and the rest give way.
  */
-function Row({ section, shown, pos }: { section: HomeSection; shown: Listing[]; pos: GeoPoint | null }) {
+function Row({ section, shown, pos, openId }: { section: HomeSection; shown: Listing[]; pos: GeoPoint | null; openId?: string | null }) {
   const all = sectionSeeAll(section);
   const id = `row-${section.id}`;
   // Only one layout is in the page at a time. Hiding the other with CSS would
@@ -42,8 +47,17 @@ function Row({ section, shown, pos }: { section: HomeSection; shown: Listing[]; 
     openLink.current?.focus({ preventScroll: true });
   }, [open]);
 
+  // Open the listing the hero is showing, if this row has it. Not while someone
+  // is using the row: the card they are reading or about to press would move.
+  const row = useRef<HTMLElement>(null);
+  const linked = openId ? shown.findIndex((l) => l.id === openId) : -1;
+  useEffect(() => {
+    if (linked < 0 || linked > last || row.current?.matches(":hover, :focus-within")) return;
+    setPicked(linked);
+  }, [linked, last]);
+
   return (
-    <section aria-labelledby={id}>
+    <section ref={row} aria-labelledby={id}>
       <div className="mb-4 flex items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 id={id} className="text-xl font-bold tracking-tight md:text-2xl">{section.title}</h2>
@@ -76,11 +90,10 @@ function Row({ section, shown, pos }: { section: HomeSection; shown: Listing[]; 
               className="relative min-w-0 basis-0 overflow-hidden rounded-xl border transition-[flex-grow] duration-300 [transition-timing-function:cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
             >
               <ListingImage listing={l} sizes="640px" className="absolute inset-0 h-full w-full" alt="" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" aria-hidden="true" />
+              <div className={photoScrim} aria-hidden="true" />
               {i === open ? (
                 <div className="absolute inset-x-3 bottom-3 animate-in fade-in-0 duration-300">
-                  {/* bg-black/55 under the blur is what guarantees contrast: photos run from bright sky to dark rooms. */}
-                  <div className="inline-flex max-w-full flex-col gap-1.5 rounded-xl border border-white/20 bg-black/55 p-3 align-bottom backdrop-blur-md">
+                  <div className={glassPanel}>
                     <h3 className="truncate text-lg font-semibold leading-snug text-white">{l.title}</h3>
                     <CostLine listing={l} pos={pos} onPhoto />
                     <div className="mt-1.5 flex items-center gap-2">
@@ -161,8 +174,9 @@ function InviteStrip({ icon: Icon = PlusCircle, title, text, to, action }: { ico
  * one-line invite takes the row's slot; on the visitor landing ("landing")
  * they are left out and one slim "post for free" strip follows the last row.
  * `afterHero` (bookings, saved places) goes straight under the carousel.
+ * `openId` is the listing the landing hero is showing: any row that has it opens it.
  */
-export function DiscoverRows({ variant = "landing", afterHero }: { variant?: "landing" | "home"; afterHero?: ReactNode }) {
+export function DiscoverRows({ variant = "landing", afterHero, openId }: { variant?: "landing" | "home"; afterHero?: ReactNode; openId?: string | null }) {
   const { pos } = usePosition();
   const listings = useStoreQuery(() => listListings(), []);
   const sections = useStoreQuery(() => homeSections().catch(() => DEFAULT_HOME_SECTIONS), []);
@@ -216,7 +230,7 @@ export function DiscoverRows({ variant = "landing", afterHero }: { variant?: "la
       {hero && <FeaturedCarousel section={hero.s} items={hero.shown} />}
       {afterHero}
       {rows.map((r) => {
-        if (r.shown.length > 0) return <Row key={r.s.id} section={r.s} shown={r.shown} pos={pos} />;
+        if (r.shown.length > 0) return <Row key={r.s.id} section={r.s} shown={r.shown} pos={pos} openId={openId} />;
         if (variant !== "home" || !isInvite(r) || invited.has(r.s.autoType!)) return null;
         const type = r.s.autoType!;
         invited.add(type);
