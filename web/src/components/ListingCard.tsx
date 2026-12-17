@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CalendarClock, Clock, MapPin, MessageCircle, Globe } from "lucide-react";
+import { CalendarClock, Clock, MessageCircle, Globe } from "lucide-react";
 import { AddToTripButton } from "@/components/AddToTrip";
 import { ListingImage } from "@/components/ListingImage";
 import { needsBookingAhead } from "@/lib/booking";
@@ -37,18 +37,34 @@ export function sourceDomain(l: Pick<Listing, "sourceUrl" | "sourceName">): stri
   return l.sourceName || null;
 }
 
-export function ListingCard({ listing: l, pos, className, preview, sizes, noTripButton }: Props) {
+/**
+ * Cost, then distance (or the neighbourhood, or "Rwanda"): what people decide
+ * on, so it is always there, in text, and never blank. onPhoto: white, for
+ * text over a photo.
+ */
+export function CostLine({ listing: l, pos, onPhoto }: { listing: Listing; pos?: GeoPoint | null; onPhoto?: boolean }) {
+  const dist = pos && l.location?.lat != null && l.location.lng != null ? fmtKm(km(pos, { lat: l.location.lat, lng: l.location.lng })) : null;
+  const soft = onPhoto ? "text-white/80" : "text-muted-foreground";
+  return (
+    <p className={cn("truncate text-[15px] font-semibold leading-tight", onPhoto ? "text-white" : "text-foreground")}>
+      <span className={cn(l.price === 0 && !onPhoto && "text-primary")}>{priceLabel(l) ?? "Ask"}</span>
+      <span className={cn("px-1.5", soft)} aria-hidden="true">·</span>
+      <span className={cn("font-normal", soft)}>{dist ?? l.location?.name ?? "Rwanda"}</span>
+    </p>
+  );
+}
+
+/** A row on phones (small photo left, text right) so more than one fits a screen; photo on top from sm up. */
+export function ListingCard({ listing: l, pos, className, preview, sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 128px", noTripButton }: Props) {
   // Day and month in Kigali time, whatever the visitor's own time zone.
   const d = l.type === "event" && l.date ? kigaliParts(l.date) : null;
   const e = d && l.endsAt && isMultiDay(l) ? kigaliParts(l.endsAt) : null;
-  const dist = pos && l.location?.lat != null && l.location.lng != null ? fmtKm(km(pos, { lat: l.location.lat, lng: l.location.lng })) : null;
   const CatIcon = CATEGORY_ICON[l.category] ?? TYPES[l.type].icon;
-  const price = priceLabel(l);
   const from = !l.operator && l.source === "scraped" ? sourceDomain(l) : null;
 
   const body = (
     <>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-t-xl">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-t-xl max-sm:w-32 max-sm:shrink-0 max-sm:rounded-none">
         <ListingImage listing={l} sizes={sizes} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" alt="" />
         {d && (
           <div className={cn("absolute left-3 top-3 flex flex-col items-center rounded-lg bg-background/90 px-1.5 py-1 leading-none text-foreground shadow backdrop-blur", e ? "min-w-12" : "w-12")} aria-hidden="true">
@@ -58,35 +74,19 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
             </span>
           </div>
         )}
-        {price && (
-          <span
-            className={cn(
-              "absolute bottom-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow",
-              l.price === 0 ? "bg-success text-success-foreground" : l.price == null ? "bg-background/90 text-foreground backdrop-blur" : "bg-gold text-gold-foreground",
-            )}
-          >
-            {l.type === "event" && l.price && l.price > 0 ? `From ${price}` : price}
-          </span>
-        )}
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
         <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <CatIcon className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
           {l.category || TYPES[l.type].label}
         </p>
         <h3 className="line-clamp-2 min-h-[2.75rem] font-semibold leading-snug text-foreground">{l.title || "Untitled listing"}</h3>
+        <CostLine listing={l} pos={pos} />
         <ul className="space-y-1 text-sm text-muted-foreground">
           {d && (
             <li className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {fmtWhen(l)}
-            </li>
-          )}
-          {l.location?.name && (
-            <li className="flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{l.location.name}</span>
-              {dist && <span className="shrink-0 text-foreground/80">({dist})</span>}
             </li>
           )}
           {needsBookingAhead(l) && (
@@ -116,7 +116,7 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
     </>
   );
 
-  const base = "group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60";
+  const base = "group flex flex-col max-sm:flex-row overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60";
   if (preview) return <div className={cn(base, className)}>{body}</div>;
   const link = (
     <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cn(base, noTripButton ? className : "w-full")}>
@@ -124,11 +124,11 @@ export function ListingCard({ listing: l, pos, className, preview, sizes, noTrip
     </Link>
   );
   if (noTripButton) return link;
-  // The trip button sits beside the link, not inside it (a button can't live in a link).
+  // The trip button sits beside the link, not inside it (a button can't live in a link). On phones a dated card has its date at the top of the photo, so the button goes to the bottom.
   return (
     <div className={cn("relative flex", className)}>
       {link}
-      <AddToTripButton listing={l} className="absolute right-3 top-3" />
+      <AddToTripButton listing={l} className={cn("absolute max-sm:left-2 sm:right-3 sm:top-3", d ? "max-sm:bottom-2" : "top-2")} />
     </div>
   );
 }
