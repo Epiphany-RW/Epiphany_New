@@ -164,6 +164,26 @@
   }
 }
 
+/* The hero panel shrinks and fades as it scrolls off the top, with no script.
+   A browser without scroll timelines shows it still. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes hero-leave {
+      to {
+        transform: scale(0.94) translateY(-10px);
+        opacity: 0.5;
+      }
+    }
+    .hero-exit {
+      /* 1ms, not 0: Firefox needs a duration, even though scrolling drives it. */
+      animation: hero-leave 1ms linear both;
+      /* These two go after the shorthand, which resets them. */
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
