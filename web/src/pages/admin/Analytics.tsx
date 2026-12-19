@@ -86,7 +86,7 @@ export default function Analytics() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               Type
-              <select value={type} onChange={(e) => setType(e.target.value as ListingType | "")} className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+              <select value={type} onChange={(e) => setType(e.target.value as ListingType | "")} className="h-11 md:h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                 <option value="">All</option>
                 {TYPE_ORDER.map((t) => <option key={t} value={t}>{TYPES[t].plural}</option>)}
               </select>

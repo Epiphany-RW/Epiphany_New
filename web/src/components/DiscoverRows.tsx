@@ -58,7 +58,7 @@ function Row({ section, shown, pos, openId }: { section: HomeSection; shown: Lis
 
   return (
     <section ref={row} aria-labelledby={id}>
-      <div className="mb-4 flex items-end justify-between gap-4">
+      <div className="mb-4 flex items-center justify-between gap-4">
         <div className="min-w-0">
           <h2 id={id} className="text-xl font-bold tracking-tight md:text-2xl">{section.title}</h2>
           {section.subtitle && <p className="mt-1 text-sm text-muted-foreground">{section.subtitle}</p>}

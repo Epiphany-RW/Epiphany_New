@@ -183,11 +183,11 @@ export default function UserDetail() {
             ) : listings.data?.length ? (
               <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
                 {listings.data.map((l) => (
-                  <li key={l.id} className="flex items-center gap-3 p-3">
+                  <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
                     <ListingImage listing={l} className="h-10 w-14 shrink-0 rounded-md" alt="" sizes="56px" />
-                    <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="min-w-0 flex-1 truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
+                    <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="min-w-0 flex-1 basis-40 break-words font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
                     <Badge className={cn("shrink-0", ownerStatus(l).cls)}>{ownerStatus(l).label}</Badge>
-                    <Button asChild size="sm" variant="outline"><Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}>Edit</Link></Button>
+                    <Button asChild size="sm" variant="outline" className="max-sm:ml-auto"><Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}>Edit</Link></Button>
                   </li>
                 ))}
               </ul>

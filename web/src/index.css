@@ -188,6 +188,16 @@
   }
 }
 
+/* Touch screens: iPhones zoom the whole page in when a field's text is under 16px.
+   !important, because the fields carry their own text-sm. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* The hero panel flies into its card in the row below as it scrolls off the top.
    HeroShowcase measures the way there and scrolling does the rest. It doesn't
    move when no card is open for it, or in a browser without scroll timelines. */

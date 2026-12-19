@@ -88,7 +88,7 @@ export default function Overview() {
                         <div key={label} className="flex items-baseline justify-between gap-2">
                           <dt className="text-muted-foreground">{label}</dt>
                           <dd className={label === "Waiting for review" && n ? "font-semibold text-gold" : "font-medium"}>
-                            {to ? <Link to={to} className="hover:underline">{n}</Link> : n}
+                            {to ? <Link to={to} className="-my-3 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-end pr-2 hover:underline">{n}</Link> : n}
                           </dd>
                         </div>
                       ))}

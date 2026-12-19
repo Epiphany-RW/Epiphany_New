@@ -72,7 +72,7 @@ export default function Users() {
         <label className="relative flex-1">
           <span className="sr-only">Search users</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or business" className="h-10 pl-9" />
+          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or business" className="h-11 md:h-10 pl-9" />
         </label>
         <div className="flex gap-1 overflow-x-auto" role="group" aria-label="Show">
           {(["all", "admin", "operator", "suspended"] as Filter[]).map((f) => (

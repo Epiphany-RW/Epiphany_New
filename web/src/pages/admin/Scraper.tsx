@@ -193,7 +193,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
               value={pick}
               onChange={(e) => setPick(e.target.value)}
               disabled={!canRun}
-              className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
+              className="mt-1.5 h-11 md:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
             >
               <option value="">All enabled sources ({enabled.length})</option>
               {enabled.map((s) => <option key={s.id} value={s.id}>{s.name} ({host(s.url)})</option>)}
@@ -306,7 +306,7 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
               >
                 <div>
                   <Label htmlFor={`${id}-prov`} className="text-xs">Provider</Label>
-                  <select id={`${id}-prov`} value={provider} onChange={(e) => setProvider(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  <select id={`${id}-prov`} value={provider} onChange={(e) => setProvider(e.target.value)} className="mt-1 h-11 md:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                     {PROVIDERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 </div>
@@ -513,7 +513,7 @@ function SourceDialog({ source, onClose, existing }: { source: ScrapeSource | "n
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor={`${id}-k`}>What it lists</Label>
-                <select id={`${id}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ScrapeKind })} className="mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                <select id={`${id}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ScrapeKind })} className="mt-1.5 h-11 md:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                   {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select>
               </div>
