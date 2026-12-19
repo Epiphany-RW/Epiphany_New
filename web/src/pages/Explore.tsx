@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import { Compass, Loader2, LocateFixed, Map as MapIcon, Search, SearchX, X } from "lucide-react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useMediaQuery, usePosition, useStoreQuery } from "@/hooks/use-store";
 import { CATEGORIES, CATEGORY_ICON, TYPES } from "@/lib/constants";
 import { eventEndMs, kigaliIso, kigaliParts, km, todayKigali } from "@/lib/format";
+import { searchListings } from "@/lib/search";
 import { listListings } from "@/lib/store";
 import type { Listing, ListingType } from "@/lib/types";
 
@@ -46,33 +47,47 @@ function inWindow(l: { date?: string | null; endsAt?: string | null }, when: Whe
 
 export default function Explore() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navType = useNavigationType();
+  const { focusSearch, typed } = (location.state ?? {}) as { focusSearch?: boolean; typed?: boolean };
+  // Opened from the header's search pill: straight into the search box.
+  useEffect(() => {
+    if (focusSearch) document.getElementById("explore-q")?.focus({ preventScroll: true });
+  }, [focusSearch]);
   const rawType = params.get("type");
   const type: "all" | ListingType = rawType === "event" || rawType === "place" || rawType === "item" ? rawType : "all";
   const cat = params.get("cat");
   const q = params.get("q") ?? "";
+  // The box keeps its own text: the address catches up a moment later, and
+  // fast typing would lose letters if the box waited for it. Anything else
+  // that changes the search (Back, a link, Clear filters) updates the box.
+  const [text, setText] = useState(q);
+  useEffect(() => {
+    if (!typed || navType === "POP") setText(q);
+  }, [location.key, typed, navType, q]);
   const when = (params.get("when") as When | null) ?? null;
   const { pos, locating, error: posError, toggle } = usePosition();
   const { data, loading, error, reload } = useStoreQuery(() => listListings(), []);
   // Phones get compact rows (quicker to skim, lighter on data); wider screens get cards.
   const wide = useMediaQuery("(min-width: 640px)");
 
-  const set = (patch: Record<string, string | null>) => {
+  const set = (patch: Record<string, string | null>, state?: { typed: boolean }) => {
     const next = new URLSearchParams(params);
     next.delete("near");
     Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state });
   };
 
   const results = useMemo(() => {
-    const needle = q.trim().toLowerCase();
     const list = (data ?? []).filter((l: Listing) => {
       if (type !== "all" && l.type !== type) return false;
       if (cat && l.category !== cat) return false;
-      if (needle && !`${l.title} ${l.description} ${l.category} ${l.location?.name ?? ""} ${l.operator?.name ?? ""}`.toLowerCase().includes(needle)) return false;
       if (when && (l.type !== "event" || !inWindow(l, when))) return false;
       return true;
     });
-    return list.sort((a, b) => {
+    // Already best match first; "Near me" still puts the nearest first.
+    if (q.trim() && !pos) return searchListings(list, q);
+    return searchListings(list, q).sort((a, b) => {
       if (pos && a.location?.lat != null && b.location?.lat != null) {
         return km(pos, { lat: a.location.lat, lng: a.location.lng! }) - km(pos, { lat: b.location.lat, lng: b.location.lng! });
       }
@@ -80,6 +95,12 @@ export default function Explore() {
       return 0;
     });
   }, [data, type, cat, q, when, pos]);
+
+  // Nothing under these filters: how many the same words find across everything.
+  const elsewhere = useMemo(
+    () => (!results.length && q.trim() && (type !== "all" || cat || when) ? searchListings(data ?? [], q).length : 0),
+    [results, data, q, type, cat, when],
+  );
 
   const head = HEAD[type];
   const filtersOn = !!(cat || q || when);
@@ -97,8 +118,11 @@ export default function Explore() {
             <input
               id="explore-q"
               type="search"
-              value={q}
-              onChange={(e) => set({ q: e.target.value || null })}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                set({ q: e.target.value || null }, { typed: true });
+              }}
               placeholder={type === "item" ? "Search crafts, coffee, fashion..." : type === "event" ? "Search events..." : "Search by name, area or category..."}
               enterKeyHint="search"
               className="h-12 w-full rounded-xl border-0 bg-background pl-9 pr-3 text-base text-foreground shadow-lg placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--gold))]"
@@ -206,8 +230,13 @@ export default function Explore() {
                 }
                 action={
                   <>
+                    {elsewhere > 0 && (
+                      <Button variant="gold" onClick={() => set({ type: null, cat: null, when: null })}>
+                        See {elsewhere} {elsewhere === 1 ? "result" : "results"} in everything
+                      </Button>
+                    )}
                     {filtersOn && <Button variant="outline" onClick={() => set({ cat: null, q: null, when: null })}>Clear filters</Button>}
-                    <Button asChild variant="gold">
+                    <Button asChild variant={elsewhere ? "outline" : "gold"}>
                       <Link to={`/post${type !== "all" ? `?type=${type}` : ""}`}>
                         {type === "event" ? "Post an event" : type === "item" ? "List something to sell" : type === "place" ? "Add your place" : "Post a listing"}
                       </Link>

@@ -247,6 +247,7 @@ export function SiteHeader() {
           <div className="pointer-events-none col-start-1 row-start-1 flex flex-1 justify-center px-2">
             <Link
               to="/explore"
+              state={{ focusSearch: true }}
               onClick={onPill}
               aria-label="Search events, places and things to buy"
               aria-hidden={collapsed ? undefined : true}
