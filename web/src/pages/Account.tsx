@@ -158,7 +158,7 @@ export default function Account() {
                         <CalendarCheck className="h-5 w-5 text-gold" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{b.title}</span>
+                        <span className="line-clamp-2 break-words font-semibold">{b.title}</span>
                         <span className="block text-sm text-muted-foreground">{bookingLine(b)}</span>
                         {!b.listingId && <span className="block text-xs text-muted-foreground">This listing is no longer on Epiphany.</span>}
                       </span>
@@ -226,7 +226,7 @@ export default function Account() {
                     return (
                       <section key={g.listingId || g.title} className="rounded-xl border border-border bg-card" aria-label={g.title}>
                         <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
-                          <h3 className="min-w-0 truncate font-semibold">
+                          <h3 className="min-w-0 break-words font-semibold">
                             {g.listingId ? <Link to={`/listing/${encodeURIComponent(g.listingId)}`} className="hover:text-gold hover:underline">{g.title}</Link> : g.title}
                           </h3>
                           <span className="text-sm text-muted-foreground">
@@ -235,7 +235,7 @@ export default function Account() {
                         </header>
                         <ul className="divide-y divide-border">
                           {g.items.map((b) => (
-                            <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                            <li key={b.id} className="flex flex-col gap-1 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
                               <span className={b.cancelledAt ? "w-20 font-mono font-bold text-muted-foreground line-through" : "w-20 font-mono font-bold text-gold"}>{b.code}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block font-medium">{b.name}</span>
@@ -283,7 +283,7 @@ export default function Account() {
                       <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 sm:flex-nowrap sm:gap-4">
                         <ListingImage listing={l} className="h-16 w-20 shrink-0 rounded-lg" alt="" sizes="80px" />
                         <div className="min-w-0 flex-1 basis-40">
-                          <p className="truncate font-semibold">{l.title || "Untitled"}</p>
+                          <p className="line-clamp-2 break-words font-semibold">{l.title || "Untitled"}</p>
                           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                             <Badge className={st.cls}>{st.label}</Badge>
                             {TYPES[l.type].label}

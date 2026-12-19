@@ -362,15 +362,15 @@ export default function ListingDetail() {
               <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
                 {l.operator ? (
                   <>
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">{initials(l.operator.name)}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{l.operator.name}</p>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">{initials(l.operator.name)}</span>
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="break-words font-semibold">{l.operator.name}</p>
                       <p className="text-sm text-muted-foreground">
                         {[l.operator.whatsapp && "Replies on WhatsApp", l.operator.merchantCode && "Accepts MoMo Pay"].filter(Boolean).join(". ") || "Operator on Epiphany"}
                       </p>
                     </div>
                     {l.operator.whatsapp && (
-                      <Button asChild variant="whatsapp">
+                      <Button asChild variant="whatsapp" className="max-sm:w-full">
                         <a href={waUrl(l.operator.whatsapp, `Hi, I saw "${l.title}" on Epiphany.`)} target="_blank" rel="noopener noreferrer" onClick={() => track(l.id, "contact")}>
                           <MessageCircle aria-hidden="true" /> WhatsApp
                         </a>
@@ -379,18 +379,18 @@ export default function ListingDetail() {
                   </>
                 ) : l.source === "scraped" ? (
                   <>
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary"><Globe className="h-5 w-5 text-gold" aria-hidden="true" /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{l.sourceName || "Found on the web"}</p>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><Globe className="h-5 w-5 text-gold" aria-hidden="true" /></span>
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="break-words font-semibold">{l.sourceName || "Found on the web"}</p>
                       <p className="text-sm text-muted-foreground">The organiser isn't on Epiphany yet.</p>
                     </div>
                     {l.sourceUrl && (
-                      <Button asChild variant="outline"><a href={l.sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /> Source</a></Button>
+                      <Button asChild variant="outline" className="max-sm:w-full"><a href={l.sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /> Source</a></Button>
                     )}
                   </>
                 ) : (
                   <>
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary"><ShieldCheck className="h-5 w-5 text-success" aria-hidden="true" /></span>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary"><ShieldCheck className="h-5 w-5 text-success" aria-hidden="true" /></span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-foreground/90">
                         Listed by Epiphany from official sources. Epiphany doesn't run this {t.noun};{" "}
@@ -404,7 +404,7 @@ export default function ListingDetail() {
 
             {l.location?.lat != null && l.location.lng != null && (
               <section aria-labelledby="where">
-                <div className="flex items-end justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <h2 id="where" className="text-lg font-semibold">Location</h2>
                   {bookable && (route ?? dirs) && (
                     <a href={(route ?? dirs)!} target="_blank" rel="noopener noreferrer" onClick={onDirections} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-gold hover:underline">
@@ -551,7 +551,7 @@ function VisitActions({ route, saved, saving, onSave, onDirections, stacked, sec
     );
   }
   const go = route && (
-    <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className={stacked ? "w-full" : "min-w-0 flex-1"}>
+    <Button asChild variant={secondary ? "outline" : "gold"} size="lg" className={stacked ? "w-full" : "min-w-0 flex-1 max-[400px]:px-3 max-[400px]:text-sm"}>
       <a href={route} target="_blank" rel="noopener noreferrer" onClick={onDirections}>
         <Navigation aria-hidden="true" /> Get directions
       </a>
@@ -562,7 +562,7 @@ function VisitActions({ route, saved, saving, onSave, onDirections, stacked, sec
       type="button"
       variant="outline"
       size="lg"
-      className={cn(stacked || !route ? "w-full" : "shrink-0", saved && "border-gold/60 text-gold hover:text-gold")}
+      className={cn(stacked ? "w-full" : route ? "shrink-0 max-[400px]:px-3 max-[400px]:text-sm" : "w-full", saved && "border-gold/60 text-gold hover:text-gold")}
       onClick={onSave}
       disabled={saving}
     >
@@ -570,7 +570,7 @@ function VisitActions({ route, saved, saving, onSave, onDirections, stacked, sec
       {saved ? "Saved" : "Save for later"}
     </Button>
   );
-  return stacked ? <div className="flex flex-col gap-3">{go}{keep}</div> : <div className="flex gap-3">{keep}{go}</div>;
+  return stacked ? <div className="flex flex-col gap-3">{go}{keep}</div> : <div className="flex gap-2 sm:gap-3">{keep}{go}</div>;
 }
 
 /**

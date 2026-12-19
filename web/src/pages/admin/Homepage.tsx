@@ -135,14 +135,14 @@ export default function Homepage() {
                   )}
                   {s.subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{s.subtitle}</p>}
                 </div>
-                <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1">
-                  <div className="mr-2 flex items-center gap-2">
+                <div className="flex w-full flex-wrap items-center justify-end gap-y-2 min-[360px]:gap-x-1 sm:ml-auto sm:w-auto sm:shrink-0">
+                  <div className="mr-auto flex min-h-11 items-center gap-2 sm:mr-2">
                     <Switch id={switchId} checked={s.enabled} onCheckedChange={(on) => toggle(s, on)} disabled={busy === s.id} />
-                    <Label htmlFor={switchId} className="text-sm">{s.enabled ? "On" : "Off"}<span className="sr-only">: show {s.title} on the home page</span></Label>
+                    <Label htmlFor={switchId} className="text-sm max-[359px]:sr-only">{s.enabled ? "On" : "Off"}<span className="sr-only">: show {s.title} on the home page</span></Label>
                   </div>
                   <Button type="button" variant="ghost" size="icon" onClick={() => move(i, -1)} disabled={i === 0 || !!busy} aria-label={`Move ${s.title} up`}><ArrowUp aria-hidden="true" /></Button>
                   <Button type="button" variant="ghost" size="icon" onClick={() => move(i, 1)} disabled={i === sections.length - 1 || !!busy} aria-label={`Move ${s.title} down`}><ArrowDown aria-hidden="true" /></Button>
-                  <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setEditing({ section: s, isNew: false })}><Pencil aria-hidden="true" />Edit</Button>
+                  <Button type="button" variant="outline" size="sm" className="min-h-11 max-[359px]:px-2" onClick={() => setEditing({ section: s, isNew: false })}><Pencil aria-hidden="true" />Edit</Button>
                   <Button
                     type="button"
                     variant="ghost"

@@ -40,7 +40,7 @@ export default function Home() {
       <div className="container space-y-12 py-8 md:py-12">
         <nav aria-label="Browse" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {SHORTCUTS.map(({ to, title, text, icon: Icon }) => (
-            <Link key={title} to={to} className="group flex items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/60 md:p-5">
+            <Link key={title} to={to} className="group flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/60 sm:items-start md:p-5">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -59,7 +59,7 @@ export default function Home() {
             <>
             {bookings.data && bookings.data.length > 0 && (
               <section aria-labelledby="my-bookings">
-                <div className="mb-4 flex items-end justify-between">
+                <div className="mb-4 flex items-center justify-between gap-3">
                   <h2 id="my-bookings" className="text-xl font-bold tracking-tight md:text-2xl">Your bookings</h2>
                   <Link to="/account" className="inline-flex min-h-11 items-center text-sm font-medium text-gold hover:underline">See all bookings</Link>
                 </div>
@@ -69,7 +69,7 @@ export default function Home() {
                       <Link to={`/listing/${encodeURIComponent(b.listingId)}`} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 hover:border-primary/60">
                         <CalendarCheck className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">{b.title}</span>
+                          <span className="line-clamp-2 break-words font-medium">{b.title}</span>
                           <span className="text-sm text-muted-foreground">
                             Code <span className="font-mono font-semibold text-foreground">{b.code}</span>
                           </span>
@@ -84,7 +84,7 @@ export default function Home() {
 
             {saved.data && saved.data.length > 0 && (
               <section aria-labelledby="my-saved">
-                <div className="mb-4 flex items-end justify-between">
+                <div className="mb-4 flex items-center justify-between gap-3">
                   <h2 id="my-saved" className="text-xl font-bold tracking-tight md:text-2xl">Saved for later</h2>
                   {saved.data.length > 3 && <Link to="/account#saved" className="inline-flex min-h-11 items-center text-sm font-medium text-gold hover:underline">See all {saved.data.length}</Link>}
                 </div>
@@ -104,7 +104,7 @@ export default function Home() {
                       : `You can post ${user.operator.kinds.map((k) => TYPES[k].plural.toLowerCase()).join(", ")}.`}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button asChild variant="outline"><Link to="/account">My listings</Link></Button>
                   <Button asChild variant="gold"><Link to="/post"><PlusCircle aria-hidden="true" />Post a listing</Link></Button>
                 </div>

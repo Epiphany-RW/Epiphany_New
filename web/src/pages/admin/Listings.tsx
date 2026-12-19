@@ -40,7 +40,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="h-11 md:h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
       >
         {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
@@ -216,7 +216,7 @@ export default function Listings() {
         <label className="relative flex-1">
           <span className="sr-only">Search listings</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, place, operator or id" className="h-10 pl-9" type="search" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, place, operator or id" className="h-11 md:h-10 pl-9" type="search" />
         </label>
         <div className="grid grid-cols-3 gap-2 md:w-auto">
           <Select label="Type" value={type} onChange={(v) => setFilter("type", v)} options={[["", "All"], ...TYPE_ORDER.map((t): [string, string] => [t, TYPES[t].plural])]} />
@@ -274,7 +274,7 @@ export default function Listings() {
                 <Checkbox checked={selected.has(l.id)} onCheckedChange={() => toggle(l.id)} aria-label={`Select ${l.title || "untitled listing"}`} />
                 <ListingImage listing={l} className="h-12 w-16 shrink-0 rounded-md" alt="" sizes="64px" />
                 <div className="min-w-0 flex-1 basis-40">
-                  <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="block truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
+                  <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="block break-words font-medium sm:truncate hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <Badge className={STATUS_CLS[st]}>{STATUS_LABEL[st]}</Badge>
                     <span>{TYPES[l.type].label}</span>

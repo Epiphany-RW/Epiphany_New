@@ -383,7 +383,7 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
         )}
         <div className="min-w-0 flex-1">
           {l ? (
-            <Link to={`/listing/${encodeURIComponent(l.id)}`} className="font-semibold leading-snug hover:underline">{l.title}</Link>
+            <Link to={`/listing/${encodeURIComponent(l.id)}`} className="inline-flex min-h-11 items-center font-semibold leading-snug hover:underline">{l.title}</Link>
           ) : (
             <p className="font-semibold leading-snug">{s.booking?.title ?? "No longer on Epiphany"}</p>
           )}

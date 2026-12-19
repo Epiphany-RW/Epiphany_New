@@ -35,7 +35,7 @@ export function SiteFooter() {
     <footer className="mt-20 border-t border-border bg-background">
       <div className="container grid grid-cols-2 gap-x-6 gap-y-8 pb-6 pt-14 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 max-w-xs sm:col-span-3 lg:col-span-1">
-          <Link to={user ? "/home" : "/"} className="inline-flex items-center gap-2 font-bold text-foreground" aria-label="Epiphany home">
+          <Link to={user ? "/home" : "/"} className="-ml-1.5 inline-flex min-h-11 min-w-11 items-center gap-2 px-1.5 font-bold text-foreground" aria-label="Epiphany home">
             <LogoMark className="h-8 w-8" />
           </Link>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
