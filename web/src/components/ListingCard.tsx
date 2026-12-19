@@ -116,7 +116,7 @@ export function ListingCard({ listing: l, pos, className, preview, sizes = "(min
     </>
   );
 
-  const base = "group flex flex-col max-sm:flex-row overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60";
+  const base = "group flex flex-col max-sm:flex-row overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/60 animate-in fade-in-0 slide-in-from-bottom-1 duration-300 motion-reduce:animate-none";
   if (preview) return <div className={cn(base, className)}>{body}</div>;
   const link = (
     <Link to={`/listing/${encodeURIComponent(l.id)}`} className={cn(base, noTripButton ? className : "w-full")}>
@@ -136,11 +136,11 @@ export function ListingCard({ listing: l, pos, className, preview, sizes = "(min
 export function ListingCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card" aria-hidden="true">
-      <div className="aspect-[4/3] animate-pulse bg-muted" />
+      <div className="aspect-[4/3] shimmer" />
       <div className="space-y-2 p-4">
-        <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+        <div className="h-3 w-1/3 shimmer rounded" />
+        <div className="h-4 w-4/5 shimmer rounded" />
+        <div className="h-3 w-1/2 shimmer rounded" />
       </div>
     </div>
   );

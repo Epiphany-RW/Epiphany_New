@@ -152,7 +152,7 @@ function AccountMenu({ user, loginHref, pathname, onLogin }: AccountMenuProps) {
         <div
           id={panelId}
           // Scrolls inside itself on a short screen: the header is sticky, so the page can't scroll to the rest.
-          className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-9rem)] w-60 overflow-hidden overflow-y-auto rounded-2xl border border-border bg-popover py-2 text-popover-foreground shadow-xl lg:max-h-[calc(100dvh-5rem)]"
+          className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-9rem)] w-60 overflow-hidden overflow-y-auto rounded-2xl border border-border bg-popover py-2 text-popover-foreground shadow-xl lg:max-h-[calc(100dvh-5rem)] origin-top-right animate-in duration-150 fade-in-0 zoom-in-95 motion-reduce:animate-none"
         >
           {user ? (
             <>
