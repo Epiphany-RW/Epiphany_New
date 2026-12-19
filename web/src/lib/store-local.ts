@@ -12,6 +12,7 @@ import { eventEndMs, hasStartTime, kigaliDate, todayKigali } from "./format";
 import seedSources from "@/data/scrape-sources.json";
 import type { DeviceKind, HomeSection, ListingEventKind, ListingStats, ScrapeSource, Trip } from "./types";
 import {
+  AccountExists,
   type Backend, CLICK_KINDS, DEFAULT_HOME_SECTIONS, NEEDS_PHOTO_FIX, NO_SCRAPER_LOCAL, emit, emptyListingCounts, isPastEvent, LAST_ADMIN, load, save,
   RESET_LINK_INVALID, StoreError, SUSPENDED, type TestAccount, TRACK_RULES, TRIP_MAX_ITEMS, validateHomeSection, validateNewPassword,
   validateResetEmail, validateSignUp, validateTrip,
@@ -127,6 +128,8 @@ async function listListings(opts: { includeHidden?: boolean } = {}): Promise<Lis
 export const localBackend: Backend = {
   async init() {},
 
+  // The account is read from this browser's storage every time, so it's always current.
+  refreshAccount: () => Promise.resolve(),
   currentUser() {
     const id = load<string | null>(K.session, null);
     return id ? allUsers().find((u) => u.id === id) ?? null : null;
@@ -397,6 +400,7 @@ export const localBackend: Backend = {
         ...u,
         listingCount: ls.filter((l) => l.ownerId === u.id).length,
         bookingCount: bs.filter((b) => b.userId === u.id).length,
+        cancelledCount: bs.filter((b) => b.userId === u.id && b.cancelledAt).length,
       }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
@@ -416,7 +420,7 @@ export const localBackend: Backend = {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new StoreError("Enter a valid email.");
     if (name.trim().length < 2) throw new StoreError("Enter their name.");
     if (password.length < 8) throw new StoreError("The password needs at least 8 characters.");
-    if (allUsers().some((x) => x.email === e)) throw new StoreError("An account with that email already exists.");
+    if (allUsers().some((x) => x.email === e)) throw new AccountExists("An account with that email already exists.");
     putUser({
       id: uid("u"), name: name.trim().slice(0, 80), email: e, pw: await sha256(password), role, operator: null,
       consentAt: null, consentVersion: null, createdAt: new Date().toISOString(),
@@ -432,6 +436,11 @@ export const localBackend: Backend = {
     if (suspended && u.role === "admin" && activeAdmins(u.id) === 0) throw new StoreError(LAST_ADMIN);
     putUser({ ...u, suspended });
     emit();
+  },
+
+  async adminRepairProfile() {
+    // Accounts and profiles are one record here, so there is never anything to repair.
+    requireAdmin();
   },
 
   async adminDeleteUser(userId) {

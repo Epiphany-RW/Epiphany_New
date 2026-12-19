@@ -8,9 +8,10 @@ import type { PostgrestError, User as AuthUser } from "@supabase/supabase-js";
 import { checkListing } from "./check";
 import { PRIVACY_VERSION, TAKEN_DOWN_NOTE } from "./constants";
 import {
-  type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, PhotoImportUnavailable, StoreError, type TestAccount,
+  AccountExists, type Backend, MODERATION_DOWN, NEEDS_PHOTO_FIX, emit, emptyListingCounts, isPastEvent, NeedsEmailConfirmation, PhotoImportUnavailable, StoreError, type TestAccount,
   TRIP_MAX_ITEMS, validateHomeSection, validateSignUp, validateTrip, validateTripItem, RESET_LINK_INVALID, validateNewPassword, validateResetEmail,
 } from "./store-core";
+import { eventEndMs } from "./format";
 import { PHOTO_BUCKET, recoveryLink, supabase } from "./supabase";
 import type {
   AdminBooking, AdminStats, AdminUser, Booking, DeviceKind, HomeSection, Listing, ListingEventKind, ListingType, OperatorProfile, ModerationResult, Role,
@@ -133,6 +134,30 @@ function authError(e: { message?: string; code?: string; status?: number }, fall
   if (/failed to fetch|network/i.test(msg)) return new StoreError(OFFLINE);
   return new StoreError(fallback);
 }
+
+/* ── Reading whole tables ─────────────────────────────────────────────────── */
+/** Supabase sends at most 1000 rows per request and doesn't say it stopped there. */
+const PAGE = 1000;
+interface PageResult { data: unknown[] | null; error: PostgrestError | null; count: number | null }
+
+/**
+ * Every row of a query, a page at a time. `page` must ask for count: "exact"
+ * and end its order with a unique column, so rows never move between pages.
+ * `key` drops a row that shows up twice because something was added meanwhile.
+ */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<PageResult>, key: (r: T) => string): Promise<{ data: T[]; error: null } | { data: null; error: PostgrestError }> {
+  const rows = new Map<string, T>();
+  for (let from = 0; ; ) {
+    const { data, error, count } = await page(from, from + PAGE - 1);
+    // PGRST103: rows were deleted meanwhile, so this page is past the end.
+    if (error && !(error.code === "PGRST103" && from > 0)) return { data: null, error };
+    const got = (error ? [] : data ?? []) as T[];
+    for (const r of got) rows.set(key(r), r);
+    from += got.length;
+    if (!got.length || (count === null ? got.length < PAGE : from >= count)) return { data: [...rows.values()], error: null };
+  }
+}
+const byId = (r: { id: string }) => r.id;
 
 /* ── Mapping ──────────────────────────────────────────────────────────────── */
 const TAKEN_DOWN = TAKEN_DOWN_NOTE;
@@ -286,6 +311,20 @@ export function passwordRecovery(): { state: "ready" | "invalid" | "none" } {
 /** Set before a Google redirect; consent is saved once the person is back. */
 const PENDING_CONSENT = "ep_pending_consent";
 
+async function readAccount(u: AuthUser) {
+  const [p, o] = await Promise.all([
+    sb().from("profiles").select("*").eq("id", u.id).maybeSingle<ProfileRow>(),
+    sb().from("operators").select("user_id,business,kinds,phone,whatsapp,merchant_code,since").eq("user_id", u.id).maybeSingle<OperatorRow>(),
+  ]);
+  if (p.error) throw dbError(p.error, "We couldn't load your account. Try again.");
+  if (o.error) throw dbError(o.error, "We couldn't load your account. Try again.");
+  const profile: ProfileRow = p.data ?? {
+    id: u.id, name: String(u.user_metadata?.name ?? u.user_metadata?.full_name ?? ""), email: u.email ?? null,
+    role: "user", consent_at: null, consent_version: null, created_at: u.created_at,
+  };
+  return { profile, hasProfile: !!p.data, operator: o.data ?? null };
+}
+
 async function loadUser(u: AuthUser | null): Promise<User | null> {
   authUser = u;
   if (!u) {
@@ -293,18 +332,10 @@ async function loadUser(u: AuthUser | null): Promise<User | null> {
     emit();
     return null;
   }
-  const [p, o] = await Promise.all([
-    sb().from("profiles").select("*").eq("id", u.id).maybeSingle<ProfileRow>(),
-    sb().from("operators").select("user_id,business,kinds,phone,whatsapp,merchant_code,since").eq("user_id", u.id).maybeSingle<OperatorRow>(),
-  ]);
-  if (p.error) throw dbError(p.error, "We couldn't load your account. Try again.");
-  if (o.error) throw dbError(o.error, "We couldn't load your account. Try again.");
-  let profile: ProfileRow = p.data ?? {
-    id: u.id, name: String(u.user_metadata?.name ?? u.user_metadata?.full_name ?? ""), email: u.email ?? null,
-    role: "user", consent_at: null, consent_version: null, created_at: u.created_at,
-  };
+  const { hasProfile, operator, ...read } = await readAccount(u);
+  let profile = read.profile;
   const pending = localStorage.getItem(PENDING_CONSENT);
-  if (pending && p.data && !p.data.consent_at) {
+  if (pending && hasProfile && !profile.consent_at) {
     const upd = await sb()
       .from("profiles")
       .update({ consent_at: new Date().toISOString(), consent_version: pending })
@@ -314,7 +345,7 @@ async function loadUser(u: AuthUser | null): Promise<User | null> {
     if (!upd.error && upd.data) profile = upd.data;
   }
   if (pending) localStorage.removeItem(PENDING_CONSENT);
-  me = toUser(profile, o.data ?? null, u);
+  me = toUser(profile, operator, u);
   emit();
   return me;
 }
@@ -375,9 +406,10 @@ async function adminFn<T>(body: Record<string, unknown>): Promise<T> {
   if (!error) return data as T;
   const ctx = (error as { context?: Response }).context;
   if (ctx && typeof ctx.json === "function") {
-    if (ctx.status === 404) throw new StoreError(NO_FUNCTION);
+    // Our function explains its own errors, 404 included ("That account doesn't exist.").
     const msg = await ctx.json().then((j: { error?: string }) => j.error, () => null);
     if (msg) throw new StoreError(msg);
+    if (ctx.status === 404) throw new StoreError(NO_FUNCTION);
   }
   if (/failed to send|fetch/i.test(error.message)) throw new StoreError(NO_FUNCTION);
   throw new StoreError("That didn't work on the server. Try again.");
@@ -390,24 +422,30 @@ interface FnUser {
   lastSignInAt: string | null;
   listings: number;
   bookings: number;
+  /** Not sent by functions deployed before these were added. */
+  cancelledBookings?: number;
+  profileMissing?: boolean;
 }
 
-/** Without the Edge Function: build the list from tables admins can read (no sign-in times). */
+/** Without the Edge Function: build the list from tables admins can read (no sign-in times, and accounts without a profile can't be seen). */
 async function usersFromTables(): Promise<AdminUser[]> {
   const [p, o, l, b] = await Promise.all([
-    sb().from("profiles").select("*"),
-    sb().from("operators").select("*"),
-    sb().from("listings").select("operator_id"),
-    sb().from("bookings").select("user_id"),
+    allRows<ProfileRow>((from, to) => sb().from("profiles").select("*", { count: "exact" }).order("id").range(from, to), byId),
+    allRows<OperatorRow>((from, to) => sb().from("operators").select("*", { count: "exact" }).order("user_id").range(from, to), (r) => r.user_id),
+    allRows<{ id: string; operator_id: string | null }>((from, to) => sb().from("listings").select("id, operator_id", { count: "exact" }).order("id").range(from, to), byId),
+    allRows<{ id: string; user_id: string; cancelled_at: string | null }>((from, to) => sb().from("bookings").select("id, user_id, cancelled_at", { count: "exact" }).order("id").range(from, to), byId),
   ]);
-  for (const r of [p, o, l, b]) if (r.error) throw dbError(r.error, "We couldn't load accounts.");
-  const ops = new Map((o.data as OperatorRow[]).map((r) => [r.user_id, r]));
-  const n = (rows: Record<string, string | null>[], key: string, id: string) => rows.filter((r) => r[key] === id).length;
-  return (p.data as ProfileRow[]).map((r) => ({
-    ...toUser(r, ops.get(r.id) ?? null, null),
-    listingCount: n(l.data as Record<string, string | null>[], "operator_id", r.id),
-    bookingCount: n(b.data as Record<string, string | null>[], "user_id", r.id),
-  }));
+  if (p.error || o.error || l.error || b.error) throw dbError(p.error ?? o.error ?? l.error ?? b.error, "We couldn't load accounts.");
+  const tally = (ids: (string | null)[]) => {
+    const m = new Map<string | null, number>();
+    for (const id of ids) m.set(id, (m.get(id) ?? 0) + 1);
+    return (id: string) => m.get(id) ?? 0;
+  };
+  const ops = new Map(o.data.map((r) => [r.user_id, r]));
+  const listings = tally(l.data.map((r) => r.operator_id));
+  const bookings = tally(b.data.map((r) => r.user_id));
+  const cancelled = tally(b.data.filter((r) => r.cancelled_at).map((r) => r.user_id));
+  return p.data.map((r) => ({ ...toUser(r, ops.get(r.id) ?? null, null), listingCount: listings(r.id), bookingCount: bookings(r.id), cancelledCount: cancelled(r.id) }));
 }
 
 const DB_TO_ADMIN = { live: "live", pending_review: "pending", removed: "removed", draft: "other", needs_fixes: "other", needs_photo: "needs_photo" } as const;
@@ -428,9 +466,10 @@ const toSource = (r: SourceRow): ScrapeSource => ({
   id: r.id, name: r.name, url: r.url, kind: r.kind, enabled: r.enabled, imagesAllowed: r.images_allowed,
   followLinks: r.follow_links ?? 0, notes: r.notes, createdAt: r.created_at, updatedAt: r.updated_at,
 });
+const noTable = (e: { code?: string }) => e.code === "42P01" || e.code === "PGRST205";
 /** Friendly message when 0006 hasn't been run yet. */
 function scrapeError(e: PostgrestError, fallback: string): StoreError {
-  if (e.code === "42P01" || e.code === "PGRST205" || /scrape_(sources|settings|runs)/.test(e.message ?? "")) {
+  if (noTable(e) || /scrape_(sources|settings|runs)/.test(e.message ?? "")) {
     return new StoreError("The scraper controls aren't set up in the database yet. Ask the developer to run the scraper database update.");
   }
   return dbError(e, fallback);
@@ -526,6 +565,17 @@ export const remoteBackend: Backend = {
 
   currentUser: () => me,
 
+  async refreshAccount() {
+    const u = authUser;
+    if (!u || !me) return;
+    const { profile, operator } = await readAccount(u);
+    if (!me || authUser?.id !== u.id) return; // signed out, or someone else signed in, meanwhile
+    const next = toUser(profile, operator, u);
+    if (JSON.stringify(next) === JSON.stringify(me)) return;
+    me = next;
+    emit();
+  },
+
   signIn: passwordSignIn,
 
   async signUp(input) {
@@ -599,22 +649,24 @@ export const remoteBackend: Backend = {
   },
 
   async listOperators() {
-    const { data, error } = await sb()
+    const { data, error } = await allRows<OperatorRow & { profiles: ProfileRow | null }>((from, to) => sb()
       .from("operators")
-      .select("user_id,business,kinds,phone,whatsapp,merchant_code,since,profiles(*)")
-      .order("since", { ascending: false });
+      .select("user_id,business,kinds,phone,whatsapp,merchant_code,since,profiles(*)", { count: "exact" })
+      .order("since", { ascending: false }).order("user_id").range(from, to), (r) => r.user_id);
     if (error) throw dbError(error, "We couldn't load operators.");
-    return (data as unknown as (OperatorRow & { profiles: ProfileRow | null })[])
+    return data
       .filter((r) => r.profiles)
       .map((r) => toUser(r.profiles!, r, null));
   },
 
   async listListings(opts = {}) {
-    let q = sb().from("listings").select(LISTING_COLS).order("created_at", { ascending: true });
-    if (!opts.includeHidden) q = q.eq("status", "live");
-    const { data, error } = await q;
+    const { data, error } = await allRows<ListingRow>((from, to) => {
+      let q = sb().from("listings").select(LISTING_COLS, { count: "exact" });
+      if (!opts.includeHidden) q = q.eq("status", "live");
+      return q.order("created_at", { ascending: true }).order("id").range(from, to);
+    }, byId);
     if (error) throw dbError(error, "We couldn't load listings. Try again.");
-    const rows = (data as ListingRow[]).map((r) => toListing(r, "live"));
+    const rows = data.map((r) => toListing(r, "live"));
     if (opts.includeHidden) return rows;
     const now = Date.now();
     return rows.filter((l) => !isPastEvent(l, now));
@@ -655,15 +707,17 @@ export const remoteBackend: Backend = {
   },
 
   async listMyListings(ownerId) {
-    const { data, error } = await sb().from("listings").select(LISTING_COLS).eq("operator_id", ownerId).order("created_at", { ascending: false });
+    const { data, error } = await allRows<ListingRow>((from, to) => sb().from("listings").select(LISTING_COLS, { count: "exact" })
+      .eq("operator_id", ownerId).order("created_at", { ascending: false }).order("id").range(from, to), byId);
     if (error) throw dbError(error, "We couldn't load your listings. Try again.");
-    return (data as ListingRow[]).map((r) => toListing(r));
+    return data.map((r) => toListing(r));
   },
 
   async removedIds() {
-    const { data, error } = await sb().from("listings").select("id").eq("status", "removed");
+    const { data, error } = await allRows<{ id: string }>((from, to) => sb().from("listings").select("id", { count: "exact" })
+      .eq("status", "removed").order("id").range(from, to), byId);
     if (error) throw dbError(error, "We couldn't load listings. Try again.");
-    return (data as { id: string }[]).map((r) => r.id);
+    return data.map((r) => r.id);
   },
 
   async setTakenDown(id, down) {
@@ -724,20 +778,19 @@ export const remoteBackend: Backend = {
   },
 
   async listMyBookings(userId) {
-    const { data, error } = await sb().from("bookings").select(BOOKING_COLS).eq("user_id", userId).order("created_at", { ascending: false });
+    const { data, error } = await allRows<BookingRow>((from, to) => sb().from("bookings").select(BOOKING_COLS, { count: "exact" })
+      .eq("user_id", userId).order("created_at", { ascending: false }).order("id").range(from, to), byId);
     if (error) throw dbError(error, "We couldn't load your bookings. Try again.");
-    return (data as BookingRow[]).map(toBooking);
+    return data.map(toBooking);
   },
 
   async listBookingsForMyListings(ownerId) {
     // 0001 lets operators read bookings on their own listings.
-    const mine = await sb().from("listings").select("id").eq("operator_id", ownerId);
-    if (mine.error) throw dbError(mine.error, "We couldn't load bookings for your listings. Try again.");
-    const ids = (mine.data as { id: string }[]).map((r) => r.id);
-    if (!ids.length) return [];
-    const { data, error } = await sb().from("bookings").select(BOOKING_COLS).in("listing_id", ids).order("created_at", { ascending: false });
+    // Filtered through the listing, not by a list of ids: that grows with every listing until the address is too long to send.
+    const { data, error } = await allRows<BookingRow>((from, to) => sb().from("bookings").select("*, listings!inner(operator_id)", { count: "exact" })
+      .eq("listings.operator_id", ownerId).order("created_at", { ascending: false }).order("id").range(from, to), byId);
     if (error) throw dbError(error, "We couldn't load bookings for your listings. Try again.");
-    return (data as BookingRow[]).map(toBooking);
+    return data.map(toBooking);
   },
 
   async cancelMyBooking(id) {
@@ -756,15 +809,15 @@ export const remoteBackend: Backend = {
     return data;
   },
   async listSaved(userId) {
-    const { data, error } = await sb()
+    const { data, error } = await allRows<{ listing_id: string; listings: ListingRow | null }>((from, to) => sb()
       .from("saved")
-      .select(`created_at, listings(${LISTING_COLS})`)
+      .select(`listing_id, created_at, listings(${LISTING_COLS})`, { count: "exact" })
       .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false }).order("listing_id").range(from, to), (r) => r.listing_id);
     if (error) throw dbError(error, "We couldn't load your saved list. Try again.");
     const now = Date.now();
     // Row-level security on listings hides ones that were taken down (null here).
-    return (data as unknown as { listings: ListingRow | null }[])
+    return data
       .filter((r) => r.listings?.status === "live")
       .map((r) => toListing(r.listings!))
       .filter((l) => !isPastEvent(l, now));
@@ -809,10 +862,18 @@ export const remoteBackend: Backend = {
     // Scraper numbers from scrape_runs (0006) when it exists; otherwise the listing-based ones.
     let scrape: Pick<AdminStats, "scraped24h" | "lastScrapedAt" | "lastRun"> = { scraped24h: raw.scraped24h, lastScrapedAt: raw.lastScrapedAt, lastRun: null };
     const since = new Date(Date.now() - 864e5).toISOString();
-    const [recent, last] = await Promise.all([
+    const [recent, last, events] = await Promise.all([
       sb().from("scrape_runs").select("found").gte("finished_at", since),
       sb().from("scrape_runs").select("status, requested_at, started_at, finished_at").neq("status", "cancelled").order("requested_at", { ascending: false }).limit(1),
+      allRows<{ id: string; starts_at: string | null; ends_at: string | null }>((from, to) => sb().from("listings").select("id, starts_at, ends_at", { count: "exact" })
+        .eq("type", "event").eq("status", "live").order("id").range(from, to), byId),
     ]);
+    // Only a database without 0006 falls back to the listing-based numbers; any other failure is a failure, not "No runs yet".
+    const bad = [recent.error, last.error].find((e) => e && !noTable(e)) ?? events.error;
+    if (bad) throw dbError(bad, "We couldn't load the overview.");
+    // Counted here by the rule the site lists events by: admin_stats drops events already under way that have no end time.
+    const now = Date.now();
+    const upcoming = (days: number) => (events.data ?? []).filter((e) => e.starts_at && eventEndMs({ date: e.starts_at, endsAt: e.ends_at }) >= now && Date.parse(e.starts_at) < now + days * 864e5).length;
     if (!recent.error && !last.error) {
       const l = (last.data ?? [])[0] as { status: ScrapeRunStatus; requested_at: string; started_at: string | null; finished_at: string | null } | undefined;
       scrape = {
@@ -821,7 +882,7 @@ export const remoteBackend: Backend = {
         lastRun: l ? { at: l.finished_at ?? l.started_at ?? l.requested_at, status: l.status } : null,
       };
     }
-    return { ...raw, listings, ...scrape };
+    return { ...raw, listings, eventsThisWeek: upcoming(7), eventsThisMonth: upcoming(30), ...scrape };
   },
 
   async adminListUsers() {
@@ -833,6 +894,8 @@ export const remoteBackend: Backend = {
           lastSignInAt: u.lastSignInAt,
           listingCount: u.listings,
           bookingCount: u.bookings,
+          cancelledCount: u.cancelledBookings,
+          profileMissing: u.profileMissing || undefined,
         }))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     } catch (e) {
@@ -843,7 +906,18 @@ export const remoteBackend: Backend = {
   },
 
   async adminCreateUser({ name, email, password, role }) {
-    await adminFn({ action: "createUser", name, email, password, role });
+    try {
+      await adminFn({ action: "createUser", name, email, password, role });
+    } catch (e) {
+      if (e instanceof StoreError && /already exists/i.test(e.message)) throw new AccountExists(e.message);
+      throw e;
+    }
+    emit();
+  },
+
+  async adminRepairProfile(userId) {
+    await adminFn({ action: "repairProfile", userId });
+    emit();
   },
 
   async adminSetRole(userId, role) {
@@ -883,9 +957,10 @@ export const remoteBackend: Backend = {
   },
 
   async adminListBookings() {
-    const { data, error } = await sb().from("bookings").select("*, listings(operator_id, operator_name)").order("created_at", { ascending: false });
+    const { data, error } = await allRows<BookingRow & { listings: { operator_id: string | null; operator_name: string | null } | null }>((from, to) => sb().from("bookings")
+      .select("*, listings(operator_id, operator_name)", { count: "exact" }).order("created_at", { ascending: false }).order("id").range(from, to), byId);
     if (error) throw dbError(error, "We couldn't load bookings.");
-    return (data as (BookingRow & { listings: { operator_id: string | null; operator_name: string | null } | null })[]).map(
+    return data.map(
       (r): AdminBooking => ({ ...toBooking(r), operatorId: r.listings?.operator_id ?? null, operatorName: r.listings?.operator_name ?? null, listingExists: !!r.listings }),
     );
   },
@@ -1043,10 +1118,10 @@ export const remoteBackend: Backend = {
 
   async listingPopularity() {
     // 0013: a popularity rank per live listing over the last 30 days (higher = more viewed; not real counts).
-    const { data, error } = await sb().rpc("listing_popularity");
-    if (error || !Array.isArray(data)) return {};
+    const { data, error } = await allRows<{ listing_id: string; views: number }>((from, to) => sb().rpc("listing_popularity", {}, { count: "exact" }).order("listing_id").range(from, to), (r) => r.listing_id);
+    if (error) return {};
     const out: Record<string, number> = {};
-    for (const r of data as { listing_id: string; views: number }[]) out[r.listing_id] = num(r.views);
+    for (const r of data) out[r.listing_id] = num(r.views);
     return out;
   },
 
@@ -1108,9 +1183,9 @@ export const remoteBackend: Backend = {
 
   adminListingStats: __ADMIN_SITE__
     ? async (fromIso, toIso) => {
-        const { data, error } = await sb().rpc("admin_listing_stats", { from_ts: fromIso, to_ts: toIso });
+        const { data, error } = await allRows<Record<string, unknown>>((from, to) => sb().rpc("admin_listing_stats", { from_ts: fromIso, to_ts: toIso }, { count: "exact" }).order("id").range(from, to), (r) => String(r.id));
         if (error) throw analyticsError(error, "We couldn't load the numbers. Try again.");
-        return (data as Record<string, unknown>[]).map((r) => ({
+        return data.map((r) => ({
           id: String(r.id), title: String(r.title ?? ""), type: r.type as ListingType, views: num(r.views), uniqueVisitors: num(r.unique_visitors),
           signedInVisitors: num(r.signed_in_visitors), bookClicks: num(r.book_clicks), officialLink: num(r.official_link), directions: num(r.directions),
           shares: num(r.shares), saves: num(r.saves), contact: num(r.contact), bookings: num(r.bookings),
@@ -1151,9 +1226,9 @@ export const remoteBackend: Backend = {
     : adminSiteOnly,
 
   async ownerListingStats(fromIso, toIso) {
-    const { data, error } = await sb().rpc("owner_listing_stats", { from_ts: fromIso, to_ts: toIso });
+    const { data, error } = await allRows<{ id: string; views: number; clicks: number }>((from, to) => sb().rpc("owner_listing_stats", { from_ts: fromIso, to_ts: toIso }, { count: "exact" }).order("id").range(from, to), byId);
     if (error) throw analyticsError(error, "We couldn't load your listing numbers.");
-    return (data as { id: string; views: number; clicks: number }[]).map((r) => ({ id: r.id, views: num(r.views), clicks: num(r.clicks) }));
+    return data.map((r) => ({ id: r.id, views: num(r.views), clicks: num(r.clicks) }));
   },
 
   /* My trip (0013): row-level security keeps each trip to its owner. */

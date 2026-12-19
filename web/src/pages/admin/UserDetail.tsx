@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Ban, Loader2, MessageCircle, Phone, ShieldCheck, ShieldOff, Smartphone, Store, Trash2, UserCheck } from "lucide-react";
+import { Ban, Loader2, MessageCircle, Phone, ShieldCheck, ShieldOff, Smartphone, Store, Trash2, UserCheck, Wrench } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ListingImage } from "@/components/ListingImage";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery, useUser } from "@/hooks/use-store";
-import { TYPES } from "@/lib/constants";
+import { ownerStatus, TYPES } from "@/lib/constants";
 import { fmtDay, fmtPhone, fmtRwf, initials } from "@/lib/format";
 import {
-  adminDeleteUser, adminListBookings, adminListUsers, adminRevokeOperator, adminSetRole, adminSetSuspended, listListings,
+  adminDeleteUser, adminListUsers, adminRepairProfile, adminRevokeOperator, adminSetRole, adminSetSuspended, listMyBookings, listMyListings,
 } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { AdminPage } from "./AdminShell";
 import { OperatorForm } from "./OperatorForm";
 import { UserBadges } from "./Users";
@@ -21,8 +23,8 @@ export default function UserDetail() {
   const me = useUser();
   const navigate = useNavigate();
   const users = useStoreQuery(() => adminListUsers(), []);
-  const listings = useStoreQuery(() => listListings({ includeHidden: true }).then((all) => all.filter((l) => l.ownerId === id)), [id]);
-  const bookings = useStoreQuery(() => adminListBookings().then((all) => all.filter((b) => b.userId === id)), [id]);
+  const listings = useStoreQuery(() => listMyListings(id), [id]);
+  const bookings = useStoreQuery(() => listMyBookings(id), [id]);
   const [editingOp, setEditingOp] = useState(false);
   const { confirm, dialog } = useConfirm();
   const u = users.data?.find((x) => x.id === id);
@@ -61,6 +63,14 @@ export default function UserDetail() {
       onConfirm: async () => {
         await adminSetRole(u.id, isAdmin ? "user" : "admin");
       },
+    });
+  const repair = () =>
+    confirm({
+      title: `Repair ${u.name}'s account?`,
+      body: <p>This adds the missing profile, as a regular account. Their sign-in stays the same, and they can book straight away.</p>,
+      confirmLabel: "Repair account",
+      success: "Account repaired",
+      onConfirm: () => adminRepairProfile(u.id),
     });
   const suspend = () =>
     confirm({
@@ -118,18 +128,26 @@ export default function UserDetail() {
           <section className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">{initials(u.name)}</span>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2"><UserBadges u={u} />{!isAdmin && !u.operator && !u.suspended && <span className="text-sm text-muted-foreground">Visitor</span>}</div>
+              <div className="flex flex-wrap items-center gap-2"><UserBadges u={u} />{!isAdmin && !u.operator && !u.suspended && !u.profileMissing && <span className="text-sm text-muted-foreground">Visitor</span>}</div>
               <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
                 <div><dt className="text-muted-foreground">Joined</dt><dd>{fmtDay(u.createdAt)}</dd></div>
                 <div><dt className="text-muted-foreground">Last sign-in</dt><dd>{u.lastSignInAt ? fmtDay(u.lastSignInAt) : u.lastSignInAt === null ? "Never" : "Not available"}</dd></div>
                 <div><dt className="text-muted-foreground">Listings</dt><dd className="tabular-nums">{u.listingCount}</dd></div>
-                <div><dt className="text-muted-foreground">Bookings</dt><dd className="tabular-nums">{u.bookingCount}</dd></div>
+                <div><dt className="text-muted-foreground">Bookings</dt><dd className="tabular-nums">{u.bookingCount - (u.cancelledCount ?? 0)}{u.cancelledCount ? <span className="text-muted-foreground">, plus {u.cancelledCount} cancelled</span> : null}</dd></div>
               </dl>
               {u.consentAt && <p className="mt-2 text-xs text-muted-foreground">Agreed to the privacy policy on {fmtDay(u.consentAt)}</p>}
             </div>
           </section>
 
-          <section aria-labelledby="ud-op">
+          {u.profileMissing && (
+            <section aria-labelledby="ud-fix" className="rounded-xl border border-gold/50 bg-gold/10 p-4">
+              <h2 id="ud-fix" className="font-semibold">This account has no profile</h2>
+              <p className="mt-1 text-sm">They can sign in, but can't book, save or post, and the Overview doesn't count them. Repairing adds a regular profile and changes nothing else.</p>
+              <Button variant="gold" className="mt-3" onClick={repair}><Wrench aria-hidden="true" />Repair account</Button>
+            </section>
+          )}
+
+          {!u.profileMissing && <section aria-labelledby="ud-op">
             <div className="flex items-center justify-between gap-3">
               <h2 id="ud-op" className="text-lg font-semibold">Operator</h2>
               {u.operator && !editingOp && <Button size="sm" variant="outline" onClick={() => setEditingOp(true)}>Edit details</Button>}
@@ -154,18 +172,21 @@ export default function UserDetail() {
                 </div>
               )}
             </div>
-          </section>
+          </section>}
 
           <section aria-labelledby="ud-listings">
             <h2 id="ud-listings" className="text-lg font-semibold">Listings</h2>
             {listings.error ? (
               <LoadError title="Their listings didn't load" message={listings.error} onRetry={listings.reload} className="mt-3" />
+            ) : listings.loading ? (
+              <Loader2 className="mt-3 h-5 w-5 animate-spin text-gold" aria-label="Loading listings" />
             ) : listings.data?.length ? (
               <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
                 {listings.data.map((l) => (
                   <li key={l.id} className="flex items-center gap-3 p-3">
                     <ListingImage listing={l} className="h-10 w-14 shrink-0 rounded-md" alt="" sizes="56px" />
                     <Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`} className="min-w-0 flex-1 truncate font-medium hover:text-gold hover:underline">{l.title || "Untitled"}</Link>
+                    <Badge className={cn("shrink-0", ownerStatus(l).cls)}>{ownerStatus(l).label}</Badge>
                     <Button asChild size="sm" variant="outline"><Link to={`/admin/listings/${encodeURIComponent(l.id)}/edit`}>Edit</Link></Button>
                   </li>
                 ))}
@@ -179,6 +200,8 @@ export default function UserDetail() {
             <h2 id="ud-bookings" className="text-lg font-semibold">Bookings</h2>
             {bookings.error ? (
               <LoadError title="Their bookings didn't load" message={bookings.error} onRetry={bookings.reload} className="mt-3" />
+            ) : bookings.loading ? (
+              <Loader2 className="mt-3 h-5 w-5 animate-spin text-gold" aria-label="Loading bookings" />
             ) : bookings.data?.length ? (
               <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
                 {bookings.data.map((b) => (
@@ -202,6 +225,8 @@ export default function UserDetail() {
             <h2 className="font-semibold">Actions</h2>
             {self ? (
               <p className="text-sm text-muted-foreground">This is your own account. You can't change your own role, suspend or delete yourself; another admin has to.</p>
+            ) : u.profileMissing ? (
+              <p className="text-sm text-muted-foreground">Repair the account first. Then you can change its role or suspend it.</p>
             ) : (
               <>
                 <Button variant="outline" className="w-full justify-start" onClick={roleChange}>

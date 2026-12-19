@@ -14,6 +14,12 @@
 //
 // Actions (POST JSON { action, ... }):
 //   listUsers                       -> { users: AdminUser[] }
+//                Every account that can sign in, also one without a profiles
+//                row (profileMissing: true), so none is ever invisible.
+//   repairProfile { userId }        -> { ok: true, created }
+//                Creates the profile of an account that has none, as the
+//                sign-up trigger would: always role 'user'. An existing
+//                profile is never touched.
 //   setRole      { userId, role }   -> { ok: true }
 //   setSuspended { userId, suspended } -> { ok: true }
 //   deleteUser   { userId }         -> { ok: true }
@@ -44,6 +50,43 @@ const json = (body: unknown, status = 200) =>
 const fail = (message: string, status = 400) => json({ error: message }, status);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/* ── Whole tables ─────────────────────────────────────────────────────────── */
+/** The database API sends at most 1000 rows per request and doesn't say it stopped there. */
+const PAGE = 1000;
+interface PageResult { data: unknown[] | null; error: { code?: string; message: string } | null; count: number | null }
+
+/** Every row, a page at a time. `page` asks for count: "exact" and orders by the unique `key`. */
+async function allRows<T extends Record<string, unknown>>(key: string, page: (from: number, to: number) => PromiseLike<PageResult>): Promise<T[]> {
+  const rows = new Map<unknown, T>();
+  for (let from = 0; ; ) {
+    const { data, error, count } = await page(from, from + PAGE - 1);
+    // PGRST103: rows were deleted meanwhile, so this page is past the end.
+    if (error && !(error.code === "PGRST103" && from > 0)) throw error;
+    const got = (error ? [] : data ?? []) as T[];
+    for (const r of got) rows.set(r[key], r);
+    from += got.length;
+    if (!got.length || (count === null ? got.length < PAGE : from >= count)) return [...rows.values()];
+  }
+}
+
+interface AuthUser { id: string; email?: string; last_sign_in_at?: string | null; created_at: string; user_metadata?: Record<string, unknown> }
+
+/** The profile the sign-up trigger (handle_new_user, 0001) makes for this account. */
+function newProfile(u: AuthUser) {
+  const meta = u.user_metadata ?? {};
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  const consent = String(meta.consent) === "true";
+  return {
+    id: u.id,
+    name: (text(meta.name) || text(meta.full_name) || (u.email ?? "").split("@")[0]).trim().slice(0, 80),
+    email: u.email ?? null,
+    role: "user",
+    consent_at: consent ? u.created_at : null,
+    consent_version: consent ? text(meta.consent_version).slice(0, 40) || null : null,
+    created_at: u.created_at,
+  };
+}
 
 /* ── importCandidatePhoto ─────────────────────────────────────────────────── */
 const PHOTO_BUCKET = "listing-photos";
@@ -215,11 +258,13 @@ Deno.serve(async (req) => {
   if (action !== "listUsers" && action !== "createUser" && action !== "importCandidatePhoto" && !UUID.test(userId)) return fail("Missing or invalid userId.");
 
   const activeAdmins = async () => {
-    const { count } = await db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin").eq("suspended", false);
+    const { count, error } = await db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin").eq("suspended", false);
+    if (error) throw error;
     return count ?? 0;
   };
   const target = async () => {
-    const { data } = await db.from("profiles").select("id, role, suspended").eq("id", userId).maybeSingle();
+    const { data, error } = await db.from("profiles").select("id, role, suspended").eq("id", userId).maybeSingle();
+    if (error) throw error;
     return data as { id: string; role: string; suspended: boolean } | null;
   };
 
@@ -227,38 +272,64 @@ Deno.serve(async (req) => {
     switch (action) {
       case "listUsers": {
         // Auth users (email, last sign-in), profiles, operators and counts.
-        const authUsers: { id: string; email?: string; last_sign_in_at?: string | null; created_at: string }[] = [];
-        for (let page = 1; page < 50; page++) {
-          const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+        const auth = new Map<string, AuthUser>();
+        for (let page = 1, seen = 0; ; page++) {
+          const { data, error } = await db.auth.admin.listUsers({ page, perPage: PAGE });
           if (error) throw error;
-          authUsers.push(...data.users);
-          if (data.users.length < 1000) break;
+          for (const u of data.users) auth.set(u.id, u);
+          seen += data.users.length;
+          const total = (data as { total?: number }).total ?? 0;
+          if (!data.users.length || (total ? seen >= total : data.users.length < PAGE)) break;
         }
         const [profiles, operators, listings, bookings] = await Promise.all([
-          db.from("profiles").select("*"),
-          db.from("operators").select("*"),
-          db.from("listings").select("operator_id"),
-          db.from("bookings").select("user_id"),
+          allRows<Record<string, unknown> & { id: string; email: string | null }>("id", (from, to) => db.from("profiles").select("*", { count: "exact" }).order("id").range(from, to)),
+          allRows<Record<string, unknown> & { user_id: string }>("user_id", (from, to) => db.from("operators").select("*", { count: "exact" }).order("user_id").range(from, to)),
+          allRows<{ id: string; operator_id: string | null }>("id", (from, to) => db.from("listings").select("id, operator_id", { count: "exact" }).order("id").range(from, to)),
+          allRows<{ id: string; user_id: string; cancelled_at: string | null }>("id", (from, to) => db.from("bookings").select("id, user_id, cancelled_at", { count: "exact" }).order("id").range(from, to)),
         ]);
-        for (const r of [profiles, operators, listings, bookings]) if (r.error) throw r.error;
-        const count = (rows: Record<string, string | null>[], key: string) => {
+        const tally = (ids: (string | null)[]) => {
           const m = new Map<string, number>();
-          for (const r of rows) if (r[key]) m.set(r[key]!, (m.get(r[key]!) ?? 0) + 1);
-          return m;
+          for (const id of ids) if (id) m.set(id, (m.get(id) ?? 0) + 1);
+          return (id: string) => m.get(id) ?? 0;
         };
-        const nListings = count(listings.data!, "operator_id");
-        const nBookings = count(bookings.data!, "user_id");
-        const ops = new Map(operators.data!.map((o) => [o.user_id, o]));
-        const auth = new Map(authUsers.map((u) => [u.id, u]));
-        const users = profiles.data!.map((p) => ({
+        const nListings = tally(listings.map((l) => l.operator_id));
+        const nBookings = tally(bookings.map((b) => b.user_id));
+        const nCancelled = tally(bookings.filter((b) => b.cancelled_at).map((b) => b.user_id));
+        const ops = new Map(operators.map((o) => [o.user_id, o]));
+        const known = new Set(profiles.map((p) => p.id));
+        // Signed up while the lists were being read: the profile exists, we just read that table first. Look again.
+        const unseen = [...auth.keys()].filter((id) => !known.has(id));
+        for (let i = 0; i < unseen.length; i += 100) {
+          const { data, error } = await db.from("profiles").select("*").in("id", unseen.slice(i, i + 100));
+          if (error) throw error;
+          for (const p of data) {
+            profiles.push(p);
+            known.add(p.id);
+          }
+        }
+        const missing = [...auth.values()].filter((u) => !known.has(u.id));
+        const row = (p: { id: string; email: string | null }, profileMissing: boolean) => ({
           profile: p,
+          profileMissing,
           operator: ops.get(p.id) ?? null,
           email: auth.get(p.id)?.email ?? p.email ?? "",
           lastSignInAt: auth.get(p.id)?.last_sign_in_at ?? null,
-          listings: nListings.get(p.id) ?? 0,
-          bookings: nBookings.get(p.id) ?? 0,
-        }));
+          listings: nListings(p.id),
+          bookings: nBookings(p.id), // cancelled ones included
+          cancelledBookings: nCancelled(p.id),
+        });
+        const users = [...profiles.map((p) => row(p, false)), ...missing.map((u) => row(newProfile(u), true))];
         return json({ users });
+      }
+
+      case "repairProfile": {
+        const { data, error } = await db.auth.admin.getUserById(userId);
+        if (error && error.status !== 404) throw error;
+        if (!data?.user) return fail("That account doesn't exist.", 404);
+        // "on conflict do nothing": a profile that's already there keeps its role, suspension and name.
+        const { data: made, error: pErr } = await db.from("profiles").upsert(newProfile(data.user), { onConflict: "id", ignoreDuplicates: true }).select("id");
+        if (pErr) throw pErr;
+        return json({ ok: true, created: !!made?.length });
       }
 
       case "setRole": {
@@ -324,8 +395,10 @@ Deno.serve(async (req) => {
         }
         const id = data.user.id;
         if (role === "admin") {
-          const { error: rErr } = await db.from("profiles").update({ role: "admin" }).eq("id", id);
+          const { data: made, error: rErr } = await db.from("profiles").update({ role: "admin" }).eq("id", id).select("id");
           if (rErr) throw rErr;
+          // An update that matches no row isn't an error, but nobody became an admin either.
+          if (!made?.length) return fail("The account was made, but as a regular one: its profile is missing. Open it in Users to repair it, then make it an admin.", 500);
         }
         return json({ ok: true, userId: id });
       }

@@ -11,8 +11,12 @@ import { useStoreQuery } from "@/hooks/use-store";
 import { fmtDay, fmtRwf } from "@/lib/format";
 import { adminCancelBooking, adminListBookings } from "@/lib/store";
 import { AdminPage } from "./AdminShell";
+import { ResultCount } from "./ResultCount";
 
 const selectCls = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold";
+
+/** Filter value for bookings whose listing was deleted. */
+const GONE = "deleted";
 
 export default function Bookings() {
   const bookings = useStoreQuery(() => adminListBookings(), []);
@@ -30,15 +34,26 @@ export default function Bookings() {
   const setQ = set("q"), setListing = set("listing"), setOperator = set("operator");
   const { confirm, dialog } = useConfirm();
   const all = useMemo(() => bookings.data ?? [], [bookings.data]);
-  const listings = useMemo(() => [...new Map(all.map((b) => [b.listingId, b.title])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [all]);
-  const operators = useMemo(
-    () => [...new Map(all.filter((b) => b.operatorId).map((b) => [b.operatorId!, b.operatorName ?? "Operator"])).entries()].sort((a, b) => a[1].localeCompare(b[1])),
-    [all],
-  );
+  // A choice from the address that has no bookings stays in the menu, so a filter is never on without showing.
+  const options = (of: [string, string][], picked: string): [string, string][] => {
+    const m = new Map(of.filter(([id]) => id));
+    if (picked && !m.has(picked)) m.set(picked, "No bookings for this one");
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  };
+  const listings = options(all.map((b) => [b.listingExists ? b.listingId : "", b.title]), listing === GONE ? "" : listing);
+  const gone = all.some((b) => !b.listingExists);
+  const operators = options(all.map((b) => [b.operatorId ?? "", b.operatorName ?? "Operator"]), operator);
   const rows = all.filter((b) => {
     const n = q.trim().toLowerCase();
-    return (!listing || b.listingId === listing) && (!operator || b.operatorId === operator) && (!n || `${b.code} ${b.name} ${b.title}`.toLowerCase().includes(n));
+    return (!listing || (listing === GONE ? !b.listingExists : b.listingId === listing)) && (!operator || b.operatorId === operator) && (!n || `${b.code} ${b.name} ${b.title}`.toLowerCase().includes(n));
   });
+
+  const cancelled = rows.filter((b) => b.cancelledAt).length;
+  const clear = () => {
+    const next = new URLSearchParams(params);
+    for (const k of ["q", "listing", "operator"]) next.delete(k);
+    setParams(next, { replace: true });
+  };
 
   return (
     <AdminPage title="Bookings" subtitle="Every booking code issued on Epiphany. Payments happen between visitors and operators, not here.">
@@ -53,6 +68,7 @@ export default function Bookings() {
           <span className="sr-only">Listing</span>
           <select value={listing} onChange={(e) => setListing(e.target.value)} className={selectCls}>
             <option value="">All listings</option>
+            {(gone || listing === GONE) && <option value={GONE}>Deleted listings</option>}
             {listings.map(([id, t]) => <option key={id} value={id}>{t}</option>)}
           </select>
         </label>
@@ -65,6 +81,12 @@ export default function Bookings() {
         </label>
       </div>
 
+      {!!all.length && (
+        <div className="mt-3">
+          <ResultCount shown={rows.length} total={all.length} noun="booking" filtered={!!(q.trim() || listing || operator)} onClear={clear} extra={cancelled ? `${cancelled} cancelled` : undefined} />
+        </div>
+      )}
+
       {bookings.loading ? (
         <Loader2 className="mt-6 h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : bookings.error ? (
@@ -74,7 +96,7 @@ export default function Bookings() {
           {all.length ? "Change the search or filters." : "When visitors register, plan a visit or order, their bookings show here."}
         </EmptyState>
       ) : (
-        <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
+        <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
           {rows.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
               <span className="w-20 font-mono font-bold text-gold">{b.code}</span>
@@ -87,6 +109,7 @@ export default function Bookings() {
                 <p className="text-sm text-muted-foreground">
                   {b.userId ? <Link to={`/admin/users/${encodeURIComponent(b.userId)}`} className="text-foreground hover:text-gold hover:underline">{b.name}</Link> : b.name}, {b.type === "item" ? `${b.qty} ordered` : `${b.qty} ${b.qty === 1 ? "person" : "people"}`}
                   {b.day && `, visit ${fmtDay(b.day)}`}
+                  {b.fulfilment && (b.fulfilment === "pickup" ? ", pick up" : ", delivery")}
                   {b.total ? `, ${fmtRwf(b.total)}` : ""}
                   {b.operatorName && (
                     <>
@@ -94,6 +117,7 @@ export default function Bookings() {
                     </>
                   )}
                 </p>
+                {b.note && <p className="break-words text-sm text-muted-foreground">{b.fulfilment === "delivery" ? "Deliver to" : "Note"}: {b.note}</p>}
               </div>
               <span className="text-sm text-muted-foreground">{fmtDay(b.at)}</span>
               {b.cancelledAt ? (

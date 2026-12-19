@@ -63,10 +63,11 @@ function ScraperImport() {
     setBusy(true);
     // Skip anything already on Epiphany from the same source page (re-running an import).
     let known = new Set<string>();
+    let unchecked = false;
     try {
       known = new Set((await listListings({ includeHidden: true })).map((l) => l.sourceUrl).filter((u): u is string => !!u));
     } catch {
-      /* can't check: import all, admins review each one anyway */
+      unchecked = true; // import all: an admin reviews each one anyway, and is told below
     }
     const fresh = arr.filter((it) => !it.sourceUrl || !known.has(it.sourceUrl));
     const skipped = arr.length - fresh.length;
@@ -87,7 +88,7 @@ function ScraperImport() {
       await saveListings(out);
       setRows(res);
       toast.success(`Imported ${res.length} for review`, {
-        description: `${skipped ? `Skipped ${skipped} already on Epiphany. ` : ""}Open "Waiting for review" to approve or reject them.`,
+        description: `${unchecked ? "We couldn't check for ones already on Epiphany, so look out for repeats. " : ""}${skipped ? `Skipped ${skipped} already on Epiphany. ` : ""}Open "Waiting for review" to approve or reject them.`,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed.");

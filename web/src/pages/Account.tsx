@@ -5,6 +5,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Layout, PageHeader } from "@/components/Layout";
 import { ListingImage } from "@/components/ListingImage";
+import { LiveStatus } from "@/components/LiveStatus";
 import { LoadError } from "@/components/LoadError";
 import { SavedList } from "@/components/SavedList";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { signingOut, useStoreQuery, useUser } from "@/hooks/use-store";
 import { CONTACT_EMAIL, ownerStatus, TYPES } from "@/lib/constants";
 import { fmtDay, fmtPhone, fmtRwf, initials } from "@/lib/format";
+import { useAutoRefresh } from "@/lib/live";
 import { cancelMyBooking, deleteListing, listBookingsForMyListings, listMyBookings, listMyListings, listSaved, ownerListingStats, signOut } from "@/lib/store";
 import type { Booking, OwnerListingStats } from "@/lib/types";
 
@@ -35,9 +37,11 @@ export default function Account() {
   const listings = useStoreQuery(() => (op ? listMyListings(user.id) : Promise.resolve([])), [user.id, !!op]);
   const incoming = useStoreQuery(() => (op ? listBookingsForMyListings(user.id) : Promise.resolve([])), [user.id, !!op]);
   const saved = useStoreQuery(() => listSaved(user.id), [user.id]);
-  // Views and clicks in the last 30 days. Optional: the list still shows if these can't load.
+  // Bookings, and an admin's decisions on listings, happen elsewhere: read again when the person comes back to the tab.
+  useAutoRefresh(null);
+  // Views and clicks in the last 30 days. The list still shows if these can't load.
   const stats = useStoreQuery(
-    () => (op ? ownerListingStats(new Date(Date.now() - 30 * 864e5).toISOString(), new Date().toISOString()).then((r) => new Map(r.map((x) => [x.id, x])), () => new Map<string, OwnerListingStats>()) : Promise.resolve(new Map<string, OwnerListingStats>())),
+    () => (op ? ownerListingStats(new Date(Date.now() - 30 * 864e5).toISOString(), new Date().toISOString()).then((r) => new Map(r.map((x) => [x.id, x]))) : Promise.resolve(new Map<string, OwnerListingStats>())),
     [user.id, !!op],
   );
   const { hash } = useLocation();
@@ -83,13 +87,18 @@ export default function Account() {
       onConfirm: () => cancelMyBooking(b.id),
     });
 
-  const askDelete = (id: string, title: string) =>
+  const askDelete = (id: string, title: string) => {
+    const waiting = (incoming.data ?? []).filter((b) => b.listingId === id && !b.cancelledAt).length;
     confirm({
       title: `Delete "${title || "Untitled"}"?`,
       body: (
         <>
           <p>It disappears from Epiphany for good. This can't be undone.</p>
-          <p>Bookings already made keep their code, so honour them or contact the people who booked.</p>
+          {waiting > 0 ? (
+            <p><strong>{fmtCount(waiting, "booking")} for it will leave your account page.</strong> Note down the names and codes first, so you can still honour them or let people know.</p>
+          ) : !incoming.data ? (
+            <p>We couldn't check its bookings just now. If people have booked, those leave your account page too, so note down the names and codes first.</p>
+          ) : null}
         </>
       ),
       confirmLabel: "Delete listing",
@@ -97,6 +106,7 @@ export default function Account() {
       success: "Listing deleted",
       onConfirm: () => deleteListing(id),
     });
+  };
 
   return (
     <Layout title="My account">
@@ -132,6 +142,7 @@ export default function Account() {
       )}
       <div className="container grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:py-12">
         <div className="min-w-0 space-y-10">
+          <LiveStatus className="-mb-8 -mt-4" />
           <section aria-labelledby="bookings">
             <h2 id="bookings" className="text-xl font-bold tracking-tight">My bookings</h2>
             {bookings.loading ? (
@@ -278,6 +289,7 @@ export default function Account() {
                             {TYPES[l.type].label}
                           </p>
                           {reason && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{reason}</p>}
+                          {st.key === "live" && stats.error && <p className="mt-1 text-xs text-muted-foreground">Views and taps didn't load.</p>}
                           {st.key === "live" && stats.data && (
                             <p className="mt-1 text-xs text-muted-foreground">
                               {(() => {

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ImageOff, ImagePlus, Loader2 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery } from "@/hooks/use-store";
 import { TYPES } from "@/lib/constants";
@@ -19,7 +20,7 @@ export default function NeedsPhoto() {
       {all.loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-gold" aria-label="Loading" />
       ) : all.error ? (
-        <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{all.error}</p>
+        <LoadError title="Listings didn't load" message={all.error} onRetry={all.reload} />
       ) : list.length === 0 ? (
         <EmptyState icon={ImagePlus} title="Every listing has a photo">When one turns up without an image, it waits here.</EmptyState>
       ) : (

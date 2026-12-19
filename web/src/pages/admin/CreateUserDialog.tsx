@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { adminCreateUser } from "@/lib/store";
+import { AccountExists, adminCreateUser, adminListUsers } from "@/lib/store";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Admins make accounts for people (the only way to get an admin account besides promotion). */
-export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
+export function CreateUserDialog() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,6 +20,8 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
   const [role, setRole] = useState<Role>("user");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The email is taken: whose account it is, once found. */
+  const [taken, setTaken] = useState<{ id: string | null } | null>(null);
   // Admin accounts get full control, so creating one takes a second, explicit click.
   const [adminAsked, setAdminAsked] = useState(false);
 
@@ -29,12 +32,14 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
     setShow(false);
     setRole("user");
     setError(null);
+    setTaken(null);
     setAdminAsked(false);
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setTaken(null);
     if (role === "admin" && !adminAsked) {
       setAdminAsked(true);
       return;
@@ -45,8 +50,12 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
       toast.success(`Account made for ${name.trim()}. Give them the email and password privately.`);
       setOpen(false);
       reset();
-      onCreated();
     } catch (err) {
+      if (err instanceof AccountExists) {
+        const wanted = email.trim().toLowerCase();
+        const id = await adminListUsers().then((all) => all.find((u) => u.email.toLowerCase() === wanted)?.id ?? null, () => null);
+        setTaken({ id });
+      }
       setError(err instanceof Error ? err.message : "That didn't work. Try again.");
     } finally {
       setBusy(false);
@@ -106,7 +115,12 @@ export function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
               <strong>Make {name.trim() || "this person"} an admin?</strong> Admins can see every account, suspend people, delete listings and make other admins. Click "Yes, create admin" to go ahead.
             </p>
           )}
-          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
+          {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">
+            {error}{" "}
+            {taken?.id ? (
+              <Link to={`/admin/users/${encodeURIComponent(taken.id)}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 md:min-h-0">Open their account</Link>
+            ) : taken ? "We couldn't find it in the Users list, so its profile may be missing." : null}
+          </p>}
           <DialogFooter>
             <Button type="submit" variant="gold" disabled={busy}>
               {busy && <Loader2 className="animate-spin" aria-hidden="true" />}

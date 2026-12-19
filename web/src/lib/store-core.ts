@@ -15,6 +15,8 @@ export class StoreError extends Error {}
 export class NeedsEmailConfirmation extends StoreError {}
 /** The server can't copy a photo from another site (the admin function isn't deployed, or is an older version). */
 export class PhotoImportUnavailable extends StoreError {}
+/** Creating an account failed because the email already has one. */
+export class AccountExists extends StoreError {}
 
 export function load<T>(key: string, fallback: T): T {
   try {
@@ -113,6 +115,8 @@ export interface Backend extends TripStore {
   /** Restore the session before the first render. */
   init(): Promise<void>;
   currentUser(): User | null;
+  /** Re-read the signed-in person's own account (role, operator details, suspended); notifies only when it changed. */
+  refreshAccount(): Promise<void>;
   signIn(email: string, password: string): Promise<User>;
   signUp(input: { name: string; email: string; password: string; consent: boolean }): Promise<User>;
   testSignIn(kind: TestAccount): Promise<User>;
@@ -163,6 +167,8 @@ export interface Backend extends TripStore {
   /** Admin-made account (signs in straight away with the password the admin set). */
   adminCreateUser(input: { name: string; email: string; password: string; role: Role }): Promise<void>;
   adminSetSuspended(userId: string, suspended: boolean): Promise<void>;
+  /** Creates the missing profile of an account that has none (always a regular user). Never changes an existing one. */
+  adminRepairProfile(userId: string): Promise<void>;
   /** Deletes the account, operator details, bookings and saved list; takes their listings down. */
   adminDeleteUser(userId: string): Promise<void>;
   adminSaveOperator(userId: string, profile: Omit<OperatorProfile, "since">): Promise<void>;

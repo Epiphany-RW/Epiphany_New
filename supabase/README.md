@@ -138,8 +138,9 @@ last active admin.
 ## 6b. Deploy the admin function
 
 Some admin actions need more than the access rules allow: listing every
-account with its sign-in email, changing someone's role, suspending and
-deleting accounts. They run in a Supabase Edge Function,
+account with its sign-in email (also one whose profile is missing, which the
+app marks "Profile missing" and can repair), changing someone's role,
+suspending and deleting accounts. They run in a Supabase Edge Function,
 `supabase/functions/admin/index.ts`. It checks that the caller is signed in
 and has `role = 'admin'`, then uses the service role key **on Supabase's
 server**. The key never goes to the browser.

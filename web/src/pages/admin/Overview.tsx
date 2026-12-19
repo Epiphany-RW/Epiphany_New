@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { AlertTriangle, PlusCircle } from "lucide-react";
+import { PlusCircle } from "lucide-react";
+import { LoadError } from "@/components/LoadError";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery } from "@/hooks/use-store";
 import { TYPES, TYPE_ORDER } from "@/lib/constants";
@@ -17,7 +18,7 @@ const ago = (iso: string) => {
 const RUN_WORD = { queued: "waiting to start", running: "running now", ok: "finished", failed: "failed", cancelled: "cancelled" } as const;
 
 export default function Overview() {
-  const { data: s, loading, error } = useStoreQuery(() => adminStats(), []);
+  const { data: s, loading, error, reload } = useStoreQuery(() => adminStats(), []);
   const pending = s ? TYPE_ORDER.reduce((n, t) => n + s.listings[t].pending, 0) : 0;
 
   return (
@@ -27,9 +28,7 @@ export default function Overview() {
       actions={<Button asChild variant="gold"><Link to="/admin/listings/new"><PlusCircle aria-hidden="true" />New listing</Link></Button>}
     >
       {error ? (
-        <p className="flex items-start gap-2 rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{error}
-        </p>
+        <LoadError title="The overview didn't load" message={error} onRetry={reload} />
       ) : loading || !s ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-busy="true">
           {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />)}
