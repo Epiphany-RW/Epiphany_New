@@ -106,7 +106,7 @@ function HeroShowcase({ onShow }: { onShow: (id: string) => void }) {
 
   if (!loading && !current) return null;
   return (
-    <div ref={box} className="hero-fly relative hidden h-[460px] overflow-hidden rounded-3xl bg-muted lg:block">
+    <div ref={box} className="hero-fly relative hidden h-[380px] overflow-hidden rounded-3xl bg-muted lg:block xl:h-[420px]">
       {items.map((l, i) => (
         <ListingImage
           key={l.id}
@@ -152,9 +152,9 @@ export default function Landing() {
           background. The header turns into a compact search once the search
           below (data-search-anchor) scrolls behind it; see SiteHeader. */}
       <section className="border-b border-border bg-background">
-        <div className="container grid items-center gap-12 pb-14 pt-16 md:pb-24 md:pt-28 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="container grid items-center gap-10 pb-12 pt-8 md:pb-16 md:pt-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="max-w-3xl">
-            <h1 className="text-[2.6rem] font-bold leading-[1.03] tracking-[-0.03em] text-foreground sm:text-6xl md:text-7xl">
+            <h1 className="text-[2.1rem] font-bold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl xl:text-7xl">
               Find what's on<br />in Rwanda
             </h1>
             <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
