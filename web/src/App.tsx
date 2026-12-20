@@ -10,6 +10,7 @@ import Explore from "@/pages/Explore";
 const Home = lazy(() => import("@/pages/Home"));
 const ListingDetail = lazy(() => import("@/pages/ListingDetail"));
 const MapPage = lazy(() => import("@/pages/MapPage"));
+const SearchPage = lazy(() => import("@/pages/Search"));
 const Login = lazy(() => import("@/pages/Login"));
 const Account = lazy(() => import("@/pages/Account"));
 const Operator = lazy(() => import("@/pages/Operator"));
@@ -99,6 +100,7 @@ function AppRoutes() {
       <Route path="/" element={<Root />} />
       <Route path="/home" element={<RequireAuth><Home /></RequireAuth>} />
       <Route path="/explore" element={<Explore />} />
+      <Route path="/search" element={<SearchPage />} />
       <Route path="/listing/:id" element={<ListingDetail />} />
       <Route path="/map" element={<MapPage />} />
       <Route path="/trip" element={<Trip />} />

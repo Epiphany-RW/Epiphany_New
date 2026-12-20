@@ -193,13 +193,15 @@ export function SiteHeader() {
   const onLogin = pathname === "/login";
   const loginHref = `/login?next=${encodeURIComponent(pathname + search)}`;
 
-  // Already on Explore: go back up to its own search box, so the filters in the
-  // address stay. Anywhere else the pill is a plain link.
+  // Already on a page with its own search box (search results, Explore): go
+  // back up to it, so the search in the address stays. Anywhere else the pill
+  // opens the search page.
   const onPill = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (pathname !== "/explore" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if ((pathname !== "/search" && pathname !== "/explore") || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     window.scrollTo(0, 0);
-    document.getElementById("explore-q")?.focus({ preventScroll: true });
+    const box = pathname === "/search" ? document.querySelector<HTMLInputElement>("[data-site-search]") : document.getElementById("explore-q");
+    box?.focus({ preventScroll: true });
   };
 
   const links = [
@@ -246,7 +248,7 @@ export function SiteHeader() {
 
           <div className="pointer-events-none col-start-1 row-start-1 flex flex-1 justify-center px-2">
             <Link
-              to="/explore"
+              to="/search"
               state={{ focusSearch: true }}
               onClick={onPill}
               aria-label="Search events, places and things to buy"
