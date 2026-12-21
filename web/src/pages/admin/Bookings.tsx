@@ -13,7 +13,7 @@ import { adminCancelBooking, adminListBookings } from "@/lib/store";
 import { AdminPage } from "./AdminShell";
 import { ResultCount } from "./ResultCount";
 
-const selectCls = "h-11 md:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold";
+const selectCls = "h-11 lg:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold";
 
 /** Filter value for bookings whose listing was deleted. */
 const GONE = "deleted";
@@ -62,7 +62,7 @@ export default function Bookings() {
         <label className="relative">
           <span className="sr-only">Search bookings</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code, name or listing" className="h-11 md:h-10 pl-9" />
+          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code, name or listing" className="h-11 lg:h-10 pl-9" />
         </label>
         <label>
           <span className="sr-only">Listing</span>
@@ -99,12 +99,12 @@ export default function Bookings() {
         <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
           {rows.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-              <span className="w-20 font-mono font-bold text-gold">{b.code}</span>
-              <div className="min-w-0 flex-1 basis-48">
+              <span className="w-20 font-mono font-bold text-gold max-sm:order-first">{b.code}</span>
+              <div className="min-w-0 flex-1 basis-48 max-sm:order-1 max-sm:basis-full">
                 {b.listingExists ? (
-                  <Link to={`/admin/listings/${encodeURIComponent(b.listingId)}/edit`} className="block truncate font-medium hover:text-gold hover:underline">{b.title}</Link>
+                  <Link to={`/admin/listings/${encodeURIComponent(b.listingId)}/edit`} className="line-clamp-2 break-words font-medium hover:text-gold hover:underline">{b.title}</Link>
                 ) : (
-                  <p className="truncate font-medium">{b.title} <span className="text-xs font-normal text-muted-foreground">(listing deleted)</span></p>
+                  <p className="line-clamp-2 break-words font-medium">{b.title} <span className="text-xs font-normal text-muted-foreground">(listing deleted)</span></p>
                 )}
                 <p className="text-sm text-muted-foreground">
                   {b.userId ? <Link to={`/admin/users/${encodeURIComponent(b.userId)}`} className="text-foreground hover:text-gold hover:underline">{b.name}</Link> : b.name}, {b.type === "item" ? `${b.qty} ordered` : `${b.qty} ${b.qty === 1 ? "person" : "people"}`}
@@ -119,14 +119,14 @@ export default function Bookings() {
                 </p>
                 {b.note && <p className="break-words text-sm text-muted-foreground">{b.fulfilment === "delivery" ? "Deliver to" : "Note"}: {b.note}</p>}
               </div>
-              <span className="text-sm text-muted-foreground">{fmtDay(b.at)}</span>
+              <span className="text-sm text-muted-foreground max-sm:ml-auto">{fmtDay(b.at)}</span>
               {b.cancelledAt ? (
-                <Badge className="bg-destructive/20 text-red-700 dark:text-red-300 hover:bg-destructive/20">Cancelled</Badge>
+                <Badge className="bg-destructive/20 text-red-700 dark:text-red-300 hover:bg-destructive/20 max-sm:order-2">Cancelled</Badge>
               ) : (
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-destructive/60 text-red-700 dark:text-red-300 hover:bg-destructive/15"
+                  className="border-destructive/60 text-red-700 dark:text-red-300 hover:bg-destructive/15 max-sm:order-2 max-sm:w-full"
                   onClick={() =>
                     confirm({
                       title: `Cancel booking ${b.code}?`,
@@ -137,6 +137,7 @@ export default function Bookings() {
                         </>
                       ),
                       confirmLabel: "Cancel booking",
+                      cancelLabel: "Keep booking",
                       destructive: true,
                       success: `Booking ${b.code} cancelled`,
                       onConfirm: () => adminCancelBooking(b.id),

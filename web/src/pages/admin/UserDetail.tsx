@@ -207,8 +207,8 @@ export default function UserDetail() {
                 {bookings.data.map((b) => (
                   <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-sm">
                     <span className="font-mono font-semibold text-gold">{b.code}</span>
-                    <span className="min-w-0 flex-1 truncate">{b.title}</span>
-                    <span className="text-muted-foreground">{fmtDay(b.at)}{b.total ? `, ${fmtRwf(b.total)}` : ""}</span>
+                    <span className="line-clamp-2 min-w-0 flex-1 break-words max-sm:order-last max-sm:basis-full">{b.title}</span>
+                    <span className="text-muted-foreground max-sm:ml-auto">{fmtDay(b.at)}{b.total ? `, ${fmtRwf(b.total)}` : ""}</span>
                     {b.cancelledAt && <span className="text-red-700 dark:text-red-300">Cancelled</span>}
                   </li>
                 ))}
@@ -216,7 +216,7 @@ export default function UserDetail() {
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">No bookings.</p>
             )}
-            <Link to="/admin/bookings" className="mt-2 inline-block text-sm font-medium text-gold hover:underline">All bookings</Link>
+            <Link to="/admin/bookings" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-gold hover:underline">All bookings</Link>
           </section>
         </div>
 

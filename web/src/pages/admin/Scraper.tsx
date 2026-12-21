@@ -23,8 +23,8 @@ import { AdminPage } from "./AdminShell";
 
 const STATUS: Record<ScrapeRunStatus, { label: string; cls: string }> = {
   queued: { label: "Waiting to start", cls: "bg-amber-400/20 text-amber-800 dark:text-amber-200" },
-  running: { label: "Running", cls: "bg-primary/30 text-sky-800 dark:text-sky-200" },
-  ok: { label: "Finished", cls: "bg-success/20 text-emerald-700 dark:text-emerald-300" },
+  running: { label: "Running", cls: "bg-primary/15 text-primary dark:bg-primary/30 dark:text-foreground" },
+  ok: { label: "Finished", cls: "bg-success/15 text-primary dark:bg-success/30 dark:text-foreground" },
   failed: { label: "Failed", cls: "bg-destructive/25 text-red-800 dark:text-red-200" },
   cancelled: { label: "Cancelled", cls: "bg-secondary text-muted-foreground" },
 };
@@ -133,6 +133,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
                     title: "Cancel this run?",
                     body: <p>It hasn't started yet, so nothing has been read. You can start another one any time.</p>,
                     confirmLabel: "Cancel run",
+                    cancelLabel: "Keep running",
                     destructive: true,
                     success: "Run cancelled",
                     onConfirm: () => scraperCancelRun(active.id),
@@ -193,7 +194,7 @@ function RunControls({ canRun, sources, active }: { canRun: boolean; sources: Sc
               value={pick}
               onChange={(e) => setPick(e.target.value)}
               disabled={!canRun}
-              className="mt-1.5 h-11 md:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
+              className="mt-1.5 h-11 lg:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
             >
               <option value="">All enabled sources ({enabled.length})</option>
               {enabled.map((s) => <option key={s.id} value={s.id}>{s.name} ({host(s.url)})</option>)}
@@ -306,7 +307,7 @@ function Settings({ canRun, state }: { canRun: boolean; state: { data: ScrapeSet
               >
                 <div>
                   <Label htmlFor={`${id}-prov`} className="text-xs">Provider</Label>
-                  <select id={`${id}-prov`} value={provider} onChange={(e) => setProvider(e.target.value)} className="mt-1 h-11 md:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  <select id={`${id}-prov`} value={provider} onChange={(e) => setProvider(e.target.value)} className="mt-1 h-11 lg:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                     {PROVIDERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 </div>
@@ -397,7 +398,7 @@ function Sources({ canRun, state }: { canRun: boolean; state: { data: ScrapeSour
                   <Badge variant="secondary">{KINDS.find(([k]) => k === s.kind)?.[1] ?? s.kind}</Badge>
                   {s.followLinks > 0 && <span className="text-xs text-muted-foreground">follows up to {s.followLinks} links</span>}
                 </p>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="block truncate text-sm text-gold hover:underline">{s.url.replace(/^https?:\/\/(www\.)?/, "")}</a>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="block truncate py-1.5 text-sm text-gold hover:underline">{s.url.replace(/^https?:\/\/(www\.)?/, "")}</a>
                 {s.notes && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{s.notes}</p>}
               </div>
               <div className="flex flex-col gap-2 md:items-end">
@@ -513,7 +514,7 @@ function SourceDialog({ source, onClose, existing }: { source: ScrapeSource | "n
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor={`${id}-k`}>What it lists</Label>
-                <select id={`${id}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ScrapeKind })} className="mt-1.5 h-11 md:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                <select id={`${id}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ScrapeKind })} className="mt-1.5 h-11 lg:h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                   {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select>
               </div>

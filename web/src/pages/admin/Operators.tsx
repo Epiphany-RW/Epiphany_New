@@ -47,7 +47,7 @@ export default function Operators() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {o.kinds.map((k) => <Badge key={k} variant="secondary">{TYPES[k].plural}</Badge>)}
-                      {o.whatsapp && <Badge className="bg-whatsapp/20 text-emerald-700 dark:text-emerald-300 hover:bg-whatsapp/20">WhatsApp</Badge>}
+                      {o.whatsapp && <Badge className="bg-whatsapp/15 text-emerald-800 dark:text-emerald-300 hover:bg-whatsapp/20">WhatsApp</Badge>}
                       {o.merchantCode && <Badge className="bg-gold/20 text-gold hover:bg-gold/20">MoMo {o.merchantCode}</Badge>}
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">{fmtPhone(o.phone)}. Operator since {fmtDay(o.since)}. {u.listingCount} listing{u.listingCount === 1 ? "" : "s"}.</p>

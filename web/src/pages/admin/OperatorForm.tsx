@@ -55,7 +55,7 @@ export function OperatorForm({ userId, operator, onDone }: { userId: string; ope
           {TYPE_ORDER.map((k) => {
             const on = kinds.includes(k);
             return (
-              <label key={k} className={cn("flex min-h-10 cursor-pointer items-center rounded-lg border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold", on ? "border-gold bg-gold/10" : "border-border text-muted-foreground")}>
+              <label key={k} className={cn("flex min-h-11 cursor-pointer items-center rounded-lg border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold", on ? "border-gold bg-gold/10" : "border-border text-muted-foreground")}>
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => setKinds((ks) => (on ? ks.filter((x) => x !== k) : [...ks, k]))} />
                 {TYPES[k].plural}
               </label>
