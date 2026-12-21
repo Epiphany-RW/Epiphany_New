@@ -42,6 +42,8 @@ export default function Login() {
   const next = safeNext(params.get("next"));
   // "Sign in to continue" only when an action (book, save, post) sent them here.
   const fromAction = !!next && (/[?&](book|save)=1$/.test(next) || next.startsWith("/post") || next.startsWith("/account") || next.startsWith("/home"));
+  // Opening a listing's full details needs an account; browsing the cards doesn't.
+  const fromListing = !!next && next.startsWith("/listing/");
   // The admin site only signs existing admins in: no sign-up, no Google.
   const [mode, setMode] = useState(!__ADMIN_SITE__ && params.get("mode") === "signup" ? "signup" : "signin");
   const HOME = __ADMIN_SITE__ ? "/admin" : "/home";
@@ -136,10 +138,12 @@ export default function Login() {
 
           <div className="mx-auto w-full max-w-md">
             <h1 className="sr-only">{mode === "signup" ? "Create an account" : "Sign in"}</h1>
-            {next && fromAction && (
+            {next && (fromAction || fromListing) && (
               <p className="mb-4 flex gap-2 rounded-xl bg-background/40 p-3 text-sm text-white backdrop-blur" role="note">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-                Sign in to continue. You'll go straight back to where you were.
+                {fromListing && !fromAction
+                  ? "Sign in or create a free account to see the full details. You'll go straight back to it."
+                  : "Sign in to continue. You'll go straight back to where you were."}
               </p>
             )}
             <div className="rounded-2xl border border-border bg-card p-6 shadow-2xl md:p-8">
