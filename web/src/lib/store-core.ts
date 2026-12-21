@@ -5,6 +5,7 @@
  */
 import { eventEndMs } from "./format";
 import type {
+  SiteAnalytics,
   AdminBooking, AdminListingStatus, AdminStats, AdminUser, Booking, DeviceKind, GeoPoint, HomeSection, Listing, ListingBreakdown, ListingDay,
   ListingEventKind, ListingPerson, ListingStats, ListingType, ModerationResult, OperatorProfile, OwnerListingStats, Role, ScrapeRun, ScrapeSettings,
   ScrapeSource, SharedTrip, Trip, TripItem, User,
@@ -226,6 +227,8 @@ export interface Backend extends TripStore {
   /** Admins: per listing, between two ISO instants. */
   adminListingStats(fromIso: string, toIso: string): Promise<ListingStats[]>;
   adminListingDaily(id: string, fromIso: string, toIso: string): Promise<ListingDay[]>;
+  /** Admins: the whole site between two ISO instants (0014). */
+  adminSiteAnalytics(fromIso: string, toIso: string): Promise<SiteAnalytics>;
   adminListingBreakdown(id: string, fromIso: string, toIso: string): Promise<ListingBreakdown>;
   adminListingPeople(id: string, fromIso: string, toIso: string): Promise<ListingPerson[]>;
   /** Operators: views and clicks on their own listings (counts only). */

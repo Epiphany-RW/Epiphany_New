@@ -660,6 +660,49 @@ export const localBackend: Backend = {
     return days;
   },
 
+  async adminSiteAnalytics(fromIso, toIso) {
+    requireAdmin();
+    const ev = inRange(fromIso, toIso);
+    const a = +new Date(fromIso), b = +new Date(toIso);
+    const within = (at: string) => +new Date(at) >= a && +new Date(at) < b;
+    const bookings = load<Booking[]>(K.bookings, []).filter((x) => !x.cancelledAt && within(x.at));
+    const signups = allUsers().filter((u) => u.createdAt && within(u.createdAt));
+    const sessions = (list: EventRow[]) => new Set(list.map((e) => e.sessionId)).size;
+    const firstSeen = new Map<string, number>();
+    for (const e of allEvents()) firstSeen.set(e.sessionId, Math.min(firstSeen.get(e.sessionId) ?? Infinity, +new Date(e.at)));
+    const count = <T extends string>(rows: [T, string][]) => {
+      const m = new Map<T, Set<string>>();
+      for (const [k, s] of rows) m.set(k, (m.get(k) ?? new Set()).add(s));
+      return [...m].map(([key, s]) => ({ key, count: s.size })).sort((x, y) => y.count - x.count);
+    };
+    const daily = [];
+    const last = kigaliDate(b - 1);
+    for (let d = kigaliDate(fromIso); d <= last; d = kigaliDate(Date.parse(d + "T12:00:00+02:00") + 864e5)) {
+      const on = ev.filter((e) => kigaliDate(e.at) === d);
+      daily.push({
+        day: d, views: on.filter((e) => e.kind === "view").length, visitors: sessions(on), clicks: on.filter((e) => e.kind !== "view").length,
+        bookings: bookings.filter((x) => kigaliDate(x.at) === d).length, signups: signups.filter((u) => kigaliDate(u.createdAt) === d).length,
+      });
+    }
+    const kinds = new Map<ListingEventKind, number>();
+    for (const e of ev) kinds.set(e.kind, (kinds.get(e.kind) ?? 0) + 1);
+    const ids = new Set(ev.map((e) => e.sessionId));
+    return {
+      totals: {
+        views: ev.filter((e) => e.kind === "view").length, visitors: ids.size,
+        newVisitors: [...ids].filter((s) => (firstSeen.get(s) ?? 0) >= a).length,
+        signedIn: new Set(ev.filter((e) => e.userId).map((e) => e.userId)).size,
+        clicks: ev.filter((e) => e.kind !== "view").length, clickers: sessions(ev.filter((e) => e.kind !== "view")),
+        bookClicks: ev.filter((e) => e.kind === "book_click").length, bookClickers: sessions(ev.filter((e) => e.kind === "book_click")),
+        bookings: bookings.length, signups: signups.length, listingsSeen: new Set(ev.filter((e) => e.kind === "view").map((e) => e.listingId)).size,
+      },
+      daily,
+      referrers: count(ev.map((e) => [e.referrer || "direct", e.sessionId])),
+      devices: count(ev.map((e) => [e.device, e.sessionId])),
+      kinds: [...kinds].map(([key, n]) => ({ key, count: n })).sort((x, y) => y.count - x.count),
+    };
+  },
+
   async adminListingBreakdown(id, fromIso, toIso) {
     requireAdmin();
     const ev = inRange(fromIso, toIso).filter((e) => e.listingId === id);

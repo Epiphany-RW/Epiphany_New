@@ -1210,6 +1210,26 @@ export const remoteBackend: Backend = {
       }
     : adminSiteOnly,
 
+  adminSiteAnalytics: __ADMIN_SITE__
+    ? async (fromIso, toIso) => {
+        const { data, error } = await sb().rpc("admin_site_analytics", { from_ts: fromIso, to_ts: toIso });
+        if (error) throw analyticsError(error, "We couldn't load the site numbers. Try again.");
+        const r = (data ?? {}) as { totals?: Record<string, number>; daily?: Record<string, string | number>[]; referrers?: { key: string; count: number }[]; devices?: { key: DeviceKind; count: number }[]; kinds?: { key: ListingEventKind; count: number }[] };
+        const t = r.totals ?? {};
+        return {
+          totals: {
+            views: num(t.views), visitors: num(t.visitors), newVisitors: num(t.new_visitors), signedIn: num(t.signed_in), clicks: num(t.clicks),
+            clickers: num(t.clickers), bookClicks: num(t.book_clicks), bookClickers: num(t.book_clickers), bookings: num(t.bookings),
+            signups: num(t.signups), listingsSeen: num(t.listings_seen),
+          },
+          daily: (r.daily ?? []).map((d) => ({ day: String(d.day).slice(0, 10), views: num(d.views), visitors: num(d.visitors), clicks: num(d.clicks), bookings: num(d.bookings), signups: num(d.signups) })),
+          referrers: (r.referrers ?? []).map((x) => ({ key: x.key, count: num(x.count) })),
+          devices: (r.devices ?? []).map((x) => ({ key: x.key, count: num(x.count) })),
+          kinds: (r.kinds ?? []).map((x) => ({ key: x.key, count: num(x.count) })),
+        };
+      }
+    : adminSiteOnly,
+
   adminListingBreakdown: __ADMIN_SITE__
     ? async (id, fromIso, toIso) => {
         const { data, error } = await sb().rpc("admin_listing_breakdown", { lid: id, from_ts: fromIso, to_ts: toIso });
