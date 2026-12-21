@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarPlus, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -158,11 +158,16 @@ export function useInTrip(listingId: string): boolean {
 export function AddToTripButton({ listing, className, stacked }: { listing: Listing; className?: string; stacked?: boolean }) {
   const [open, setOpen] = useState(false);
   const inTrip = useInTrip(listing.id);
+  const user = useUser();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  // Trip plans need an account: signed out, the button goes to sign-in and back here.
+  const onClick = () => (user ? setOpen(true) : navigate(`/login?next=${encodeURIComponent(pathname + search)}&trip=1`));
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={onClick}
         className={cn(
           stacked
             ? "inline-flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] font-semibold leading-none transition-colors"
