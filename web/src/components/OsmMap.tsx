@@ -265,7 +265,7 @@ export const OsmMap = forwardRef<OsmMapHandle, Props>(function OsmMap(
                 data-map-ui
                 aria-label={`${g.pins.length} listings close together. Zoom in to see them`}
                 onClick={() => fit(pts, Math.min(MAX_Z, z + 4))}
-                className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-navy text-sm font-bold text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+                className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[hsl(217_77%_32%)] text-sm font-bold text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
                 style={{ left: g.x - x0, top: g.y - y0 }}
               >
                 {g.pins.length}
