@@ -16,7 +16,7 @@ export default function AdminLogin() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const raw = safeNext(params.get("next"));
-  const next = raw && raw.startsWith("/admin") ? raw : "/admin";
+  const next = raw && /^\/admin(?:[/?#]|$)/.test(raw) ? raw : "/admin";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);

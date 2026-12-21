@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.app.json --noEmit && vite build",
     "build:admin": "tsc -p tsconfig.app.json --noEmit && vite build --mode admin",
     "lint": "eslint .",
+    "test": "node --test scripts/safe-next.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
