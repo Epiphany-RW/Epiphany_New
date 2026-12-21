@@ -285,6 +285,39 @@ export interface ListingStats {
   conversion: number | null;
 }
 /** Views and clicks on one Kigali day ("YYYY-MM-DD"). */
+/** The whole site over a date range (admins): totals count each visitor once. */
+export interface SiteTotals {
+  views: number;
+  /** Different browsers that viewed or tapped anything. */
+  visitors: number;
+  /** Of those, browsers seen for the first time in this range. */
+  newVisitors: number;
+  signedIn: number;
+  clicks: number;
+  /** Browsers that tapped at least one button. */
+  clickers: number;
+  bookClicks: number;
+  bookClickers: number;
+  bookings: number;
+  signups: number;
+  listingsSeen: number;
+}
+export interface SiteDay {
+  day: string;
+  views: number;
+  visitors: number;
+  clicks: number;
+  bookings: number;
+  signups: number;
+}
+export interface SiteAnalytics {
+  totals: SiteTotals;
+  daily: SiteDay[];
+  referrers: { key: string; count: number }[];
+  devices: { key: DeviceKind; count: number }[];
+  /** Events by kind (view, book_click, share...). */
+  kinds: { key: ListingEventKind; count: number }[];
+}
 export interface ListingDay {
   day: string;
   views: number;

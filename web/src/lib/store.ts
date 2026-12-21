@@ -11,7 +11,7 @@ import { type Backend, StoreError, type TestAccount, type TrackInput, type TripS
 import { localBackend } from "./store-local";
 import { guestTrip, hasGuestTrip } from "./trip-local";
 import type {
-  AdminBooking, AdminStats, AdminUser, Booking, HomeSection, Listing, ListingBreakdown, ListingDay, ListingPerson, ListingStats, OperatorProfile,
+  AdminBooking, AdminStats, AdminUser, Booking, HomeSection, Listing, ListingBreakdown, ListingDay, ListingPerson, SiteAnalytics, ListingStats, OperatorProfile,
   ModerationResult, OwnerListingStats, Role, ScrapeRun, ScrapeSettings, ScrapeSource, SharedTrip, Trip, TripItem, User,
 } from "./types";
 
@@ -145,6 +145,7 @@ export const adminReorderHomeSections = (ids: string[]): Promise<void> => backen
 /** Use track() from lib/analytics.ts, which fills in the session, referrer and device. Never throws. */
 export const trackListingEvent = (e: TrackInput): Promise<void> => (active ? active.trackListingEvent(e) : Promise.resolve());
 export const adminListingStats = (fromIso: string, toIso: string): Promise<ListingStats[]> => backend().adminListingStats(fromIso, toIso);
+export const adminSiteAnalytics = (fromIso: string, toIso: string): Promise<SiteAnalytics> => backend().adminSiteAnalytics(fromIso, toIso);
 export const adminListingDaily = (id: string, fromIso: string, toIso: string): Promise<ListingDay[]> => backend().adminListingDaily(id, fromIso, toIso);
 export const adminListingBreakdown = (id: string, fromIso: string, toIso: string): Promise<ListingBreakdown> => backend().adminListingBreakdown(id, fromIso, toIso);
 export const adminListingPeople = (id: string, fromIso: string, toIso: string): Promise<ListingPerson[]> => backend().adminListingPeople(id, fromIso, toIso);
