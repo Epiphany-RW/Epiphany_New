@@ -43,7 +43,7 @@ export default function MapPage() {
     setSelected(id);
     const l = shown.find((x) => x.id === id);
     if (l) map.current?.flyTo({ lat: l.location.lat, lng: l.location.lng });
-    document.getElementById(`map-row-${id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    document.getElementById(`map-row-${id}`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const nearMe = async () => {
     if (pos) {
@@ -58,10 +58,10 @@ export default function MapPage() {
     // A bottom-nav tab, so no Back row.
     <Layout title="Map" footer={false}>
       <h1 className="sr-only">Map of listings</h1>
-      <div className="flex h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] flex-col md:flex-row lg:h-[calc(100dvh-4rem)]">
+      <div className="flex h-[calc(100dvh-8rem-1px-env(safe-area-inset-bottom))] flex-col md:flex-row lg:h-[calc(100dvh-4rem)]">
         {/* Side panel (desktop) / filter bar (mobile). */}
         <div className="z-10 flex shrink-0 flex-col border-b border-border bg-background md:w-[380px] md:border-b-0 md:border-r">
-          <div className="space-y-3 p-3 md:p-4">
+          <div className="space-y-2 p-3 md:space-y-3 md:p-4">
             <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="What to show">
               {(["all", "event", "place", "item"] as const).map((t) => (
                 <Chip key={t} active={type === t} onClick={() => setType(t)}>{t === "all" ? "All" : TYPES[t].plural}</Chip>
@@ -132,7 +132,7 @@ export default function MapPage() {
           <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-lg bg-background/85 p-2 text-xs backdrop-blur" aria-hidden="true">
             {(["event", "place", "item"] as const).map((t) => (
               <span key={t} className="flex items-center gap-1.5">
-                <span className={cn("h-3 w-3 rounded-full border border-white", t === "event" ? "bg-gold" : t === "place" ? "bg-primary" : "bg-success")} />
+                <span className={cn("h-3 w-3 rounded-full border border-white", t === "event" ? "bg-gold" : t === "place" ? "bg-primary" : "bg-black")} />
                 {TYPES[t].plural}
               </span>
             ))}
@@ -142,15 +142,12 @@ export default function MapPage() {
           {sel && (
             <div className="absolute inset-x-3 bottom-3 z-10 animate-in fade-in-0 slide-in-from-bottom-4 md:left-auto md:right-4 md:w-96">
               <div className="relative rounded-2xl border border-border bg-card p-2 shadow-2xl">
-                <ListingRow l={sel} pos={pos} trip={false} />
-                <div className="mt-2 flex gap-2 px-1 pb-1">
-                  <Button asChild variant="gold" className="flex-1">
-                    <Link to={`/listing/${encodeURIComponent(sel.id)}`}>View details <ChevronRight aria-hidden="true" /></Link>
-                  </Button>
-                  <Button type="button" variant="outline" size="icon" onClick={() => setSelected(null)} aria-label="Close preview">
-                    <X aria-hidden="true" />
-                  </Button>
-                </div>
+                {/* The row itself is the link, so the card stays short and the pin it belongs to stays in view above it. */}
+                <ListingRow l={sel} pos={pos} trip={false} to={`/listing/${encodeURIComponent(sel.id)}`} className="border-transparent bg-transparent p-1 pr-11 hover:border-transparent" />
+                <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1 z-10 text-muted-foreground" onClick={() => setSelected(null)} aria-label="Close preview">
+                  <X aria-hidden="true" />
+                </Button>
+                <ChevronRight className="pointer-events-none absolute bottom-4 right-4 h-5 w-5 text-gold" aria-hidden="true" />
               </div>
             </div>
           )}

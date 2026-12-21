@@ -37,10 +37,12 @@ interface Props {
   left?: number | null;
   /** Called when the person presses the book button (analytics). */
   onSubmitAttempt?: () => void;
+  /** Called once the booking is made and its code is showing. */
+  onBooked?: () => void;
 }
 
 /** The register / plan / order form, then the confirmation with code, MoMo and WhatsApp. */
-export function BookingPanel({ listing: l, user, onClose, left, onSubmitAttempt }: Props) {
+export function BookingPanel({ listing: l, user, onClose, left, onSubmitAttempt, onBooked }: Props) {
   const id = useId();
   const [name, setName] = useState(user.name);
   const [qty, setQty] = useState(1);
@@ -72,6 +74,7 @@ export function BookingPanel({ listing: l, user, onClose, left, onSubmitAttempt 
         day: day || null, fulfilment, note: note.trim(), total: unit ? total : null,
       });
       setDone(b);
+      onBooked?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "That didn't save. Try again.");
     } finally {
@@ -112,7 +115,7 @@ export function BookingPanel({ listing: l, user, onClose, left, onSubmitAttempt 
             Total <strong className="text-foreground">{fmtRwf(done.total)}</strong>, paid to {op?.name ?? "the organiser"} directly. Epiphany never takes your money.
           </p>
         ) : null}
-        <div className="grid gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {done.total && op?.merchantCode ? (
             <>
               <Button asChild variant="gold" size="lg">
@@ -121,14 +124,15 @@ export function BookingPanel({ listing: l, user, onClose, left, onSubmitAttempt 
                 </a>
               </Button>
               <p className="-mt-1 text-center text-xs text-muted-foreground">
-                Dials *182*8*1*{op.merchantCode}# (MoMo Pay, merchant code {op.merchantCode}). Enter the amount when asked.
+                Dials <span className="whitespace-nowrap">*182*8*1*{op.merchantCode}#</span> (MoMo Pay, merchant code {op.merchantCode}). Enter the amount when asked.
               </p>
             </>
           ) : null}
           {op?.whatsapp && (
-            <Button asChild variant="whatsapp" size="lg">
+            <Button asChild variant="whatsapp" size="lg" className="h-auto min-h-12 whitespace-normal py-2 text-center">
               <a href={waUrl(op.whatsapp, `Hi, I've ${t.done} "${l.title}" on Epiphany. My code is ${done.code}.`)} target="_blank" rel="noopener noreferrer" onClick={() => track(l.id, "contact")}>
-                <MessageCircle aria-hidden="true" /> Message {op.name} on WhatsApp
+                <MessageCircle aria-hidden="true" />
+                <span className="min-w-0 break-words">Message {op.name} on WhatsApp</span>
               </a>
             </Button>
           )}
@@ -181,7 +185,7 @@ export function BookingPanel({ listing: l, user, onClose, left, onSubmitAttempt 
           <legend className="text-sm font-medium">How do you want it?</legend>
           <div className="grid grid-cols-2 gap-2">
             {(["pickup", "delivery"] as const).map((f) => (
-              <label key={f} className={cn("flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold", fulfilment === f ? "border-gold bg-gold/10 text-foreground" : "border-border text-muted-foreground")}>
+              <label key={f} className={cn("flex cursor-pointer items-center min-h-11 justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold", fulfilment === f ? "border-gold bg-gold/10 text-foreground" : "border-border text-muted-foreground")}>
                 <input type="radio" name={`${id}-f`} value={f} checked={fulfilment === f} onChange={() => setFulfilment(f)} className="sr-only" />
                 {f === "pickup" ? "Pick up" : "Delivery"}
               </label>

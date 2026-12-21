@@ -652,7 +652,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
   const resolved = (f: Fix) => !liveCheck.fixes.some((x) => x.text === f.text);
 
   return (
-    <Frame title={listingId ? "Edit listing" : admin ? "New listing" : "Post a listing"} back={admin ? "/admin/listings" : "/account"} hideBottomNav bottomPad="pb-28 md:pb-0" footer="desktop">
+    <Frame title={listingId ? "Edit listing" : admin ? "New listing" : "Post a listing"} back={admin ? "/admin/listings" : "/account"} hideBottomNav bottomPad="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0" footer="desktop">
       {dialog}
       <div ref={topRef} className="scroll-mt-16" />
       <PageHeader
@@ -663,7 +663,8 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
             ? orig
               ? `Admin edit. ${orig.operator ? `Run by ${orig.operator.name}` : orig.source === "scraped" ? `From ${orig.sourceName || "the scraper"}` : "Added by Epiphany"}${orig.status === "pending" ? ", waiting for review" : ""}${wasRemoved ? ", taken down" : ""}. It goes live when it passes the automatic check.`
               : "Added by Epiphany. It goes live when it passes the automatic check."
-            : `Posting as ${user.operator!.business}. Free. It's usually live within a minute; some wait for a quick review.`
+            // On phones the note shows once, on the first step, so later steps start higher up.
+            : <span className={cn(step > 0 && "max-md:hidden")}>{`Posting as ${user.operator!.business}. Free. It's usually live within a minute; some wait for a quick review.`}</span>
         }
       >
         {/* Stepper: a real sequence, so it is numbered. */}
@@ -679,7 +680,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
                     disabled={!reachable}
                     aria-current={i === step ? "step" : undefined}
                     className={cn(
-                      "flex w-full items-center gap-2 border-t-2 pt-2 text-left text-sm transition-colors disabled:cursor-not-allowed",
+                      "flex min-h-11 w-full items-center gap-2 border-t-2 pt-2 text-left text-sm transition-colors disabled:cursor-not-allowed",
                       i === step ? "border-gold font-semibold text-white" : i < step ? "border-white/60 text-white/85" : "border-white/20 text-white/60",
                     )}
                   >
@@ -723,7 +724,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
                         {ok && <span className="sr-only"> (fixed)</span>}
                       </span>
                       {!ok && step !== idx && (
-                        <button type="button" onClick={() => go(idx)} className="shrink-0 font-medium text-gold hover:underline">
+                        <button type="button" onClick={() => go(idx)} className="-my-3 min-h-11 shrink-0 font-medium text-gold hover:underline">
                           Fix in {STEPS[idx].label}
                         </button>
                       )}
@@ -812,7 +813,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
                           <label
                             key={c}
                             className={cn(
-                              "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold",
+                              "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold",
                               on ? "border-gold bg-gold text-gold-foreground" : "border-border hover:border-muted-foreground",
                             )}
                           >
@@ -975,7 +976,7 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
                     <p className="text-xs text-muted-foreground">Typical spend or entry per person.</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {PRICE_RANGES.map((r) => (
-                        <label key={r} className={cn("inline-flex h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold", draft.priceRange === r ? "border-gold bg-gold text-gold-foreground" : "border-border hover:border-muted-foreground")}>
+                        <label key={r} className={cn("inline-flex h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold", draft.priceRange === r ? "border-gold bg-gold text-gold-foreground" : "border-border hover:border-muted-foreground")}>
                           <input type="radio" name="pr" className="sr-only" checked={draft.priceRange === r} onChange={() => set("priceRange", r)} />
                           {r}
                         </label>
@@ -1033,10 +1034,10 @@ export function PostWizard({ user, admin }: { user: User; admin?: { editId: stri
                                ["details", "Delivery", [draft.pickup && "Pick up", draft.delivery && "Delivery"].filter(Boolean).join(" or ") || "Not set"]]),
                       ] as [FixStep, string, string][]
                     ).map(([s, k, v]) => (
-                      <div key={k} className="flex items-center gap-3 px-4 py-3 text-sm">
-                        <dt className="w-24 shrink-0 text-muted-foreground">{k}</dt>
-                        <dd className="min-w-0 flex-1 truncate">{v}</dd>
-                        <button type="button" onClick={() => go(STEPS.findIndex((x) => x.id === s))} className="shrink-0 rounded p-1 text-muted-foreground hover:text-gold" aria-label={`Edit ${k.toLowerCase()}`}>
+                      <div key={k} className="flex items-center gap-2 px-3 sm:gap-3 sm:px-4 py-3 text-sm">
+                        <dt className="w-[4.5rem] sm:w-24 shrink-0 text-muted-foreground">{k}</dt>
+                        <dd className="line-clamp-2 min-w-0 flex-1 break-words">{v}</dd>
+                        <button type="button" onClick={() => go(STEPS.findIndex((x) => x.id === s))} className="-my-3 -mr-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-gold" aria-label={`Edit ${k.toLowerCase()}`}>
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>

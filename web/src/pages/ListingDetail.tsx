@@ -30,7 +30,7 @@ function Fact({ icon: Icon, main, sub }: { icon: typeof Clock; main: ReactNode; 
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
       <div className="min-w-0 pt-0.5">
-        <p className="font-medium leading-tight">{main}</p>
+        <p className="break-words font-medium leading-tight">{main}</p>
         {sub && <p className="mt-0.5 text-sm text-muted-foreground">{sub}</p>}
       </div>
     </li>
@@ -64,6 +64,8 @@ export default function ListingDetail() {
   // Places or items already booked (0011), for "Only N left" and "Sold out".
   const taken = useStoreQuery(() => bookedCount(id), [id]);
   const [sheet, setSheet] = useState(false);
+  /** The booking form in the sheet is done and shows the code. */
+  const [booked, setBooked] = useState(false);
   const [saving, setSaving] = useState(false);
   const autoSaved = useRef(false);
   const viewed = useRef<string | null>(null);
@@ -140,7 +142,7 @@ export default function ListingDetail() {
 
   if (loading) {
     return (
-      <Layout back="/explore" hideBottomNav bottomPad="pb-24 lg:pb-0">
+      <Layout back="/explore" hideBottomNav bottomPad="pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
         <div className="container py-6" aria-busy="true">
           <div className="aspect-[16/9] animate-pulse rounded-2xl bg-muted lg:w-2/3" />
           <div className="mt-6 h-8 w-2/3 animate-pulse rounded bg-muted" />
@@ -154,7 +156,7 @@ export default function ListingDetail() {
     return (
       <Layout back="/explore" title="Listing not found">
         <div className="container py-16">
-          <EmptyState icon={AlertTriangle} title="This listing isn't available" action={<Button asChild variant="gold"><Link to="/explore">Explore what's on</Link></Button>}>
+          <EmptyState level={1} icon={AlertTriangle} title="This listing isn't available" action={<Button asChild variant="gold"><Link to="/explore">Explore what's on</Link></Button>}>
             It may have ended or been taken down.
           </EmptyState>
         </div>
@@ -212,10 +214,18 @@ export default function ListingDetail() {
     }
   };
 
+  // The phone bar keeps the price on one line: "per ticket" is already in the facts above it.
   const summary = (
-    <div>
-      <p className="text-xl font-bold">{l.type === "place" && !l.priceRange && !free ? "Plan your visit" : priceText(l)}</p>
-      <p className="text-sm text-muted-foreground">
+    <div className="min-w-0">
+      <p className="text-lg font-bold leading-tight sm:text-xl">
+        {l.type === "place" && !l.priceRange && !free ? "Plan your visit" : (
+          <>
+            {priceText(l).replace(/ per ticket$/, "")}
+            {/ per ticket$/.test(priceText(l)) && <span className="max-lg:hidden"> per ticket</span>}
+          </>
+        )}
+      </p>
+      <p className="text-sm text-muted-foreground max-lg:truncate">
         {l.type === "event" && l.date ? (multi || l.endsAt ? fmtWhen(l) : `${fmtLongDay(l.date)}, ${fmtStart(l.date)}`) : l.type === "place" ? "Pick a day and how many people" : l.stock ? `${l.stock} in stock` : t.label}
       </p>
     </div>
@@ -225,7 +235,7 @@ export default function ListingDetail() {
   const onOfficial = () => track(l.id, "official_link");
 
   return (
-    <Layout title={l.title} back={`/explore?type=${l.type}`} hideBottomNav bottomPad="pb-28 lg:pb-0">
+    <Layout title={l.title} back={`/explore?type=${l.type}`} hideBottomNav bottomPad="pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
       {dialog}
       {live && <AddToTripDialog listing={l} open={tripOpen} onOpenChange={setTripOpen} />}
       {!live && (
@@ -296,7 +306,8 @@ export default function ListingDetail() {
                   </div>
                 )}
               </div>
-              <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-4xl">{l.title}</h1>
+              {/* A long name steps down a size on phones, so the photo, name and buttons still share the first screen. */}
+              <h1 className={cn("mt-3 break-words font-bold leading-tight tracking-tight md:text-4xl", l.title.length > 60 ? "text-2xl" : "text-[1.75rem]")}>{l.title}</h1>
               <div className={cn("mt-4 grid gap-2 sm:max-w-sm", live ? "grid-cols-2" : "grid-cols-1")}>
                 {live && (
                   <Button type="button" variant="outline" onClick={() => setTripOpen(true)}>
@@ -501,14 +512,14 @@ export default function ListingDetail() {
         )}
       </div>
       {user && bookable && (
-        <Sheet open={sheet} onOpenChange={setSheet}>
-          <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto rounded-t-2xl border-border bg-card pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <Sheet open={sheet} onOpenChange={(o) => { setSheet(o); if (!o) setBooked(false); }}>
+          <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-border bg-card pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <SheetHeader className="mb-4 text-left">
               <SheetTitle>{label}</SheetTitle>
               <SheetDescription className="line-clamp-1">{l.title}</SheetDescription>
             </SheetHeader>
-            {fewLeft && <p className="mb-3 text-sm font-medium text-gold">Only {left} left</p>}
-            <BookingPanel listing={l} user={user} left={left} onClose={() => setSheet(false)} />
+            {fewLeft && !booked && <p className="mb-3 text-sm font-medium text-gold">Only {left} left</p>}
+            <BookingPanel listing={l} user={user} left={left} onBooked={() => setBooked(true)} onClose={() => setSheet(false)} />
           </SheetContent>
         </Sheet>
       )}

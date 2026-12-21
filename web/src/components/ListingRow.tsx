@@ -22,15 +22,15 @@ export function ListingRow({ l, pos, to, onSelect, active, trip = true, classNam
   const stretch = "text-left font-semibold leading-snug after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-gold";
   return (
     <div className={cn("relative flex gap-3 rounded-xl border p-2.5 transition-colors", active ? "border-gold bg-gold/10" : "border-border bg-card hover:border-primary/60", className)}>
-      <ListingImage listing={l} className="h-[88px] w-[88px] shrink-0 rounded-lg" sizes="88px" alt="" />
+      <ListingImage listing={l} className="h-[88px] w-[88px] shrink-0 rounded-lg max-[359px]:h-[72px] max-[359px]:w-[72px]" sizes="88px" alt="" />
       <div className="min-w-0 flex-1 py-0.5">
         <p className="flex items-center gap-1 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" /><span className="truncate">{l.category}</span></p>
         {to ? (
-          <Link to={to} className={cn("line-clamp-2", stretch)}>{l.title}</Link>
+          <Link to={to} className={cn("line-clamp-2 break-words", stretch)}>{l.title}</Link>
         ) : onSelect ? (
-          <button type="button" onClick={onSelect} aria-pressed={!!active} className={cn("line-clamp-2 w-full", stretch)}>{l.title}</button>
+          <button type="button" onClick={onSelect} aria-pressed={!!active} className={cn("line-clamp-2 w-full break-words", stretch)}>{l.title}</button>
         ) : (
-          <p className="line-clamp-2 font-semibold leading-snug">{l.title}</p>
+          <p className="line-clamp-2 break-words font-semibold leading-snug">{l.title}</p>
         )}
         <p className="truncate text-sm text-muted-foreground">
           {l.type === "event" && l.date ? `${l.endsAt ? fmtWhen(l) : fmtDay(l.date)}, ` : ""}

@@ -61,7 +61,8 @@ const CLUSTER_PX = 40;
 const PIN_STYLE: Record<ListingType, string> = {
   event: "bg-gold text-gold-foreground",
   place: "bg-primary text-primary-foreground",
-  item: "bg-success text-success-foreground",
+  // Black, not the "success" blue: that is the same blue as places. The map is light in both themes.
+  item: "bg-black text-white",
 };
 const PIN_ICON = { event: Ticket, place: MapPin, item: ShoppingBag };
 

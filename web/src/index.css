@@ -137,6 +137,31 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+  /* A hint that doesn't fit ends in "...", not halfway through a letter. */
+  input::placeholder {
+    text-overflow: ellipsis;
+  }
+  input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
+  /* The date and time icon sits at the right edge, where every other field has its icon. */
+  input::-webkit-calendar-picker-indicator {
+    margin-left: auto;
+  }
+}
+
+/* iPhone date and time fields: the native look ignores the field's width and centres the value. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
+  }
 }
 
 @layer utilities {
@@ -153,9 +178,9 @@
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }
-  /* Space so the fixed mobile bottom nav never covers content. */
+  /* Space so the fixed mobile bottom nav (4rem and its line) never covers content. */
   .pb-nav {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
   }
   @media (min-width: 1024px) {
     .pb-nav {
@@ -196,6 +221,46 @@
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* Touch screens have no hover, so a press has to show some other way: buttons
+   and cards dim while the finger is down. */
+@media (hover: none) {
+  :is(a, button, [role="option"]):active {
+    opacity: 0.75;
+  }
+}
+
+/* Toasts: our font and colours (the library's own styles win over utility
+   classes), a button big enough for a thumb, and clear of the notch. */
+html [data-sonner-toaster] {
+  font-family: inherit;
+  --border-radius: 0.75rem;
+}
+@media (max-width: 600px) {
+  html [data-sonner-toaster][data-y-position="top"] {
+    top: calc(env(safe-area-inset-top) + 10px);
+  }
+}
+html [data-sonner-toast][data-styled="true"] {
+  font-size: 14px;
+  gap: 10px;
+  padding: 12px 14px;
+}
+html [data-sonner-toast][data-styled="true"] [data-button] {
+  height: 36px;
+  position: relative;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: hsl(var(--gold));
+  color: hsl(var(--gold-foreground));
+}
+html [data-sonner-toast][data-styled="true"] [data-button]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 
 /* The hero panel flies into its card in the row below as it scrolls off the top.

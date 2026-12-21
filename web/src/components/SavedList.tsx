@@ -34,16 +34,16 @@ export function SavedList({ items, userId, className }: { items: Listing[]; user
       {items.map((l) => {
         const route = directionsUrl(l);
         return (
-          <li key={l.id} className="flex min-w-0 items-center gap-1 rounded-xl border border-border bg-card p-3 sm:gap-3 hover:border-primary/60">
+          <li key={l.id} className="flex min-w-0 items-center gap-1 rounded-xl border border-border bg-card p-3 pr-1 sm:gap-3 sm:pr-3 hover:border-primary/60">
             <Link to={`/listing/${encodeURIComponent(l.id)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-              <ListingImage listing={l} className="h-14 w-16 shrink-0 rounded-lg" alt="" sizes="64px" />
+              <ListingImage listing={l} className="h-14 w-16 shrink-0 rounded-lg max-[359px]:h-12 max-[359px]:w-12" alt="" sizes="64px" />
               <span className="min-w-0">
-                <span className="line-clamp-2 break-words font-semibold leading-snug">{l.title}</span>
+                <span className="line-clamp-2 break-words font-semibold leading-snug max-[359px]:line-clamp-3">{l.title}</span>
                 {l.location?.name && <span className="block truncate text-sm text-muted-foreground">{l.location.name}</span>}
               </span>
             </Link>
             {route && (
-              <Button asChild variant="ghost" size="icon" className="shrink-0 text-gold hover:text-gold">
+              <Button asChild variant="ghost" size="icon" className="-mr-1 shrink-0 text-gold hover:text-gold sm:mr-0">
                 <a href={route} target="_blank" rel="noopener noreferrer" onClick={() => track(l.id, "directions")} aria-label={`Directions to ${l.title}`}>
                   <Navigation aria-hidden="true" />
                 </a>

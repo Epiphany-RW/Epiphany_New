@@ -2,13 +2,18 @@ import type { Config } from "tailwindcss";
 import defaultTheme from "tailwindcss/defaultTheme";
 import animate from "tailwindcss-animate";
 
+const SIDES = "env(safe-area-inset-left), env(safe-area-inset-right)";
+
 export default {
   darkMode: ["class"],
+  // Hover styles only where there is a real pointer. On a phone they stick after a tap.
+  future: { hoverOnlyWhenSupported: true },
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     container: {
       center: true,
-      padding: { DEFAULT: "1rem", sm: "1.5rem", lg: "2rem" },
+      // The env() part: a phone on its side keeps text clear of the camera cut-out.
+      padding: { DEFAULT: `max(1rem, ${SIDES})`, sm: `max(1.5rem, ${SIDES})`, lg: `max(2rem, ${SIDES})` },
       screens: { "2xl": "1280px" },
     },
     extend: {

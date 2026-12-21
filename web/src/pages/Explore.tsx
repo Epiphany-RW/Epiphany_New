@@ -13,6 +13,7 @@ import { CATEGORIES, CATEGORY_ICON, TYPES } from "@/lib/constants";
 import { eventEndMs, kigaliIso, kigaliParts, km, todayKigali } from "@/lib/format";
 import { searchListings } from "@/lib/search";
 import { listListings } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import type { Listing, ListingType } from "@/lib/types";
 
 type When = "today" | "weekend" | "week";
@@ -154,8 +155,10 @@ export default function Explore() {
         {posError && <p className="mt-2 text-sm text-white" role="alert">{posError}</p>}
       </PageHeader>
 
-      <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <div className="container space-y-2 py-3">
+      {/* The kinds stay on screen while scrolling; categories scroll away, so on a
+          phone the list keeps most of the screen. On a phone held sideways neither stays. */}
+      <div className={cn("sticky top-16 z-30 bg-background/95 backdrop-blur [@media(max-height:500px)]:static", (type === "all" || typeEmpty) && "border-b border-border")}>
+        <div className="container py-2.5">
           <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="What to show">
             {(["all", "event", "place", "item"] as const).map((t) => (
               <Chip key={t} active={type === t} onClick={() => set({ type: t === "all" ? null : t, cat: null, when: null })}>
@@ -168,7 +171,11 @@ export default function Explore() {
                 <Chip key={v} active={when === v} onClick={() => set({ when: when === v ? null : v })}>{label}</Chip>
               ))}
           </div>
-          {type !== "all" && !typeEmpty && (
+        </div>
+      </div>
+      {type !== "all" && !typeEmpty && (
+        <div className="border-b border-border pb-3">
+          <div className="container">
             <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Category">
               {CATEGORIES[type].map((c) => {
                 const Icon = CATEGORY_ICON[c];
@@ -180,9 +187,9 @@ export default function Explore() {
                 );
               })}
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="container py-6 md:py-8">
         {loading ? (
@@ -220,6 +227,7 @@ export default function Explore() {
               )
             ) : (
               <EmptyState
+                level={2}
                 icon={EmptyIcon}
                 title={
                   filtersOn

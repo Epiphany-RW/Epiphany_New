@@ -9,6 +9,8 @@ export interface ConfirmOptions {
   /** What will happen, in plain words. */
   body: ReactNode;
   confirmLabel: string;
+  /** The way out. Say what is kept when the action is itself a "Cancel". */
+  cancelLabel?: string;
   /** Red confirm button for things that delete or remove. */
   destructive?: boolean;
   /** Runs on confirm. Throw to keep the dialog open and show the error. */
@@ -59,7 +61,7 @@ export function useConfirm() {
             </DialogHeader>
             {error && <p className="rounded-lg bg-destructive/15 px-3 py-2 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
             <DialogFooter className="gap-2 sm:gap-0">
-              <Button type="button" variant="outline" onClick={() => setOpts(null)} disabled={busy}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setOpts(null)} disabled={busy}>{opts.cancelLabel ?? "Cancel"}</Button>
               <Button type="button" variant={opts.destructive ? "destructive" : "gold"} onClick={run} disabled={busy}>
                 {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
                 {opts.confirmLabel}

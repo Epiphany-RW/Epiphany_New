@@ -16,6 +16,7 @@ import { fmtDay, fmtPhone, fmtRwf, initials } from "@/lib/format";
 import { useAutoRefresh } from "@/lib/live";
 import { cancelMyBooking, deleteListing, listBookingsForMyListings, listMyBookings, listMyListings, listSaved, ownerListingStats, signOut } from "@/lib/store";
 import type { Booking, OwnerListingStats } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const fmtCount = (n: number, word: string) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
@@ -82,6 +83,7 @@ export default function Account() {
         </>
       ),
       confirmLabel: "Cancel booking",
+      cancelLabel: "Keep booking",
       destructive: true,
       success: `Booking ${b.code} cancelled`,
       onConfirm: () => cancelMyBooking(b.id),
@@ -118,7 +120,7 @@ export default function Account() {
             <span className="min-w-0">
               <span className="block truncate">{user.name}</span>
               <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-normal text-white/85 md:text-base">
-                {user.email}
+                <span className="min-w-0 break-all">{user.email}</span>
                 {user.role === "admin" && <Badge className="bg-gold text-gold-foreground hover:bg-gold">Admin</Badge>}
                 {op && <Badge className="bg-white/15 hover:bg-white/15">Operator</Badge>}
                 {user.isTest && <Badge variant="outline" className="border-white/40 text-white">Test account</Badge>}
@@ -162,7 +164,8 @@ export default function Account() {
                         <span className="block text-sm text-muted-foreground">{bookingLine(b)}</span>
                         {!b.listingId && <span className="block text-xs text-muted-foreground">This listing is no longer on Epiphany.</span>}
                       </span>
-                      <span className="text-right">
+                      {/* Phones: the code goes under the title instead (below), so the title gets the full width. */}
+                      <span className="hidden text-right sm:block">
                         <span className="block text-xs text-muted-foreground">Code</span>
                         <span className={b.cancelledAt ? "font-mono font-bold text-muted-foreground line-through" : "font-mono font-bold text-gold"}>{b.code}</span>
                         {b.cancelledAt && <span className="block text-xs text-red-700 dark:text-red-300">Cancelled</span>}
@@ -179,11 +182,17 @@ export default function Account() {
                       ) : (
                         <div className="flex min-w-0 flex-1 items-center gap-4">{inner}</div>
                       )}
+                      <div className="flex min-h-11 items-center justify-between gap-3 border-t border-border pt-2 sm:contents">
+                      <p className="text-sm text-muted-foreground sm:hidden">
+                        Code <span className={cn("font-mono text-base font-bold", b.cancelledAt ? "line-through" : "text-gold")}>{b.code}</span>
+                        {b.cancelledAt && <span className="ml-2 text-red-700 dark:text-red-300">Cancelled</span>}
+                      </p>
                       {!b.cancelledAt && (
-                        <Button type="button" variant="ghost" size="sm" className="min-h-11 self-end text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200 sm:self-auto" onClick={() => askCancel(b)} aria-label={`Cancel booking ${b.code}`}>
+                        <Button type="button" variant="ghost" size="sm" className="-mr-2 min-h-11 text-red-700 dark:text-red-300 hover:bg-destructive/15 hover:text-red-800 dark:hover:text-red-200 sm:mr-0" onClick={() => askCancel(b)} aria-label={`Cancel booking ${b.code}`}>
                           Cancel
                         </Button>
                       )}
+                      </div>
                     </li>
                   );
                 })}
