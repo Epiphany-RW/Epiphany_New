@@ -147,7 +147,7 @@ export default function Landing() {
   };
 
   return (
-    <Layout>
+    <Layout flushFooter>
       {/* Hero: the headline, the search and the three ways in, on the page
           background. The header turns into a compact search once the search
           below (data-search-anchor) scrolls behind it; see SiteHeader. */}
@@ -157,11 +157,11 @@ export default function Landing() {
             <h1 className="text-[2.1rem] font-bold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl xl:text-7xl">
               Find what's on<br />in Rwanda
             </h1>
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
-              Events, places to visit and things made by local makers, in one place. Browse freely and sign in only when you want to register, book or order.
+            <p className="mt-4 max-w-lg md:mt-6 text-base leading-relaxed text-muted-foreground md:text-lg">
+              Events, places to visit and things made by local makers, in one place. Browse and search freely. Sign in when you want the full details, or to register, book or order.
             </p>
             <div data-search-anchor>
-              <SearchBar size="lg" className="mt-10 max-w-xl" />
+              <SearchBar size="lg" className="mt-7 max-w-xl md:mt-10" />
             </div>
             <nav aria-label="Browse" className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {quick.map(({ to, label, icon: Icon }) => (
@@ -206,7 +206,7 @@ export default function Landing() {
               <Compass className="mt-0.5 h-6 w-6 shrink-0 text-[hsl(217_77%_32%)]" aria-hidden="true" />
               <div>
                 <h3 className="font-semibold">Look around first</h3>
-                <p className="mt-1 text-sm leading-relaxed text-black/80">No account needed to browse, search or use the map. You sign in only to register, book or order.</p>
+                <p className="mt-1 text-sm leading-relaxed text-black/80">No account needed to browse and search. Sign in to see full details, use the map, book or order.</p>
               </div>
             </li>
             <li className="flex gap-4">

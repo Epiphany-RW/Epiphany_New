@@ -293,6 +293,7 @@ export default function SearchPage() {
 
               {inTab.length === 0 ? (
                 <EmptyState
+                  level={2}
                   icon={SearchX}
                   title={`Nothing matches "${q}" yet`}
                   action={
@@ -307,7 +308,7 @@ export default function SearchPage() {
                 </EmptyState>
               ) : (
                 <div className="space-y-2">
-                  {closest && <h2 className="text-lg font-semibold">Closest matches</h2>}
+                  <h2 className={closest ? "text-lg font-semibold" : "sr-only"}>{closest ? "Closest matches" : "Results"}</h2>
                   {top && <TopResult l={top} terms={terms} />}
                   <Results key={`${q}|${tab}`} list={rest} terms={terms} />
                 </div>

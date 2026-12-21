@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { CalendarClock, Clock, MessageCircle, Globe } from "lucide-react";
 import { AddToTripButton } from "@/components/AddToTrip";
 import { ListingImage } from "@/components/ListingImage";
-import { needsBookingAhead } from "@/lib/booking";
+import { isFreeEntry, needsBookingAhead } from "@/lib/booking";
 import { CATEGORY_ICON, TYPES } from "@/lib/constants";
 import { fmtKm, fmtPrice, fmtWhen, isMultiDay, kigaliParts, km, MONTHS } from "@/lib/format";
 import type { GeoPoint, Listing } from "@/lib/types";
@@ -20,7 +20,7 @@ interface Props {
 }
 
 export function priceLabel(l: Listing): string | null {
-  if (l.type === "place") return l.priceRange || null;
+  if (l.type === "place") return isFreeEntry(l) ? "Free entry" : l.priceRange || null;
   if (l.price === 0) return "Free";
   if (l.price != null && l.price > 0) return fmtPrice(l.price);
   if (l.type === "event") return "Price TBA";
@@ -124,20 +124,21 @@ export function ListingCard({ listing: l, pos, className, preview, sizes = "(min
     </Link>
   );
   if (noTripButton) return link;
-  // The trip button sits beside the link, not inside it (a button can't live in a link). On phones a dated card has its date at the top of the photo, so the button goes to the bottom.
+  // The trip button sits beside the link, not inside it (a button can't live in a link). On phones it is a round icon in the photo's bottom corner, clear of the date.
   return (
     <div className={cn("relative flex", className)}>
       {link}
-      <AddToTripButton listing={l} className={cn("absolute max-sm:left-2 sm:right-3 sm:top-3", d ? "max-sm:bottom-2" : "top-2")} />
+      <AddToTripButton listing={l} roundOnPhone className="absolute max-sm:bottom-2 max-sm:left-2 sm:right-3 sm:top-3" />
     </div>
   );
 }
 
 export function ListingCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card" aria-hidden="true">
-      <div className="aspect-[4/3] shimmer" />
-      <div className="space-y-2 p-4">
+    // Same shape as the card it stands in for, so nothing jumps when the listings arrive.
+    <div className="overflow-hidden rounded-xl border border-border bg-card max-sm:flex" aria-hidden="true">
+      <div className="aspect-[4/3] shimmer max-sm:min-h-32 max-sm:w-32 max-sm:shrink-0" />
+      <div className="flex-1 space-y-2 p-3 sm:p-4">
         <div className="h-3 w-1/3 shimmer rounded" />
         <div className="h-4 w-4/5 shimmer rounded" />
         <div className="h-3 w-1/2 shimmer rounded" />

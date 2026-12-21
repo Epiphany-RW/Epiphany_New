@@ -154,8 +154,10 @@ export function useInTrip(listingId: string): boolean {
 /**
  * Labelled "Trip" pill for card photos; gold "In trip" once the listing is in
  * the plan. stacked: icon over a small label, for compact list rows.
+ * roundOnPhone: just the icon in a circle on phones, where the card's photo is
+ * too small to have a pill across it.
  */
-export function AddToTripButton({ listing, className, stacked }: { listing: Listing; className?: string; stacked?: boolean }) {
+export function AddToTripButton({ listing, className, stacked, roundOnPhone }: { listing: Listing; className?: string; stacked?: boolean; roundOnPhone?: boolean }) {
   const [open, setOpen] = useState(false);
   const inTrip = useInTrip(listing.id);
   const user = useUser();
@@ -170,8 +172,9 @@ export function AddToTripButton({ listing, className, stacked }: { listing: List
         onClick={onClick}
         className={cn(
           stacked
-            ? "inline-flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] font-semibold leading-none transition-colors"
+            ? "inline-flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] font-semibold leading-none transition-colors max-[359px]:h-11 max-[359px]:w-11"
             : "inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow backdrop-blur transition-colors",
+          roundOnPhone && "max-sm:w-11 max-sm:justify-center max-sm:px-0",
           inTrip
             ? "border-transparent bg-gold text-gold-foreground hover:bg-gold/90"
             : stacked
@@ -179,11 +182,10 @@ export function AddToTripButton({ listing, className, stacked }: { listing: List
               : "bg-background/90 text-foreground hover:bg-background",
           className,
         )}
-        aria-label={`Add ${listing.title} to my trip`}
-        aria-pressed={inTrip}
+        aria-label={inTrip ? `In trip: ${listing.title}. Change its day` : `Add ${listing.title} to my trip`}
       >
         {inTrip ? <Check className="h-4 w-4" aria-hidden="true" /> : <CalendarPlus className="h-4 w-4" aria-hidden="true" />}
-        {inTrip ? "In trip" : "Trip"}
+        <span className={cn(roundOnPhone && "max-sm:hidden", stacked && "max-[359px]:hidden")}>{inTrip ? "In trip" : "Trip"}</span>
       </button>
       {open && <AddToTripDialog listing={listing} open={open} onOpenChange={setOpen} />}
     </>

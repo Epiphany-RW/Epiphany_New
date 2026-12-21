@@ -240,7 +240,7 @@ function TripDates({ trip }: { trip: Trip | null }) {
             <span className="font-normal text-muted-foreground">, {daysBetween(trip!.startDate, trip!.endDate).length} days</span>
           </span>
         </h2>
-        <Button type="button" variant="ghost" className="-mr-2 px-3 text-gold hover:text-gold" onClick={() => setEditing(true)} aria-expanded={false}>
+        <Button type="button" variant="ghost" className="-mr-2 px-3 text-gold hover:text-gold max-sm:-ml-3" onClick={() => setEditing(true)} aria-expanded={false}>
           <Pencil aria-hidden="true" />
           Change dates
         </Button>
@@ -302,7 +302,7 @@ function DayCard({ day, stops, days, dates, outside }: { day: string; stops: Pla
           {today && <span className="ml-2 rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-gold-foreground">Today</span>}
         </h3>
         {pins.length > 0 && (
-          <Button type="button" variant="ghost" size="sm" className="min-h-11" aria-expanded={showMap} onClick={() => setShowMap((m) => !m)}>
+          <Button type="button" variant="ghost" size="sm" className="min-h-11 max-sm:-ml-3" aria-expanded={showMap} onClick={() => setShowMap((m) => !m)}>
             <MapIcon aria-hidden="true" /> {showMap ? "Hide map" : "Show map"}
           </Button>
         )}
@@ -395,7 +395,7 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
             {l?.type === "place" && l.hours && <li>Open {l.hours}</li>}
           </ul>
           {s.booking && (
-            <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-primary dark:bg-success/30 dark:text-foreground">
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               Booked, code {s.booking.code}
             </p>
@@ -419,7 +419,7 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
       ) : it ? (
         <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
           <div className="space-y-1">
-            <Label htmlFor={`${id}-time`} className="text-xs">Time</Label>
+            <Label htmlFor={`${id}-time`} className="block text-xs">Time</Label>
             <select
               id={`${id}-time`}
               value={it.startTime ?? ""}
@@ -431,10 +431,10 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
             </select>
           </div>
           <div className="min-w-0 flex-1 space-y-1">
-            <Label htmlFor={`${id}-move`} className="text-xs">Move to</Label>
+            <Label htmlFor={`${id}-move`} className="block text-xs">Move to</Label>
             <DaySelect id={`${id}-move`} value={s.day ?? IDEAS} days={days} onChange={(v) => v !== (s.day ?? IDEAS) && move(v)} />
           </div>
-          <div className="flex gap-1">
+          <div className="flex gap-1 max-sm:w-full">
             <Button type="button" variant="outline" size="icon" className="h-11 w-11" disabled={index === 0 || !canSwap(neighbours[0])} onClick={() => swap(neighbours[0])} aria-label={`Move ${l?.title ?? "this"} up`}>
               <ArrowUp aria-hidden="true" />
             </Button>
@@ -460,7 +460,7 @@ function Stop({ stop: s, dayStops, days, dates, index, count, neighbours }: {
             >
               <Trash2 aria-hidden="true" />
             </Button>
-            <Button type="button" variant="ghost" className="h-11 px-3" aria-expanded onClick={() => setEditing(false)}>
+            <Button type="button" variant="secondary" className="h-11 px-4 max-sm:ml-auto" aria-expanded onClick={() => setEditing(false)}>
               Done
             </Button>
           </div>
@@ -701,20 +701,21 @@ function SharePlan({ trip, signedIn }: { trip: Trip | null; signedIn: boolean })
               </a>
             </Button>
           </div>
-          <Button type="button" variant="ghost" className="mt-1 min-h-11 px-2" aria-expanded={showLink} aria-controls="share-url-box" onClick={() => setShowLink((v) => !v)}>
-            <Link2 aria-hidden="true" />{showLink ? "Hide link" : "Show link"}
-          </Button>
           {showLink && (
-            <div id="share-url-box" className="flex gap-2">
+            <div id="share-url-box" className="mt-2 flex gap-2">
               <label htmlFor="share-url" className="sr-only">Share link</label>
               <Input id="share-url" readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="h-11 min-w-0 flex-1 text-xs" />
               <Button type="button" variant="outline" className="h-11" onClick={copy}><Copy aria-hidden="true" />Copy</Button>
             </div>
           )}
+          <div className="mt-2 flex items-center justify-between gap-2">
+          <Button type="button" variant="ghost" className="-ml-2 min-h-11 px-2" aria-expanded={showLink} aria-controls="share-url-box" onClick={() => setShowLink((v) => !v)}>
+            <Link2 aria-hidden="true" />{showLink ? "Hide link" : "Show link"}
+          </Button>
           <Button
             type="button"
             variant="ghost"
-            className="mt-2 min-h-11 px-2 text-red-700 hover:text-red-800 dark:text-red-300 dark:hover:text-red-200"
+            className="-mr-2 min-h-11 px-2 text-red-700 hover:text-red-800 dark:text-red-300 dark:hover:text-red-200"
             onClick={() =>
               confirm({
                 title: "Stop sharing?",
@@ -730,6 +731,7 @@ function SharePlan({ trip, signedIn }: { trip: Trip | null; signedIn: boolean })
           >
             Stop sharing
           </Button>
+          </div>
         </>
       ) : (
         <>

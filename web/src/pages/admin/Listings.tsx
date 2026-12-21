@@ -26,7 +26,7 @@ import { featuredIds, featureOnHomepage, unfeatureOnHomepage } from "./home-feat
 type Status = "live" | "pending" | "needs_photo" | "removed" | "rejected";
 const STATUS_LABEL: Record<Status, string> = { live: "Live", pending: "Waiting for review", needs_photo: "Needs a photo", removed: "Taken down", rejected: "Needs fixes" };
 const STATUS_CLS: Record<Status, string> = {
-  live: "bg-success/20 text-emerald-700 dark:text-emerald-300 hover:bg-success/20",
+  live: "bg-success/15 text-primary dark:bg-success/30 dark:text-foreground hover:bg-success/15",
   pending: "bg-gold/20 text-gold hover:bg-gold/20",
   needs_photo: "bg-sky-400/15 text-sky-800 dark:text-sky-200 hover:bg-sky-400/15",
   removed: "bg-secondary text-muted-foreground hover:bg-secondary",
@@ -40,7 +40,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 md:h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="h-11 lg:h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
       >
         {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
@@ -216,7 +216,7 @@ export default function Listings() {
         <label className="relative flex-1">
           <span className="sr-only">Search listings</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, place, operator or id" className="h-11 md:h-10 pl-9" type="search" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, place, operator or id" className="h-11 lg:h-10 pl-9" type="search" />
         </label>
         <div className="grid grid-cols-3 gap-2 md:w-auto">
           <Select label="Type" value={type} onChange={(v) => setFilter("type", v)} options={[["", "All"], ...TYPE_ORDER.map((t): [string, string] => [t, TYPES[t].plural])]} />

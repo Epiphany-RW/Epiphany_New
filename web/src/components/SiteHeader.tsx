@@ -246,7 +246,7 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <div className="pointer-events-none col-start-1 row-start-1 flex flex-1 justify-center px-2">
+          <div className="pointer-events-none col-start-1 row-start-1 flex flex-1 justify-center px-1 sm:px-2">
             <Link
               to="/search"
               state={{ focusSearch: true }}
@@ -255,7 +255,7 @@ export function SiteHeader() {
               aria-hidden={collapsed ? undefined : true}
               tabIndex={collapsed ? undefined : -1}
               className={cn(
-                "flex h-11 min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-full border border-border bg-card pl-2.5 pr-1.5 text-sm text-foreground shadow-sm transition-[opacity,transform] duration-200 [transition-timing-function:cubic-bezier(0.2,0,0,1)] hover:border-primary motion-reduce:transition-none lg:gap-3 lg:pl-5",
+                "flex h-11 min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-full border border-border bg-card pl-4 pr-1.5 text-sm max-lg:w-full max-lg:max-w-sm max-lg:justify-between text-foreground shadow-sm transition-[opacity,transform] duration-200 [transition-timing-function:cubic-bezier(0.2,0,0,1)] hover:border-primary motion-reduce:transition-none lg:gap-3 lg:pl-5",
                 collapsed ? "pointer-events-auto translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-2 scale-95 opacity-0",
               )}
             >

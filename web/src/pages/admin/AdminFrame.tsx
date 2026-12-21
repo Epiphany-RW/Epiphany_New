@@ -8,6 +8,7 @@ import { ThemeChoices } from "@/components/ThemeToggle";
 import { LiveStatus } from "@/components/LiveStatus";
 import { LogoMark } from "@/components/Logo";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useScrollMemory } from "@/hooks/use-scroll-memory";
 import { signingOut, useUser } from "@/hooks/use-store";
 import { initials } from "@/lib/format";
 import { useAutoRefresh } from "@/lib/live";
@@ -40,7 +41,7 @@ function SectionLinks({ onPick }: { onPick?: () => void }) {
             onClick={onPick}
             className={({ isActive }) =>
               cn(
-                "flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium lg:min-h-10 transition-colors",
                 isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
               )
             }
@@ -62,7 +63,7 @@ export function AdminBack({ to, className }: { to: string; className?: string })
   return (
     <BackButton
       fallback={to.startsWith("/admin") ? to : "/admin"}
-      className={cn("-ml-2 min-h-10 px-2 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground", className)}
+      className={cn("-ml-2 min-h-11 px-2 lg:min-h-10 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground", className)}
     />
   );
 }
@@ -88,9 +89,9 @@ export function AdminFrame({ title, children, bottomPad, back }: { title?: strin
     document.title = title ? `${title} | Epiphany admin` : "Epiphany admin";
   }, [title]);
   useEffect(() => {
-    window.scrollTo(0, 0);
     setMenu(false);
   }, [pathname]);
+  useScrollMemory();
 
   const onSignOut = async () => {
     signingOut.current = true;
@@ -202,8 +203,8 @@ export function AdminHeading({ title, subtitle, children, back }: { title: React
       {back && <AdminBack to={back} className="mb-2" />}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+          <h1 className="break-words text-2xl font-bold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{subtitle}</p>}
           <LiveStatus className="-mb-2 mt-1" />
         </div>
         {children && <div className="flex shrink-0 flex-wrap gap-2">{children}</div>}

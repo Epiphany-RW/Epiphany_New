@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
 import { BackButton } from "@/components/BackButton";
 import { BottomNav } from "@/components/BottomNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useScrollMemory } from "@/hooks/use-scroll-memory";
 import { useUser } from "@/hooks/use-store";
 import { cn } from "@/lib/utils";
 
@@ -24,17 +24,16 @@ interface LayoutProps {
   bottomPad?: string;
   /** true: always; "desktop": hidden on phones (e.g. inside a multi-step form); false: never. */
   footer?: boolean | "desktop";
+  /** The page ends in a coloured band, so the footer starts right under it. */
+  flushFooter?: boolean;
 }
 
-export function Layout({ children, title, back, hideBottomNav, bottomPad, footer = true }: LayoutProps) {
-  const { pathname } = useLocation();
+export function Layout({ children, title, back, hideBottomNav, bottomPad, footer = true, flushFooter }: LayoutProps) {
   const user = useUser();
   useEffect(() => {
     document.title = title ? `${title} | Epiphany` : "Epiphany: events, places and local shopping in Rwanda";
   }, [title]);
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  useScrollMemory();
 
   return (
     <div className={cn("flex min-h-screen flex-col", hideBottomNav ? bottomPad : "pb-nav")}>
@@ -46,7 +45,7 @@ export function Layout({ children, title, back, hideBottomNav, bottomPad, footer
       </a>
       <SiteHeader />
       {back && (
-        <div className="border-b border-border bg-background">
+        <nav aria-label="Back" className="border-b border-border bg-background">
           <div className="container flex h-12 items-center">
             <BackButton
               fallback={typeof back === "string" ? back : typeof back === "object" ? back.to : user ? "/home" : "/"}
@@ -54,7 +53,7 @@ export function Layout({ children, title, back, hideBottomNav, bottomPad, footer
               className="-ml-3 min-h-11 px-3 text-sm text-foreground/90 hover:bg-secondary hover:text-foreground"
             />
           </div>
-        </div>
+        </nav>
       )}
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
@@ -64,7 +63,7 @@ export function Layout({ children, title, back, hideBottomNav, bottomPad, footer
           <SiteFooter />
         </div>
       ) : (
-        footer && <SiteFooter />
+        footer && <SiteFooter flush={flushFooter} />
       )}
       {!hideBottomNav && <BottomNav />}
     </div>

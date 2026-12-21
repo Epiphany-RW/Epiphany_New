@@ -18,7 +18,7 @@ export function UserBadges({ u }: { u: AdminUser | { role: string; operator: unk
   return (
     <>
       {u.role === "admin" && <Badge className="bg-gold text-gold-foreground hover:bg-gold">Admin</Badge>}
-      {!!u.operator && <Badge className="bg-primary/30 text-sky-800 dark:text-sky-200 hover:bg-primary/30">Operator</Badge>}
+      {!!u.operator && <Badge className="bg-primary/15 text-primary dark:bg-primary/30 dark:text-foreground hover:bg-primary/15">Operator</Badge>}
       {u.suspended && <Badge className="bg-destructive/25 text-red-800 dark:text-red-200 hover:bg-destructive/25">Suspended</Badge>}
       {"profileMissing" in u && u.profileMissing && <Badge className="bg-amber-400/20 text-amber-800 dark:text-amber-200 hover:bg-amber-400/20">Profile missing</Badge>}
       {u.isTest && <Badge variant="outline">Test</Badge>}
@@ -72,7 +72,7 @@ export default function Users() {
         <label className="relative flex-1">
           <span className="sr-only">Search users</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or business" className="h-11 md:h-10 pl-9" />
+          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or business" className="h-11 lg:h-10 pl-9" />
         </label>
         <div className="flex gap-1 overflow-x-auto" role="group" aria-label="Show">
           {(["all", "admin", "operator", "suspended"] as Filter[]).map((f) => (
@@ -81,7 +81,7 @@ export default function Users() {
               type="button"
               onClick={() => setFilter(f)}
               aria-pressed={filter === f}
-              className={cn("min-h-10 shrink-0 rounded-lg px-3 text-sm font-medium capitalize", filter === f ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/60")}
+              className={cn("min-h-11 min-w-11 shrink-0 rounded-lg px-3 text-sm font-medium capitalize", filter === f ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/60")}
             >
               {f === "all" ? "All" : f === "admin" ? "Admins" : f === "operator" ? "Operators" : "Suspended"}
             </button>

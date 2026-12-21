@@ -2,8 +2,9 @@ import { Link } from "react-router-dom";
 import { LogoMark } from "@/components/Logo";
 import { useUser } from "@/hooks/use-store";
 import { CONTACT_EMAIL } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
-export function SiteFooter() {
+export function SiteFooter({ flush }: { flush?: boolean }) {
   const user = useUser();
   const cols = [
     {
@@ -32,8 +33,8 @@ export function SiteFooter() {
     },
   ];
   return (
-    <footer className="mt-20 border-t border-border bg-background">
-      <div className="container grid grid-cols-2 gap-x-6 gap-y-8 pb-6 pt-14 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className={cn("bg-background", !flush && "mt-12 border-t border-border md:mt-20")}>
+      <div className="container grid grid-cols-2 gap-x-6 gap-y-8 pb-6 pt-10 md:pt-14 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 max-w-xs sm:col-span-3 lg:col-span-1">
           <Link to={user ? "/home" : "/"} className="-ml-1.5 inline-flex min-h-11 min-w-11 items-center gap-2 px-1.5 font-bold text-foreground" aria-label="Epiphany home">
             <LogoMark className="h-8 w-8" />
@@ -80,7 +81,7 @@ function FooterCol({ title, links }: { title: string; links: { to: string; label
       <ul className="mt-2">
         {links.map((l) => (
           <li key={l.label}>
-            <Link to={l.to} className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">
+            <Link to={l.to} className="inline-flex min-h-11 min-w-11 items-center text-sm text-muted-foreground hover:text-foreground">
               {l.label}
             </Link>
           </li>

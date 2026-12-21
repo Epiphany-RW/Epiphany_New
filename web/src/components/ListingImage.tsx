@@ -11,7 +11,7 @@ interface Props {
 }
 
 /**
- * No photo yet: a navy panel with the gold line pattern and the category icon,
+ * No photo yet: a panel in the brand blue (both themes) with the category icon,
  * so a listing without a photo reads as "an event" rather than a broken image.
  * Thumbnails (slots up to 144px) show the icon only.
  */
@@ -19,7 +19,7 @@ export function ImagePlaceholder({ listing: l, className, small }: { listing: Pr
   const t = l.type ? TYPES[l.type] : null;
   const Icon = (l.category && CATEGORY_ICON[l.category]) || t?.icon || null;
   return (
-    <div className={cn("relative flex flex-col items-center justify-center gap-2 overflow-hidden bg-navy text-white", className)} aria-hidden="true">
+    <div className={cn("relative flex flex-col items-center justify-center gap-2 overflow-hidden bg-[hsl(217_77%_32%)] text-white", className)} aria-hidden="true">
       <div className="rw-pattern pointer-events-none absolute inset-0" />
       {Icon && <Icon className={cn("relative text-[hsl(var(--gold))]", small ? "h-5 w-5" : "h-10 w-10")} strokeWidth={1.75} />}
       {!small && t && <span className="relative text-xs font-medium text-white/80">{t.label}</span>}

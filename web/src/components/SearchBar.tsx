@@ -269,7 +269,9 @@ export function SearchBar({ className, size = "md", initial = "", autoFocus }: {
           placeholder="Try concerts, hiking or Musanze"
           enterKeyHint="search"
           className={cn(
-            "w-full rounded-lg bg-transparent pl-9 pr-10 text-base text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-search-cancel-button]:hidden",
+            "w-full rounded-lg bg-transparent pl-9 text-base text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-search-cancel-button]:hidden",
+            // Room for the clear button only once there is something to clear.
+            q ? "pr-10" : "pr-1",
             size === "lg" ? "h-12" : "h-11",
           )}
         />
@@ -313,7 +315,7 @@ export function SearchBar({ className, size = "md", initial = "", autoFocus }: {
                   setRecent([]);
                   inputRef.current?.focus();
                 }}
-                className="min-h-9 rounded-md px-2 text-xs font-medium text-gold hover:underline"
+                className="min-h-11 rounded-md px-3 text-xs font-medium text-gold hover:underline"
               >
                 Clear
               </button>

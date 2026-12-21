@@ -167,7 +167,7 @@ function ReviewCard({ listing: l }: { listing: Listing }) {
         {unsure.length > 0 && (
           <p className="text-sm text-muted-foreground">Fix the {unsureText} in the editor, then approve.</p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:[&>*]:grow max-sm:[&>*]:px-3">
           {over ? (
             <>
               <Button type="button" variant="gold" onClick={archive} disabled={!!busy}>
@@ -290,7 +290,7 @@ function AddPhoto({ listing: l, lead = "Only the photo is missing. Add one here,
             <Label htmlFor={`${id}-credit`}>Photo credit (optional)</Label>
             <Input id={`${id}-credit`} value={credit} onChange={(e) => setCredit(e.target.value)} maxLength={120} placeholder={l.imageCandidate?.owner ?? "Who took it, as they asked to be credited"} />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-sm:[&>*]:grow max-sm:[&>*]:px-3">
             <Button type="button" variant="gold" onClick={() => void savePhoto()} disabled={busy}>
               {busy && <Loader2 className="animate-spin" aria-hidden="true" />}Save photo
             </Button>

@@ -122,7 +122,7 @@ export default function Login() {
 
   return (
     // Sent here from another page (to book, save or post): offer the way back without signing in.
-    <Layout title={mode === "signup" ? "Create an account" : "Sign in"} back={next ? { to: next.replace(/[?&](book|save)=1$/, ""), direct: true } : false}>
+    <Layout title={mode === "signup" ? "Create an account" : "Sign in"} back={next ? { to: next.replace(/[?&](book|save)=1$/, ""), direct: true } : false} flushFooter>
       <div className="dark brand-band relative overflow-hidden bg-gradient-to-br from-primary via-primary to-primary/80">
         <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="container relative grid gap-10 py-8 md:py-16 lg:grid-cols-[1fr_440px] lg:items-center">
@@ -153,8 +153,8 @@ export default function Login() {
               <>
               <Tabs value={mode} onValueChange={switchMode}>
                 <TabsList className={`${__ADMIN_SITE__ ? "hidden" : "grid"} h-auto w-full grid-cols-2 rounded-xl bg-secondary p-1`}>
-                  <TabsTrigger value="signin" className="rounded-lg data-[state=active]:bg-background">Sign in</TabsTrigger>
-                  <TabsTrigger value="signup" className="rounded-lg data-[state=active]:bg-background">Create account</TabsTrigger>
+                  <TabsTrigger value="signin" className="rounded-lg px-1.5 data-[state=active]:bg-background">Sign in</TabsTrigger>
+                  <TabsTrigger value="signup" className="rounded-lg px-1.5 data-[state=active]:bg-background">Create account</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="signin" className="mt-6">
@@ -246,7 +246,7 @@ export default function Login() {
                   ["operator", "Operator", Store],
                   ["admin", "Admin", ShieldCheck],
                 ] as const).map(([k, label, Icon]) => (
-                  <Button key={k} type="button" variant="outline" className="h-auto flex-col gap-1 border-white/25 bg-background/50 py-2.5 text-white hover:bg-background/80" onClick={() => onTest(k)} disabled={!!busy}>
+                  <Button key={k} type="button" variant="outline" className="h-auto flex-col gap-1 border-white/25 bg-background/50 px-1 py-2.5 text-white hover:bg-background/80" onClick={() => onTest(k)} disabled={!!busy}>
                     {busy === k ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Icon aria-hidden="true" />}
                     <span className="text-xs">Test {label}</span>
                   </Button>

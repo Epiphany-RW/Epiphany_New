@@ -41,7 +41,7 @@ export default function SharedTripPage() {
     return (
       <Layout title="Trip not found" back="/">
         <div className="container py-10">
-          <EmptyState icon={Luggage} title="We can't open this trip" action={<Button asChild variant="gold"><Link to="/trip">Plan your own trip</Link></Button>}>
+          <EmptyState level={1} icon={Luggage} title="We can't open this trip" action={<Button asChild variant="gold"><Link to="/trip">Plan your own trip</Link></Button>}>
             The link may be mistyped, or the person stopped sharing it.
           </EmptyState>
         </div>

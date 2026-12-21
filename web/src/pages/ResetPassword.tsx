@@ -158,7 +158,7 @@ export default function ResetPassword() {
     );
   }
   return (
-    <Layout title="Set a new password">
+    <Layout title="Set a new password" flushFooter>
       <div className="dark brand-band relative overflow-hidden bg-gradient-to-br from-primary via-primary to-primary/80">
         <div className="rw-pattern pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="container relative py-8 md:py-16">

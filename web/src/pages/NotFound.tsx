@@ -12,6 +12,7 @@ export default function NotFound() {
       <div className="container py-16 md:py-24">
         <h1 className="sr-only">Page not found</h1>
         <EmptyState
+          level={2}
           icon={Compass}
           title="We couldn't find that page"
           action={
