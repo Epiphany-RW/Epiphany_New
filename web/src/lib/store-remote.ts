@@ -405,6 +405,12 @@ async function adminFn<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await sb().functions.invoke("admin", { body });
   if (!error) return data as T;
   const ctx = (error as { context?: Response }).context;
+  if (ctx?.status === 401) {
+    // The server no longer knows this sign-in: drop it here too, so the page sends them to sign in.
+    await sb().auth.signOut({ scope: "local" }).catch(() => undefined);
+    await loadUser(null);
+    throw new StoreError("Your sign-in ended. Sign in again to continue.");
+  }
   if (ctx && typeof ctx.json === "function") {
     // Our function explains its own errors, 404 included ("That account doesn't exist.").
     const msg = await ctx.json().then((j: { error?: string }) => j.error, () => null);
@@ -609,7 +615,9 @@ export const remoteBackend: Backend = {
   },
 
   async signOut() {
-    await sb().auth.signOut();
+    // This device only: the default ("global") also ended the account's sign-in on
+    // every other browser, e.g. the admin site broke when the public site signed out.
+    await sb().auth.signOut({ scope: "local" });
     await loadUser(null);
   },
 

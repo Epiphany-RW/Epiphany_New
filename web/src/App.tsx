@@ -102,9 +102,9 @@ function AppRoutes() {
       <Route path="/explore" element={<Explore />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/listing/:id" element={<RequireAuth><ListingDetail /></RequireAuth>} />
-      <Route path="/map" element={<MapPage />} />
-      <Route path="/trip" element={<Trip />} />
-      <Route path="/trip/shared/:token" element={<SharedTrip />} />
+      <Route path="/map" element={<RequireAuth><MapPage /></RequireAuth>} />
+      <Route path="/trip" element={<RequireAuth><Trip /></RequireAuth>} />
+      <Route path="/trip/shared/:token" element={<RequireAuth><SharedTrip /></RequireAuth>} />
       <Route path="/login" element={<Login />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />

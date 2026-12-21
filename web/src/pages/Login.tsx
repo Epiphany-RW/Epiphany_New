@@ -42,8 +42,8 @@ export default function Login() {
   const next = safeNext(params.get("next"));
   // "Sign in to continue" only when an action (book, save, post) sent them here.
   const fromAction = !!next && (/[?&](book|save)=1$/.test(next) || next.startsWith("/post") || next.startsWith("/account") || next.startsWith("/home"));
-  // Opening a listing's full details needs an account; browsing the cards doesn't.
-  const fromListing = !!next && next.startsWith("/listing/");
+  // Full details, the map and trip plans need an account; browsing the cards doesn't.
+  const fromListing = !!next && (/^\/(listing\/|map|trip)/.test(next) || params.get("trip") === "1");
   // The admin site only signs existing admins in: no sign-up, no Google.
   const [mode, setMode] = useState(!__ADMIN_SITE__ && params.get("mode") === "signup" ? "signup" : "signin");
   const HOME = __ADMIN_SITE__ ? "/admin" : "/home";
@@ -142,7 +142,7 @@ export default function Login() {
               <p className="mb-4 flex gap-2 rounded-xl bg-background/40 p-3 text-sm text-white backdrop-blur" role="note">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                 {fromListing && !fromAction
-                  ? "Sign in or create a free account to see the full details. You'll go straight back to it."
+                  ? "Sign in or create a free account to get the full Epiphany experience. You'll go straight back to where you were."
                   : "Sign in to continue. You'll go straight back to where you were."}
               </p>
             )}
