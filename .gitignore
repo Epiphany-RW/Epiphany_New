@@ -9,9 +9,9 @@
 .claude/settings.local.json
 
 # Local team notes, agent instructions and Supabase CLI state
-team/
-CLAUDE.md
-supabase/.temp/
+/team/
+/CLAUDE.md
+/supabase/.temp/
 
 # OS / editor
 .DS_Store
