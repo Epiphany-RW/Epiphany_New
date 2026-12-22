@@ -43,7 +43,14 @@ The setup file stops with a clear message if you forget.
    "never delete the last admin" and event end dates),
    `0006_scraper_control.sql` (the Admin > Scraper tab: sources, settings and
    runs) and `0007_moderation.sql` (Grok checks listings: only the server or
-   an admin can make a listing live).
+   an admin can make a listing live), and so on up to the last file.
+5. `0015_security_hardening.sql`: **deploy the web app first**, then run it.
+   It stops signed-out visitors from reading some listing columns, and app
+   builds from before it ask for all columns (`select *`), so they would
+   fail to load listings. Its tests are in `supabase/tests/` (run them on a
+   local database only, never on the real project). On any project other
+   than production, also point it at that project's photo bucket:
+   `update private.settings set value = '<project URL>/storage/v1/object/public/listing-photos/' where key = 'photo_base_url';`
 
 This creates:
 - `profiles` (one per account, made automatically when someone signs up),
@@ -226,7 +233,9 @@ with `VITE_`.
 ## What is protected, in plain words
 
 - Anyone can see live listings. Drafts, listings that need fixes and listings
-  taken down are hidden from the public.
+  taken down are hidden from the public. Signed-out visitors don't get the
+  operator's WhatsApp number, MoMo code or account id, and only owners and
+  admins see a listing's check results and candidate photos.
 - Only people with an operator profile can post, and only edit their own
   listings. The database fills in who posted it and their WhatsApp and MoMo
   details, so these can't be faked.
@@ -244,6 +253,10 @@ with `VITE_`.
   new listings, listing edits and bookings.
 - There is always at least one active admin: the database refuses to demote,
   suspend or delete the last one.
-- Photos: anyone can view them; signed-in people can only upload into their
-  own folder. Photos are resized on the phone before upload (max 1200 px,
+- Bookings: at most 5 active bookings and 20 places or items per person on
+  one listing, and 10 new bookings per person an hour (admins excepted).
+- Photos: anyone can view them. Only operators and admins can upload, only
+  into their own folder, not while suspended, at most 30 an hour and 300 in
+  all. Files can't be replaced, and only admins delete them. An operator's
+  listing can only use photos they uploaded here. Photos are resized on the phone before upload (max 1200 px,
   bucket limit 3 MB, JPG/PNG/WebP).
