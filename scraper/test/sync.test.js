@@ -240,9 +240,9 @@ test("rows edited by admins or operators (not source 'scraped') are never touche
 });
 
 test("toRow carries image_candidate and has no id", () => {
-  const r = toRow({ ...base, imageCandidate: { url: "u", owner: "o" } }, "pending_review", ["x"]);
+  const r = toRow({ ...base, imageCandidate: { url: "https://tourdurwanda.rw/c.jpg", owner: "o" } }, "pending_review", ["x"]);
   assert.equal("id" in r, false);
-  assert.deepEqual(r.image_candidate, { url: "u", owner: "o" });
+  assert.deepEqual(r.image_candidate, { url: "https://tourdurwanda.rw/c.jpg", owner: "o" });
   assert.deepEqual(r.check_result, { pass: false, fixes: ["x"], flags: ["x"] });
 });
 
@@ -263,4 +263,14 @@ test("a changed or newly stated end updates the row; the same end does not", asy
   const r = await syncToSupabase([{ ...base, endsAt: "2027-02-28T00:00:00+02:00" }], { url: "https://x.supabase.co", key: "k", fetchImpl: sb.fetchImpl, now });
   assert.equal(r.unchanged, 1);
   assert.ok(sb.calls[0].url.includes("ends_at"), "ends_at is read back for comparison");
+});
+
+test("a source page that isn't https is skipped with a reason, before the AI check (0015 allows only https links)", async () => {
+  const sb = fakeSupabase([]);
+  const g = grok();
+  const r = await syncToSupabase([{ ...base, sourceUrl: "http://tourdurwanda.rw/the-race" }], opts(sb, { moderate: g.moderate }));
+  assert.equal(sb.calls.filter((c) => c.method === "POST").length, 0);
+  assert.equal(r.dropped.length, 1);
+  assert.match(r.dropped[0].reason, /https/);
+  assert.deepEqual(g.seen, []);
 });

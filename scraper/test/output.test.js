@@ -56,3 +56,17 @@ test("an official booking link is written only when it is a valid https link (00
   assert.equal(bookingUrlOf("https://localhost"), null);
   assert.equal(bookingUrlOf(`https://x.rw/${"a".repeat(500)}`), null);
 });
+
+test("links the database only accepts as https (0015): others are left out", () => {
+  const l = { type: "event", title: "T", image: "https://a.rw/i.jpg", sourceUrl: "https://a.rw/p",
+    photoCredit: { author: "A", license: "CC", licenseUrl: "http://creativecommons.org/licenses/by/4.0/", sourceUrl: "http://a.rw/p" },
+    imageCandidate: { url: "http://a.rw/c.jpg", owner: "A" } };
+  const r = toRow(l);
+  assert.equal(r.photo_credit.licenseUrl, null);
+  assert.equal(r.photo_credit.sourceUrl, null);
+  assert.equal(r.photo_credit.author, "A");
+  assert.equal(r.image_candidate, null);
+  const ok = toRow({ ...l, photoCredit: { author: "A", license: "CC", licenseUrl: "https://creativecommons.org/x", sourceUrl: "https://a.rw/p" }, imageCandidate: { url: "https://a.rw/c.jpg", owner: "A" } });
+  assert.equal(ok.photo_credit.licenseUrl, "https://creativecommons.org/x");
+  assert.equal(ok.image_candidate.url, "https://a.rw/c.jpg");
+});
