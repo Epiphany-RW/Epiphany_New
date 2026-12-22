@@ -116,6 +116,10 @@ const SECRET_PATTERNS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'a private key'],
   [/\bAIza[0-9A-Za-z_-]{35}\b/, 'a Google API key'],
   [/\bgh[pousr]_[0-9A-Za-z]{30,}\b/, 'a GitHub token'],
+  [/\bsb_secret_[0-9A-Za-z_-]{16,}/, 'a Supabase secret key'],
+  [/\bgsk_[0-9A-Za-z]{20,}/, 'a Groq API key'],
+  [/\bxai-[0-9A-Za-z]{20,}/, 'an xAI API key'],
+  [/\bsk-ant-[0-9A-Za-z_-]{20,}/, 'an Anthropic API key'],
 ];
 for (const f of byExt('.html', '.js', '.mjs', '.css', '.md', '.json', '.txt', '.yml', '.yaml', '.ts', '.tsx', '.sql', '.toml')) {
   const text = readFileSync(f, 'utf8');
