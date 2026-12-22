@@ -50,6 +50,8 @@ interface Row {
   delivery: boolean | null; pickup: boolean | null; source: string; source_name: string | null; status: string;
   operator_id: string | null; operator_name: string | null; check_result: { fixes?: string[]; flags?: string[] } | null;
   booking_url?: string | null; booking_note?: string | null;
+  /** Set by the database on every change: the result is only saved if it hasn't changed since it was read. */
+  updated_at: string;
 }
 
 // Times with no hour (midnight Kigali, UTC+2) mean "all day".
@@ -234,15 +236,25 @@ Deno.serve(async (req) => {
     return json({ status: row.status, fixes: row.check_result?.fixes ?? [], reasons: row.check_result?.flags ?? [] });
   }
 
+  // Only if the listing is still the version that was checked: an edit made
+  // while the AI was thinking must not go live on the old verdict. Returns
+  // false when it changed meanwhile (the edit is checked again on its own).
   const set = async (status: string, check: Record<string, unknown>) => {
-    const { error } = await db.from("listings").update({ status, check_result: check }).eq("id", row.id).eq("status", "pending_review");
+    const { data, error } = await db.from("listings").update({ status, check_result: check })
+      .eq("id", row.id).eq("status", "pending_review").eq("updated_at", row.updated_at).select("id");
     if (error) throw error;
+    return (data?.length ?? 0) > 0;
+  };
+  /** What the listing looks like now, after someone changed it during the check. */
+  const current = async () => {
+    const { data: now } = await db.from("listings").select("status, check_result").eq("id", row.id).maybeSingle<Pick<Row, "status" | "check_result">>();
+    return json({ status: now?.status ?? "pending_review", fixes: now?.check_result?.fixes ?? [], reasons: now?.check_result?.flags ?? [] });
   };
 
   try {
     const fixes = rules(row);
     if (fixes.length) {
-      await set("needs_fixes", { pass: false, fixes, flags: [] });
+      if (!(await set("needs_fixes", { pass: false, fixes, flags: [] }))) return current();
       return json({ status: "needs_fixes", fixes, reasons: [] });
     }
 
@@ -257,16 +269,16 @@ Deno.serve(async (req) => {
     } catch (e) {
       // Never echo anything that could contain the key.
       console.error(`moderate: ${by} unavailable:`, (e instanceof Error ? e.message : String(e)).replaceAll(apiKey ?? "\u0000", "[key]"));
-      await set("pending_review", { pass: true, fixes: [], flags: [DOWN] });
+      if (!(await set("pending_review", { pass: true, fixes: [], flags: [DOWN] }))) return current();
       return json({ status: "pending_review", fixes: [], reasons: [DOWN] });
     }
 
     const moderation = { by, model, verdict: verdict.verdict, at: new Date().toISOString() };
     if (verdict.verdict === "ok") {
-      await set("live", { pass: true, fixes: [], flags: [], moderation });
+      if (!(await set("live", { pass: true, fixes: [], flags: [], moderation }))) return current();
       return json({ status: "live", fixes: [], reasons: [] });
     }
-    await set("pending_review", { pass: true, fixes: [], flags: verdict.reasons, moderation });
+    if (!(await set("pending_review", { pass: true, fixes: [], flags: verdict.reasons, moderation }))) return current();
     return json({ status: "pending_review", fixes: [], reasons: verdict.reasons });
   } catch (e) {
     console.error("moderate: update failed:", e);

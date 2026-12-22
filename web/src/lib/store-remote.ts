@@ -61,12 +61,13 @@ interface ListingRow {
   /** From 0005; missing before it's run. */
   ends_at?: string | null;
   price: number | null;
-  capacity: number | null;
+  /** capacity, stock, delivery, pickup and the booking link: signed in only (0015). */
+  capacity?: number | null;
   hours: string | null;
   price_range: string | null;
-  stock: number | null;
-  delivery: boolean;
-  pickup: boolean;
+  stock?: number | null;
+  delivery?: boolean;
+  pickup?: boolean;
   source: Listing["source"];
   source_name: string | null;
   source_url: string | null;
@@ -74,17 +75,22 @@ interface ListingRow {
   booking_url?: string | null;
   booking_note?: string | null;
   status: DbStatus;
-  /** 0011: the status a listing had when it was taken down, so restoring puts it back there. */
+  /**
+   * Internal columns (0015): only owners (check_result) and admins (all three)
+   * get them, through listing_internals(). Undefined when not loaded.
+   * 0011: the status a listing had when it was taken down, so restoring puts it back there.
+   */
   status_before_removal?: DbStatus | null;
-  check_result: { pass?: boolean; fixes?: string[]; flags?: string[] } | null;
+  check_result?: { pass?: boolean; fixes?: string[]; flags?: string[] } | null;
   /** Added in 0004_review_queue.sql. */
   image_candidate?: { url: string; owner: string } | null;
-  operator_id: string | null;
+  /** Signed in only (0015); missing for signed-out visitors. */
+  operator_id?: string | null;
   operator_name: string | null;
-  operator_whatsapp: string | null;
-  operator_merchant_code: string | null;
+  operator_whatsapp?: string | null;
+  operator_merchant_code?: string | null;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }
 interface BookingRow {
   id: string;
@@ -210,8 +216,8 @@ function toListing(r: ListingRow, removedAs: "live" | "rejected" = "rejected"): 
     stock: r.stock,
     delivery: r.delivery,
     pickup: r.pickup,
-    operator: r.operator_name ? { name: r.operator_name, whatsapp: r.operator_whatsapp, merchantCode: r.operator_merchant_code } : null,
-    ownerId: r.operator_id,
+    operator: r.operator_name ? { name: r.operator_name, whatsapp: r.operator_whatsapp ?? null, merchantCode: r.operator_merchant_code ?? null } : null,
+    ownerId: r.operator_id ?? null,
     source: r.source,
     sourceName: r.source_name,
     sourceUrl: r.source_url,
@@ -219,7 +225,8 @@ function toListing(r: ListingRow, removedAs: "live" | "rejected" = "rejected"): 
     ...(r.booking_url !== undefined ? { bookingUrl: r.booking_url } : {}),
     ...(r.booking_note !== undefined ? { bookingNote: r.booking_note } : {}),
     photoCredit: r.photo_credit,
-    imageCandidate: r.image_candidate ?? null,
+    // Undefined when not loaded (anyone but an admin), so a save leaves it as it is.
+    ...(r.image_candidate !== undefined ? { imageCandidate: r.image_candidate } : {}),
     flags: r.status === "pending_review" ? r.check_result?.flags ?? null : null,
     status,
     lastFixes,
@@ -457,7 +464,71 @@ async function usersFromTables(): Promise<AdminUser[]> {
 const DB_TO_ADMIN = { live: "live", pending_review: "pending", removed: "removed", draft: "other", needs_fixes: "other", needs_photo: "needs_photo" } as const;
 
 /* ── Backend ──────────────────────────────────────────────────────────────── */
-const LISTING_COLS = "*";
+/*
+ * Listing columns, never "*": since 0015_security_hardening.sql each audience
+ * may read only some columns, and asking for one it can't read fails the
+ * whole request. Keep these in step with the grants in that file.
+ */
+/** Signed out: what the home, explore and search pages and the cards show. */
+const PUBLIC_COLS = "id,type,category,title,description,image,image_small,photo_credit,lat,lng,address,starts_at,ends_at,price,hours,price_range,source,source_name,source_url,operator_name,status,created_at";
+/** Signed in: also booking details and the operator's contacts. */
+const MEMBER_COLS = `${PUBLIC_COLS},capacity,stock,delivery,pickup,booking_url,booking_note,operator_id,operator_whatsapp,operator_merchant_code,updated_at`;
+/** Read by owners and admins through listing_internals() (or directly before 0015). */
+const INTERNAL_COLS = "id,check_result,image_candidate,status_before_removal";
+const listingCols = () => (authUser ? MEMBER_COLS : PUBLIC_COLS);
+
+/**
+ * A listing read with the columns this visitor may see. If the sign-in ended
+ * a moment ago (the request went out signed out), once more with the public ones.
+ */
+async function readWithCols<T extends { error: PostgrestError | null }>(run: (cols: string) => PromiseLike<T>): Promise<T> {
+  const cols = listingCols();
+  const res = await run(cols);
+  if (res.error?.code === "42501" && cols !== PUBLIC_COLS) return run(PUBLIC_COLS);
+  return res;
+}
+
+type InternalRow = Pick<ListingRow, "id" | "check_result" | "image_candidate" | "status_before_removal">;
+const noFunction = (e: { code?: string }) => e.code === "PGRST202" || e.code === "42883";
+
+/**
+ * check_result (owners and admins), image_candidate and status_before_removal
+ * (admins) for one listing or all the ones this person may see them for.
+ */
+async function internals(onlyId?: string): Promise<Map<string, InternalRow>> {
+  let res = await allRows<InternalRow>((from, to) => sb().rpc("listing_internals", { only_id: onlyId ?? null }, { count: "exact" }).order("id").range(from, to), byId);
+  // Before 0015 the function doesn't exist, and the columns can be read directly.
+  if (res.error && noFunction(res.error)) {
+    res = await allRows<InternalRow>((from, to) => {
+      let q = sb().from("listings").select(INTERNAL_COLS, { count: "exact" });
+      if (onlyId) q = q.eq("id", onlyId);
+      return q.order("id").range(from, to);
+    }, byId);
+  }
+  if (res.error) throw dbError(res.error, "We couldn't load the listing's check results. Try again.");
+  return new Map(res.data.map((r) => [r.id, r]));
+}
+
+const withInternals = (rows: ListingRow[], m: Map<string, InternalRow>): ListingRow[] => rows.map((r) => ({ ...r, ...m.get(r.id) }));
+
+/** Owners see their listing's check result, admins everything: fetch it for them. */
+async function addInternals(row: ListingRow): Promise<ListingRow> {
+  if (!me || (me.role !== "admin" && row.operator_id !== me.id)) return row;
+  return withInternals([row], await internals(row.id))[0];
+}
+
+/**
+ * Save one listing: update it, or insert it when it's new. Not an upsert:
+ * "on conflict do update" needs read access to every column it writes, and
+ * since 0015 nobody but the service role reads check_result or image_candidate.
+ */
+async function writeListing(row: Partial<ListingRow>): Promise<{ data: ListingRow | null; error: PostgrestError | null }> {
+  const upd = await sb().from("listings").update(row).eq("id", row.id!).select(MEMBER_COLS).returns<ListingRow[]>();
+  if (upd.error) return { data: null, error: upd.error };
+  if (upd.data?.length) return { data: upd.data[0], error: null };
+  return sb().from("listings").insert(row).select(MEMBER_COLS).single<ListingRow>();
+}
+
 // "*" so the app works both before and after 0005 adds cancelled_at.
 const BOOKING_COLS = "*";
 
@@ -668,57 +739,69 @@ export const remoteBackend: Backend = {
   },
 
   async listListings(opts = {}) {
-    const { data, error } = await allRows<ListingRow>((from, to) => {
-      let q = sb().from("listings").select(LISTING_COLS, { count: "exact" });
+    const { data, error } = await readWithCols((cols) => allRows<ListingRow>((from, to) => {
+      let q = sb().from("listings").select(cols, { count: "exact" });
       if (!opts.includeHidden) q = q.eq("status", "live");
       return q.order("created_at", { ascending: true }).order("id").range(from, to);
-    }, byId);
+    }, byId));
     if (error) throw dbError(error, "We couldn't load listings. Try again.");
+    // includeHidden is the admin's full list: with the check results and candidate photos.
+    if (opts.includeHidden) return withInternals(data, await internals()).map((r) => toListing(r, "live"));
     const rows = data.map((r) => toListing(r, "live"));
-    if (opts.includeHidden) return rows;
     const now = Date.now();
     return rows.filter((l) => !isPastEvent(l, now));
   },
 
   async getListing(id) {
-    const { data, error } = await sb().from("listings").select(LISTING_COLS).eq("id", id).maybeSingle<ListingRow>();
+    const { data, error } = await readWithCols((cols) => sb().from("listings").select(cols).eq("id", id).maybeSingle<ListingRow>());
     if (error) throw dbError(error, "We couldn't load that listing. Try again.");
-    return data ? toListing(data) : null;
+    return data ? toListing(await addInternals(data)) : null;
   },
 
   async getOwnListing(id, ownerId) {
-    const { data, error } = await sb().from("listings").select(LISTING_COLS).eq("id", id).eq("operator_id", ownerId).maybeSingle<ListingRow>();
+    const { data, error } = await sb().from("listings").select(MEMBER_COLS).eq("id", id).eq("operator_id", ownerId).maybeSingle<ListingRow>();
     if (error) throw dbError(error, "We couldn't load that listing. Try again.");
-    return data ? toListing(data) : null;
+    return data ? toListing(await addInternals(data)) : null;
   },
 
   async saveListing(l) {
     const listing = { ...l };
     if (listing.image?.startsWith("data:")) listing.image = await uploadPhoto(listing.image, listing.id);
-    let { data, error } = await sb().from("listings").upsert(toRow(listing), { onConflict: "id" }).select(LISTING_COLS).single<ListingRow>();
+    let { data, error } = await writeListing(toRow(listing));
     // Before 0007, operators can't save 'pending_review': fall back to the old
     // flow (the database's own rules decide 'live'; the moderate function then
     // leaves it as it is).
     if (error && listing.status === "pending" && !listing.lastFixes?.length && /can't set that status/i.test(error.message)) {
-      ({ data, error } = await sb().from("listings").upsert(toRow({ ...listing, status: "live" }), { onConflict: "id" }).select(LISTING_COLS).single<ListingRow>());
+      ({ data, error } = await writeListing(toRow({ ...listing, status: "live" })));
     }
     if (error || !data) throw dbError(error, "We couldn't save your listing. Try again.");
     emit();
-    return toListing(data);
+    return toListing(await addInternals(data));
   },
 
   async saveListings(list) {
     if (!list.length) return;
-    const { error } = await sb().from("listings").upsert(list.map(toRow), { onConflict: "id" });
-    if (error) throw dbError(error, "We couldn't save these listings. Try again.");
+    const rows = list.map(toRow);
+    // New listings (the admin import) in one go. Not an upsert: see writeListing.
+    const { error } = await sb().from("listings").insert(rows);
+    if (error?.code === "23505") {
+      // Some are already there: save them one at a time.
+      for (const r of rows) {
+        const { error: e } = await writeListing(r);
+        if (e) throw dbError(e, "We couldn't save these listings. Try again.");
+      }
+    } else if (error) {
+      throw dbError(error, "We couldn't save these listings. Try again.");
+    }
     emit();
   },
 
   async listMyListings(ownerId) {
-    const { data, error } = await allRows<ListingRow>((from, to) => sb().from("listings").select(LISTING_COLS, { count: "exact" })
+    const { data, error } = await allRows<ListingRow>((from, to) => sb().from("listings").select(MEMBER_COLS, { count: "exact" })
       .eq("operator_id", ownerId).order("created_at", { ascending: false }).order("id").range(from, to), byId);
     if (error) throw dbError(error, "We couldn't load your listings. Try again.");
-    return data.map((r) => toListing(r));
+    if (!data.length) return [];
+    return withInternals(data, await internals()).map((r) => toListing(r));
   },
 
   async removedIds() {
@@ -739,9 +822,10 @@ export const remoteBackend: Backend = {
     }
     // Restore: never publish something nobody reviewed. Back to live only if it
     // was live and still passes the check; otherwise where it was, or review.
-    const { data: row, error: readErr } = await sb().from("listings").select(LISTING_COLS).eq("id", id).maybeSingle<ListingRow>();
+    const { data: found, error: readErr } = await sb().from("listings").select(MEMBER_COLS).eq("id", id).maybeSingle<ListingRow>();
     if (readErr) throw dbError(readErr, "That didn't work. Try again.");
-    if (!row) throw new StoreError("That listing no longer exists.");
+    if (!found) throw new StoreError("That listing no longer exists.");
+    const row = await addInternals(found);
     const before = row.status_before_removal ?? null;
     const r = checkListing(toListing({ ...row, status: "live" }));
     const fixes = r.fixes.map((f) => f.text);
@@ -819,7 +903,7 @@ export const remoteBackend: Backend = {
   async listSaved(userId) {
     const { data, error } = await allRows<{ listing_id: string; listings: ListingRow | null }>((from, to) => sb()
       .from("saved")
-      .select(`listing_id, created_at, listings(${LISTING_COLS})`, { count: "exact" })
+      .select(`listing_id, created_at, listings(${MEMBER_COLS})`, { count: "exact" })
       .eq("user_id", userId)
       .order("created_at", { ascending: false }).order("listing_id").range(from, to), (r) => r.listing_id);
     if (error) throw dbError(error, "We couldn't load your saved list. Try again.");

@@ -19,6 +19,16 @@ export function bookingUrlOf(u) {
   }
 }
 
+/** 0015_security_hardening.sql: the links stored on a listing must be https. */
+export const isHttps = (u) => typeof u === "string" && /^https:\/\//i.test(u);
+const httpsOrNull = (u) => (isHttps(u) ? u : null);
+
+/** A photo credit with any link that isn't https left out (the database refuses those). */
+function creditOf(c) {
+  if (!c) return null;
+  return { ...c, ...("sourceUrl" in c ? { sourceUrl: httpsOrNull(c.sourceUrl) } : {}), ...("licenseUrl" in c ? { licenseUrl: httpsOrNull(c.licenseUrl) } : {}) };
+}
+
 /**
  * Listing -> row for public.listings, matching supabase/migrations/0001_init.sql and
  * 0004_review_queue.sql (image_candidate). id, created_at and updated_at come from the database.
@@ -31,8 +41,8 @@ export function toRow(l, status = "pending_review", reasons = l.lastFixes ?? [])
     description: String(l.description ?? "").slice(0, 5000),
     image: l.image && !/^data:/i.test(l.image) ? l.image.slice(0, 2048) : null,
     image_small: null,
-    image_candidate: l.imageCandidate ?? null,
-    photo_credit: l.image ? l.photoCredit ?? null : null,
+    image_candidate: l.imageCandidate && isHttps(l.imageCandidate.url) ? l.imageCandidate : null,
+    photo_credit: l.image ? creditOf(l.photoCredit) : null,
     lat: l.location?.lat ?? null,
     lng: l.location?.lng ?? null,
     address: cut(l.location?.name, 200),
@@ -143,6 +153,10 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
 
     if (l.type === "place" && existing.some((row) => row.id === THIS_RUN && row.type === "place" && placeKey(row.title) === placeKey(l.title))) {
       r.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: "Duplicate of a place found earlier in this run (same title)." });
+      continue;
+    }
+    if (!isHttps(l.sourceUrl)) {
+      r.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: "The source page isn't https, and Epiphany only links to https pages." });
       continue;
     }
     const pre = decideStatus(l, { now, existing, preview: true });

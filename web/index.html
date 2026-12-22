@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
-    <!-- Theme before first paint (no flash): saved choice, else the original dark look. Keep in step with src/lib/theme.ts. -->
+    <!-- Theme before first paint (no flash): saved choice, else the original dark look. Keep in step with src/lib/theme.ts.
+         The CSP in vercel.json allows this script by its sha256 hash: change the script and update the hash (npm test checks it). -->
     <script>
       (function () {
         var dark = true;
