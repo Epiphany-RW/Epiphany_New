@@ -86,7 +86,7 @@ export function writeReport(report, outDir, day = new Date()) {
   return file;
 }
 
-const COLS = "id,type,title,starts_at,ends_at,address,price,source,source_url,status";
+const COLS = "id,type,title,starts_at,ends_at,address,price,source,source_name,source_url,status";
 const THIS_RUN = "(this run)";
 /** A place's name for matching: case, accents, punctuation and the word "the" ignored. */
 export const placeKey = (s) => normText(s).replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
@@ -121,9 +121,14 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
   const existing = await fetchAllRows(base, headers, fetchImpl);
   const perUrl = new Map();
   for (const l of listings) perUrl.set(l.sourceUrl, (perUrl.get(l.sourceUrl) || 0) + 1);
+  // Calendars that list other people's events (aggregated: the RCB feed) go last, so the organiser's
+  // own listing of the same event is stored first and the calendar's copy is dropped as a duplicate.
+  const ordered = [...listings.filter((l) => !l.aggregated), ...listings.filter((l) => l.aggregated)];
 
-  for (const l of listings) {
-    const fromPage = existing.filter((row) => row.id !== THIS_RUN && row.source === "scraped" && row.source_url === l.sourceUrl);
+  for (const l of ordered) {
+    // A calendar entry may link to the organiser's page; it only ever matches rows it stored itself.
+    const fromPage = existing.filter((row) => row.id !== THIS_RUN && row.source === "scraped" && row.source_url === l.sourceUrl
+      && (!l.aggregated || row.source_name === l.sourceName));
     const match = fromPage.find((row) => normText(row.title) === normText(l.title))
       ?? (fromPage.length === 1 && perUrl.get(l.sourceUrl) === 1 ? fromPage[0] : null)
       ?? (l.type === "place" && placeKey(l.title) ? existing.find((row) => row.id !== THIS_RUN && row.type === "place" && placeKey(row.title) === placeKey(l.title)) ?? null : null);
@@ -140,8 +145,9 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
         patch.status = "removed";
         patch.check_result = { pass: false, fixes: [`The source says this event is ${l.eventStatus} (checked ${now.toISOString().slice(0, 10)}).`] };
       } else {
-        if (l.date && new Date(l.date).getTime() !== new Date(match.starts_at).getTime()) patch.starts_at = l.date;
-        if (l.type === "event" && l.endsAt && (!match.ends_at || new Date(l.endsAt).getTime() !== new Date(match.ends_at).getTime())) patch.ends_at = l.endsAt;
+        // A month-only date (the 1st as a placeholder) never replaces a date already stored.
+        if (l.date && !l.dateMonthOnly && new Date(l.date).getTime() !== new Date(match.starts_at).getTime()) patch.starts_at = l.date;
+        if (l.type === "event" && !l.dateMonthOnly && l.endsAt && (!match.ends_at || new Date(l.endsAt).getTime() !== new Date(match.ends_at).getTime())) patch.ends_at = l.endsAt;
         if (l.price != null && l.price !== match.price) patch.price = int(l.price);
       }
       if (!Object.keys(patch).length) { r.unchanged++; continue; }
@@ -179,7 +185,7 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
     if (res.ok) {
       if (d.status === "live") r.insertedLive++; else if (d.status === "needs_photo") r.insertedNeedsPhoto++; else r.insertedReview++;
       r.decisions.push(`${d.status}: ${l.title}${d.reasons.length ? ` (${d.reasons.join(" ")})` : ""}`);
-      existing.push({ id: THIS_RUN, type: l.type, title: l.title, starts_at: l.date, ends_at: l.endsAt ?? null, address: l.location?.name, source: "scraped", source_url: l.sourceUrl, status: d.status });
+      existing.push({ id: THIS_RUN, type: l.type, title: l.title, starts_at: l.date, ends_at: l.endsAt ?? null, address: l.location?.name, source: "scraped", source_name: l.sourceName ?? null, source_url: l.sourceUrl, status: d.status, dateMonthOnly: l.dateMonthOnly });
     } else r.errors.push(`${l.title}: insert failed (${res.status}) ${(await res.text()).slice(0, 200)}`);
   }
   return r;

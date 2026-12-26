@@ -160,6 +160,33 @@
       "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
     },
     {
+      "id": "rwandamart",
+      "name": "RwandaMart",
+      "url": "https://rwandamart.rw/",
+      "enabled": false,
+      "imagesAllowed": false,
+      "note": "Marketplace reselling other makers; treated as a competitor (Tobi, 26 Dec 2026). Do not scrape.",
+      "imagesNote": "Competitor: none of its content or images are used."
+    },
+    {
+      "id": "tuma250",
+      "name": "Tuma 250",
+      "url": "https://tuma250.com/",
+      "enabled": false,
+      "imagesAllowed": false,
+      "note": "Marketplace reselling other makers; treated as a competitor (Tobi, 26 Dec 2026). Do not scrape.",
+      "imagesNote": "Competitor: none of its content or images are used."
+    },
+    {
+      "id": "murukali",
+      "name": "Murukali",
+      "url": "https://murukali.com/",
+      "enabled": false,
+      "imagesAllowed": false,
+      "note": "Marketplace reselling other makers; treated as a competitor (Tobi, 26 Dec 2026). Do not scrape.",
+      "imagesNote": "Competitor: none of its content or images are used."
+    },
+    {
       "id": "bk-arena-events",
       "name": "BK Arena",
       "url": "https://bkarena.rw/events/",
@@ -181,10 +208,15 @@
       "id": "rcb-events",
       "name": "Rwanda Convention Bureau",
       "url": "https://rcb.rw/events",
-      "enabled": false,
+      "reader": "rcb-json",
+      "feed": "https://rcb.rw/api/cms/events",
+      "types": [
+        "event"
+      ],
+      "enabled": true,
       "imagesAllowed": true,
-      "note": "Official conference calendar, but it is rendered in the browser (Next.js) with no data in the HTML. Would need a headless browser or an RCB feed.",
-      "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
+      "imagesNote": "The feed has no images, so every listing goes to Needs a photo. No images are invented.",
+      "note": "Data behind RCB's public calendar (https://rcb.rw/events), read from https://rcb.rw/api/cms/events once per run; not published as an official feed. Credited to Rwanda Convention Bureau and linked (the event's own https page when RCB gives one, otherwise the calendar). Approved by Tobi 26 Dec 2026. No robots.txt (404) on 26 Dec 2026. Month-only dates (the 1st as a placeholder) are held for review; events we already list from the organiser's own site are dropped as duplicates."
     },
     {
       "id": "kcc-rw",

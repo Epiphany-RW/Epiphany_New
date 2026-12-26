@@ -72,7 +72,7 @@ async function main() {
     const llm = args.dryRun ? null : llmFor(settings, { env, model: args.model });
     console.log(`Sources and settings from ${from === "supabase" ? "Supabase (admin panel)" : "sources.json and the environment"}${llm ? `; AI ${llm.provider}/${llm.model}` : "; no AI (dry run)"}${args.push && !settings.auto_live ? "; auto-live is off" : ""}`);
     const r = await runScrape(args, { env, llm, sources: picked, settings });
-    for (const s of r.stats.sources || []) console.log(`${s.id}: ${s.pages} page(s), ${s.found} found${s.errors.length ? `, problems: ${s.errors.join("; ")}` : ""}`);
+    for (const s of r.stats.sources || []) console.log(`${s.id}: ${s.pages} page(s), ${s.found} found${s.skippedPast ? `, ${s.skippedPast} past skipped` : ""}${s.errors.length ? `, problems: ${s.errors.join("; ")}` : ""}`);
     for (const w of r.stats.warnings || []) console.log(`Warning: ${w}`);
     for (const e of r.push?.errors || []) console.log(`Supabase error: ${e}`);
     if (r.file) console.log(`Wrote ${relative(process.cwd(), r.file) || r.file}`);

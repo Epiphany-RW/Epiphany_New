@@ -274,3 +274,42 @@ test("a source page that isn't https is skipped with a reason, before the AI che
   assert.match(r.dropped[0].reason, /https/);
   assert.deepEqual(g.seen, []);
 });
+
+// RCB calendar entries (aggregated: true) next to the organisers' own pages.
+const rcbEntry = (patch = {}) => ({
+  ...base, title: "12th East African Petroleum Conference and Exhibition (EAPCE)", date: "2027-03-09T00:00:00+02:00", endsAt: null,
+  location: { name: "Kigali, Rwanda", lat: -1.95, lng: 30.06 }, image: null, photoCredit: null, price: null,
+  sourceName: "Rwanda Convention Bureau", sourceUrl: "https://eapce.eac.int/", aggregated: true, descriptionOwnWords: false, ...patch,
+});
+const organiserRow = { id: "e-eapce-2027", type: "event", title: "12th East African Petroleum Conference and Exhibition (EAPCE'27)", starts_at: "2027-03-08T22:00:00+00:00", ends_at: "2027-03-10T22:00:00+00:00", address: "Kigali Convention Centre, Kimihurura, Kigali", source: "scraped", source_name: "East African Petroleum Conference and Exhibition (EAPCE'27)", source_url: "https://eapce.eac.int/", status: "live" };
+
+test("an RCB entry pointing at an organiser's page never updates the organiser's row; it is dropped as the same event", async () => {
+  // RCB says 10 March, inside the organiser's 9 to 11 March: same event, and the organiser's date is kept.
+  const sb = fakeSupabase([organiserRow]);
+  const r = await syncToSupabase([rcbEntry({ date: "2027-03-10T00:00:00+02:00" })], opts(sb));
+  assert.equal(sb.calls.filter((c) => c.method !== "GET").length, 0, "no PATCH of e-eapce-2027, no insert");
+  assert.equal(r.updated, 0);
+  assert.match(r.dropped[0].reason, /Duplicate of listing e-eapce-2027/);
+  const sb2 = fakeSupabase([organiserRow]);
+  const r2 = await syncToSupabase([rcbEntry()], opts(sb2));
+  assert.equal(sb2.calls.filter((c) => c.method !== "GET").length, 0);
+  assert.match(r2.dropped[0].reason, /Duplicate of listing e-eapce-2027/);
+});
+
+test("in one run, the organiser's own listing wins over the RCB entry for the same event", async () => {
+  const own = { ...base, title: "Africa Health Agenda International Conference (AHAIC 2027)", date: "2027-02-28T00:00:00+02:00", endsAt: "2027-03-03T00:00:00+02:00", sourceName: "AHAIC", sourceUrl: "https://ahaic.org/" };
+  const fromRcb = rcbEntry({ title: "Africa Health Agenda International conference (AHAIC/ AMREF)", date: "2027-02-28T00:00:00+02:00", sourceUrl: "https://rcb.rw/events" });
+  const sb = fakeSupabase([]);
+  const r = await syncToSupabase([fromRcb, own], opts(sb));
+  const posts = sb.calls.filter((c) => c.method === "POST");
+  assert.deepEqual(posts.map((p) => p.body.source_url), ["https://ahaic.org/"]);
+  assert.match(r.dropped[0].reason, /Duplicate of listing \(this run\)/);
+});
+
+test("a month-only date never overwrites the date on a row the scraper stored earlier", async () => {
+  const row = { id: "l-bal", type: "event", title: "BAL", starts_at: "2027-05-16T18:00:00+00:00", ends_at: null, address: null, source: "scraped", source_name: "Rwanda Convention Bureau", source_url: "https://rcb.rw/events", status: "needs_photo" };
+  const sb = fakeSupabase([row]);
+  const r = await syncToSupabase([rcbEntry({ title: "BAL", date: "2027-05-01T00:00:00+02:00", dateMonthOnly: "2027-05", sourceUrl: "https://rcb.rw/events" })], opts(sb));
+  assert.equal(sb.calls.filter((c) => c.method === "PATCH").length, 0);
+  assert.equal(r.unchanged, 1);
+});

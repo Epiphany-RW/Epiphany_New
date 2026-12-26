@@ -91,7 +91,7 @@ export function settingsFromEnv(env) {
 
 /**
  * A scrape_sources row in the shape the pipeline uses. The table has no follow
- * pattern or type list, so those come from the source with the same id in
+ * pattern, type list or feed reader, so those come from the source with the same id in
  * sources.json when there is one; a new source with follow_links > 0 follows
  * links on its own site whose path starts like the source page's path.
  */
@@ -115,6 +115,8 @@ export function toPipelineSource(row, fileSources = []) {
     enabled: row.enabled === true,
     imagesAllowed: row.images_allowed !== false,
     ...(follow ? { follow } : {}),
+    // A JSON feed source (say the RCB calendar): how to read it and where the feed is, from sources.json.
+    ...(file?.reader ? { reader: file.reader, feed: file.feed } : {}),
     note: row.notes ?? "",
   };
 }
