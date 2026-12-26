@@ -4,6 +4,7 @@ import { fromJsonLd, kindOf } from "./jsonld.js";
 import { isPastEvent, dedupe, dedupeKey } from "./validate.js";
 import { checkListing } from "./check.js";
 import { decideStatus } from "./decide.js";
+import { readRcbFeed } from "./rcb.js";
 
 const EXCERPT_NOTE = "Description is a short excerpt from the source. Rewrite it in our own words before publishing.";
 const empty = (v) => v == null || v === "";
@@ -63,8 +64,37 @@ function addUsage(total, u = {}) {
 
 export const PHOTO_LICENSE = "Used with credit; ask us to remove";
 
+/** JSON feed readers, by a source's "reader" (set in sources.json, carried onto the table row by id). */
+const READERS = { "rcb-json": readRcbFeed };
+
+/** A source that is a JSON feed: fetched once (robots.txt, delay, cache and User-Agent as for pages), no AI. */
+async function readFeed(src, { fetcher, stats, s, now }) {
+  const url = src.feed || src.url;
+  const res = await fetcher.get(url);
+  if (res.blocked) { stats.pagesBlocked++; s.errors.push("robots.txt disallows this feed"); return []; }
+  if (res.status !== 200) { s.errors.push(`HTTP ${res.status}`); return []; }
+  stats.pagesFetched++;
+  s.pages++;
+  let json;
+  try { json = JSON.parse(res.body); } catch { s.errors.push(`${url} is not JSON`); return []; }
+  const r = READERS[src.reader](json, { now });
+  s.skippedPast = r.skippedPast;
+  if (r.skippedInvalid) stats.warnings.push(`${src.id}: ${r.skippedInvalid} feed entries had no title or no readable date and were skipped.`);
+  const listings = r.listings.filter((l) => !src.types || src.types.includes(l.type));
+  for (const l of listings) {
+    l.imageAllowed = src.imagesAllowed !== false;
+    if (src.name) l.sourceName = src.name;
+  }
+  s.found += listings.length;
+  return listings;
+}
+
 /** Fetch one source and turn its pages into listings. Throws on any error the caller should record. */
-async function scrapeSource(src, { fetcher, dryRun, extract, stats, s, today }) {
+async function scrapeSource(src, { fetcher, dryRun, extract, stats, s, today, now }) {
+  if (src.reader) {
+    if (!READERS[src.reader]) { s.errors.push(`unknown reader "${src.reader}"`); return []; }
+    return readFeed(src, { fetcher, stats, s, now });
+  }
   const out = [];
   const index = await fetcher.get(src.url);
   if (index.blocked) { stats.pagesBlocked++; s.errors.push("robots.txt disallows this page"); return out; }
@@ -165,7 +195,7 @@ export async function runSources({ sources, fetcher, geocoder, now = new Date(),
     stats.sources.push(s);
     log(`[${src.id}] ${src.url}`);
     try {
-      all.push(...(await scrapeSource(src, { fetcher, dryRun, extract, stats, s, today })));
+      all.push(...(await scrapeSource(src, { fetcher, dryRun, extract, stats, s, today, now })));
     } catch (e) {
       if (e.fatal) throw e;
       s.errors.push(`source failed: ${e.message}`);

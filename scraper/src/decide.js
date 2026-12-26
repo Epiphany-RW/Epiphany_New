@@ -16,7 +16,7 @@
 //                   says ok (pending_review instead when auto_live is off in the settings).
 // A place already listed (same page, or the same title ignoring case, punctuation and "the")
 // is matched in output.js syncToSupabase and never reaches this decision.
-import { isPastEvent, dedupeKey, kigaliDay } from "./validate.js";
+import { isPastEvent, dedupeKey, kigaliDay, sameEvent } from "./validate.js";
 
 const PHOTO_FIX = "Add a real photo of the event, place or item.";
 const PLACEHOLDER_TITLE = /^(unknown|untitled|tba|tbc|n\/?a|none|null|event|place|item)$/i;
@@ -41,6 +41,13 @@ export function dropReason(l, { now = new Date(), existing = [] } = {}) {
       return `Duplicate of listing ${row.id} (same title, day and place).`;
     }
   }
+  // The same event under another title or venue spelling (a calendar like RCB's next to the organiser's own site).
+  if (l.type === "event") {
+    for (const row of existing) {
+      if (row.type && row.type !== "event") continue;
+      if (sameEvent(l, row)) return `Duplicate of listing ${row.id} (same event: "${row.title}" on the same ${l.dateMonthOnly ? "month" : "day"}).`;
+    }
+  }
   return null;
 }
 
@@ -48,6 +55,14 @@ function dateGuess(l) {
   const start = kigaliDay(l.date);
   const end = l.endsAt ? kigaliDay(l.endsAt) : "";
   return end && end !== start ? `${start} to ${end}` : start;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** The source knows only the month; the stored day (the 1st) is a placeholder a person must replace. */
+function monthOnlyReason(ym) {
+  const [y, m] = String(ym).split("-").map(Number);
+  const name = MONTHS[m - 1] ?? "that month";
+  return `Check the date: the source gives only the month (${name} ${y}). 1 ${name} is a placeholder, not the real day; set the real date before it goes live.`;
 }
 
 /**
@@ -63,7 +78,8 @@ export function uncertaintyReasons(l) {
     out.push(`Check the ${label}: the AI wasn't sure (${level || "not stated"}).${guess ? ` Its best guess: ${guess}.` : ""}${extra}`);
   };
   check("title", c.title, l.title ? `"${String(l.title).trim()}"` : null);
-  if (l.type === "event") check("date", c.date, l.date ? dateGuess(l) : null);
+  if (l.type === "event" && l.dateMonthOnly) out.push(monthOnlyReason(l.dateMonthOnly));
+  else if (l.type === "event") check("date", c.date, l.date ? dateGuess(l) : null);
   if (l.type !== "item") check("place", c.location, l.location?.name ? `"${l.location.name}"` : null, l.type === "event" ? " The page may list several venues." : "");
   if (l.type === "item") check("price", c.price, l.price != null ? `RWF ${Number(l.price).toLocaleString("en-US")}` : null);
   return out;

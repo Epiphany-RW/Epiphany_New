@@ -35,3 +35,9 @@ test("toEndIso keeps a date-only end as 00:00 Kigali and drops a same-day one", 
   assert.equal(toEndIso("2027-02-20", "2027-02-20T18:00:00+02:00"), null);
   assert.equal(toEndIso("2027-02-20T23:00", "2027-02-20T18:00:00+02:00"), "2027-02-20T23:00:00+02:00");
 });
+
+test("a month-only event counts as past only after that month ends", () => {
+  const l = { type: "event", date: "2027-04-01T00:00:00+02:00", dateOnly: true, dateMonthOnly: "2027-04" };
+  assert.equal(isPastEvent(l, new Date("2027-04-30T20:00:00+02:00")), false);
+  assert.equal(isPastEvent(l, new Date("2027-05-01T00:30:00+02:00")), true);
+});

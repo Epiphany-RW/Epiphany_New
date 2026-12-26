@@ -183,3 +183,42 @@ test("items: no place is fine (shops deliver nationwide); an unsure price goes t
   assert.equal(noPrice.reasons[0], "Check the price: the AI wasn't sure (low).");
   assert.match(decideStatus({ ...item, confidence: { title: "low", price: "high" } }, { now, moderation: OK }).reasons[0], /^Check the title/);
 });
+
+// RCB calendar entries for events we already have from their own sites (production rows read 26 Dec 2026).
+const PROD = [
+  { id: "e-ahaic-2027", title: "Africa Health Agenda International Conference (AHAIC 2027)", starts_at: "2027-02-27T22:00:00+00:00", ends_at: "2027-03-02T22:00:00+00:00", address: "Kigali Convention Centre, Kimihurura, Kigali" },
+  { id: "e-eapce-2027", title: "12th East African Petroleum Conference and Exhibition (EAPCE'27)", starts_at: "2027-03-08T22:00:00+00:00", ends_at: "2027-03-10T22:00:00+00:00", address: "Kigali Convention Centre, Kimihurura, Kigali" },
+  { id: "l-df6df32a106f4d0fb302ce7dc4abe0a0", title: "Kigali International Peace Marathon 2027", starts_at: "2027-06-11T22:00:00+00:00", ends_at: "2027-06-12T22:00:00+00:00", address: "In front of Amahoro Stadium, Remera, Kigali" },
+  { id: "l-347436d2d1ad40469e32901f7d2019a4", title: "Ubumuntu Arts Festival 2027", starts_at: "2027-07-11T22:00:00+00:00", ends_at: "2027-07-17T22:00:00+00:00", address: "Amphitheatre, Kigali Genocide Memorial, Gisozi, Kigali" },
+  { id: "l-31771214aea6468fb7679cc9f18d78f9", title: "Inclusive FinTech Forum 2027", starts_at: "2027-03-15T22:00:00+00:00", ends_at: "2027-03-17T22:00:00+00:00", address: "Kigali (venue to be announced)" },
+];
+const rcb = (title, date, place, extra = {}) => ({ ...good, title, date, endsAt: null, location: { name: place, lat: null, lng: null }, ...extra });
+
+test("the same event under another title on the same day (RCB vs the organiser's site) is a duplicate", () => {
+  const cases = [
+    [rcb("Africa Health Agenda International conference (AHAIC/ AMREF)", "2027-02-28T00:00:00+02:00", "Kigali Convention Centre"), "e-ahaic-2027"],
+    [rcb("12th East African Petroleum Conference and Exhibition (EAPCE)", "2027-03-09T00:00:00+02:00", "Kigali, Rwanda"), "e-eapce-2027"],
+    [rcb("Kigali International Peace Marathon", "2027-06-12T00:00:00+02:00", "Kigali Outdoor"), "l-df6df32a106f4d0fb302ce7dc4abe0a0"],
+    [rcb("Ubumuntu Arts Festival", "2027-07-14T00:00:00+02:00", "Kigali Genocide Memorial"), "l-347436d2d1ad40469e32901f7d2019a4"],
+  ];
+  for (const [l, id] of cases) assert.match(dropReason(l, { now, existing: PROD }) || "", new RegExp(`Duplicate of listing ${id}`), l.title);
+});
+
+test("a month placeholder matches the same event anywhere in that month", () => {
+  const l = rcb("Kigali International Peace Marathon", "2027-06-01T00:00:00+02:00", "Kigali", { dateMonthOnly: "2027-06" });
+  assert.match(dropReason(l, { now, existing: PROD }), /Duplicate of listing l-df6df/);
+});
+
+test("different events that share a word or a day are not duplicates", () => {
+  assert.equal(dropReason(rcb("Africa Fintech Summit", "2027-03-16T00:00:00+02:00", "KCC"), { now, existing: PROD }), null);
+  assert.equal(dropReason(rcb("Africa Health Agenda International conference (AHAIC/ AMREF)", "2027-09-01T00:00:00+02:00", "KCC"), { now, existing: PROD }), null, "same title, another date");
+  assert.equal(dropReason(rcb("Africa Nordic Health Summit", "2027-02-28T00:00:00+02:00", "KCC"), { now, existing: PROD }), null);
+  assert.equal(dropReason(rcb("RWANDA CYCLING CUP", "2027-03-09T00:00:00+02:00", "Kigali"), { now, existing: [{ id: "x", title: "RWANDA DANCE NIGHT", starts_at: "2027-03-09T18:00:00+02:00", address: "Kigali" }] }), null);
+});
+
+test("a month-only date gets its own review reason, not 'the AI wasn't sure'", () => {
+  const d = at({ date: "2027-05-01T00:00:00+02:00", endsAt: null, dateOnly: true, dateMonthOnly: "2027-05", confidence: { ...good.confidence, date: "low" } });
+  assert.equal(d.status, "pending_review");
+  assert.equal(d.reasons.length, 1);
+  assert.match(d.reasons[0], /^Check the date: the source gives only the month \(May 2027\)\. 1 May is a placeholder/);
+});

@@ -111,7 +111,7 @@ export async function runScrape(args, { env = process.env, log = console.log, ll
     live: push?.insertedLive ?? 0, pending: push?.insertedReview ?? 0, updated: push?.updated ?? 0,
   };
   const runLog = [
-    ...stats.sources.map((s) => `${s.id}: ${s.pages} page(s), ${s.found} found${s.errors.length ? `, problems: ${s.errors.join("; ")}` : ""}`),
+    ...stats.sources.map((s) => `${s.id}: ${s.pages} page(s), ${s.found} found${s.skippedPast ? `, ${s.skippedPast} past skipped` : ""}${s.errors.length ? `, problems: ${s.errors.join("; ")}` : ""}`),
     ...stats.warnings.map((w) => `warning: ${w}`),
     ...stats.dropped.map((d) => `dropped: ${d.title} (${d.reason}) ${d.source_url}`),
     ...(push?.dropped || []).map((d) => `dropped: ${d.title} (${d.reason}) ${d.source_url}`),

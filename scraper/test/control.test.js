@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
 import { controlDb, loadConfig, toPipelineSource, normaliseSettings, settingsFromEnv } from "../src/control.js";
 import { pickSources, llmFor } from "../src/run.js";
 
@@ -110,4 +111,26 @@ test("the queue lookups ask for the oldest queued run and the latest scheduled r
   await db.lastScheduleRun();
   assert.match(sb.calls[0].url, /status=eq\.queued.*order=requested_at\.asc.*limit=1/);
   assert.match(sb.calls[1].url, /trigger=eq\.schedule.*order=requested_at\.desc.*limit=1/);
+});
+
+test("a table row keeps the reader and feed of the sources.json entry with the same id", () => {
+  const s = toPipelineSource({ id: "rcb-events", name: "Rwanda Convention Bureau", url: "https://rcb.rw/events", kind: "event", enabled: true, images_allowed: true, follow_links: 0, notes: "" },
+    [{ id: "rcb-events", reader: "rcb-json", feed: "https://rcb.rw/api/cms/events" }]);
+  assert.equal(s.reader, "rcb-json");
+  assert.equal(s.feed, "https://rcb.rw/api/cms/events");
+  assert.equal(toPipelineSource(SOURCE_ROWS[0], []).reader, undefined);
+});
+
+test("sources.json: the RCB feed is on, and the resale marketplaces are recorded as competitors, switched off", () => {
+  const all = JSON.parse(readFileSync(join(ROOT, "sources.json"), "utf8")).sources;
+  const rcb = all.find((s) => s.id === "rcb-events");
+  assert.equal(rcb.enabled, true);
+  assert.equal(rcb.reader, "rcb-json");
+  assert.equal(rcb.feed, "https://rcb.rw/api/cms/events");
+  assert.deepEqual(rcb.types, ["event"]);
+  for (const id of ["rwandamart", "tuma250", "murukali"]) {
+    const c = all.find((s) => s.id === id);
+    assert.equal(c?.enabled, false, id);
+    assert.match(c.note, /treated as a competitor \(Tobi, 26 Dec 2026\)\. Do not scrape\./);
+  }
 });
