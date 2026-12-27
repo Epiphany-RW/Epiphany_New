@@ -12,6 +12,7 @@ import { readFileSources } from "./control.js";
 import { buildReport, writeReport, syncToSupabase } from "./output.js";
 import { PhotoFinder } from "./photos.js";
 import { backfillPhotos } from "./backfill.js";
+import { webPhotoSearchFromEnv, SearchBudget } from "./photosearch.js";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -98,7 +99,9 @@ export async function runScrape(args, { env = process.env, log = console.log, ll
   if (args.push && photoFinder) {
     try {
       const moderate = llm ? (l) => moderateListing({ llm, listing: l, cache: aiCache }) : null;
-      backfill = await backfillPhotos({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY, finder: photoFinder, autoLive: settings.auto_live !== false, moderate });
+      // Optional web search for the ones still without a photo: off unless BRAVE_SEARCH_API_KEY is set.
+      const webSearch = webPhotoSearchFromEnv({ env, finder: photoFinder, budget: new SearchBudget({ file: join(cache, "web-search-usage.json") }) });
+      backfill = await backfillPhotos({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY, finder: photoFinder, autoLive: settings.auto_live !== false, moderate, webSearch });
       addUsage(stats.usage, backfill.moderation.usage);
       if (backfill.errors.length) push.errors.push(...backfill.errors);
     } catch (e) {
@@ -107,7 +110,7 @@ export async function runScrape(args, { env = process.env, log = console.log, ll
     }
   }
   const photosLine = !photoFinder ? "photos: finder off"
-    : backfill ? `photos found ${push.insertedWithFoundPhoto + backfill.found} (${push.insertedWithFoundPhoto} on new listings, ${backfill.found} of ${backfill.tried} waiting ones tried), still need a photo ${Math.max(0, backfill.waiting - backfill.found)}`
+    : backfill ? `photos found ${push.insertedWithFoundPhoto + backfill.found} (${push.insertedWithFoundPhoto} on new listings, ${backfill.found} of ${backfill.tried} waiting ones tried), still need a photo ${Math.max(0, backfill.waiting - backfill.found)}${backfill.webSearch ? `, web search ${backfill.webSearch.queries} searches (${backfill.webSearch.found} found)` : ""}`
       : `photos found ${stats.photos.found}, still need a photo ${stats.photos.stillNeedPhoto}${args.push ? "" : " (this run, not pushed)"}`;
 
   const enabled = stats.sources.length;

@@ -10,6 +10,7 @@
   "scripts": {
     "scrape": "node src/cli.js",
     "scrape:watch": "node src/cli.js --watch --push",
+    "photo-search:try": "node src/try-photo-search.js",
     "test": "node --test"
   },
   "dependencies": {
