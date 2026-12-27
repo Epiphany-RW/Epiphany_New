@@ -19,6 +19,9 @@
 import { isPastEvent, dedupeKey, kigaliDay, sameEvent } from "./validate.js";
 
 const PHOTO_FIX = "Add a real photo of the event, place or item.";
+/** Why a listing needs a photo, as stored in check_result (the photo backfill removes these once it finds one). */
+export const NO_IMAGE_WHY = "The source page has no image for this listing.";
+export const IMAGES_OFF_WHY = "Images from this source are switched off.";
 const PLACEHOLDER_TITLE = /^(unknown|untitled|tba|tbc|n\/?a|none|null|event|place|item)$/i;
 const LEVELS = ["high", "medium", "low"];
 
@@ -109,7 +112,7 @@ export function decideStatus(l, { now = new Date(), existing = [], moderation = 
   if (!l.descriptionOwnWords) reasons.push("The description is copied from the source, not written in our own words.");
 
   if (!l.image) {
-    const why = l.imageAllowed === false ? "Images from this source are switched off." : "The source page has no image for this listing.";
+    const why = l.imageAllowed === false ? IMAGES_OFF_WHY : NO_IMAGE_WHY;
     return { status: "needs_photo", reasons: [why, ...reasons] };
   }
   if (reasons.length) return { status: "pending_review", reasons };

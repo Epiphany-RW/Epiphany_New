@@ -67,7 +67,7 @@ export function extractLinks(html, baseUrl) {
   return [...set];
 }
 
-function metaContent(html, key) {
+export function metaContent(html, key) {
   const re1 = new RegExp(`<meta[^>]+(?:property|name)\\s*=\\s*["']${key}["'][^>]*content\\s*=\\s*["']([^"']*)["']`, "i");
   const re2 = new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']*)["'][^>]*(?:property|name)\\s*=\\s*["']${key}["']`, "i");
   const m = String(html).match(re1) || String(html).match(re2);

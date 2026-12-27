@@ -83,6 +83,7 @@ async function readFeed(src, { fetcher, stats, s, now }) {
   const listings = r.listings.filter((l) => !src.types || src.types.includes(l.type));
   for (const l of listings) {
     l.imageAllowed = src.imagesAllowed !== false;
+    l.sourceId = src.id;
     if (src.name) l.sourceName = src.name;
   }
   s.found += listings.length;
@@ -158,6 +159,7 @@ async function scrapeSource(src, { fetcher, dryRun, extract, stats, s, today, no
     const siteName = meta.siteName || src.name || new URL(p.url).host;
     const pageText = listings.length ? htmlToText(html) : "";
     for (const l of listings) {
+      l.sourceId = src.id;
       if (src.imagesAllowed === false) {
         l.imageAllowed = false;
         if (l.image || pageImage) l.reviewNotes.push("Images from this source are switched off in the admin panel.");
@@ -181,10 +183,11 @@ async function scrapeSource(src, { fetcher, dryRun, extract, stats, s, today, no
  * @param {{sources: object[], fetcher: {get(url:string):Promise<any>}, geocoder: {geocode(a:string):Promise<any>}|null,
  *   now?: Date, dryRun: boolean, extract?: Function, log?: Function}} opts
  */
-export async function runSources({ sources, fetcher, geocoder, now = new Date(), dryRun, extract, log = () => {} }) {
+export async function runSources({ sources, fetcher, geocoder, now = new Date(), dryRun, extract, log = () => {}, photoFinder = null }) {
   const stats = {
     sources: [], failedSources: 0, pagesFetched: 0, pagesBlocked: 0, pagesNeedingAi: 0, aiCalls: 0, aiCached: 0,
     estimatedAiInputTokens: 0, found: 0, droppedPast: 0, droppedDuplicates: 0, geocoded: 0, readyForLive: 0, usage: {}, warnings: [], dropped: [],
+    photos: { tried: 0, found: 0, stillNeedPhoto: 0, log: [] },
   };
   const today = new Date(now.getTime() + 2 * 3600e3).toISOString().slice(0, 10);
   const all = [];
@@ -212,6 +215,21 @@ export async function runSources({ sources, fetcher, geocoder, now = new Date(),
   stats.droppedDuplicates = upcoming.length - unique.length;
   for (const l of upcoming) if (!unique.includes(l)) stats.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: "Duplicate of another listing found in this run (same title, day and place)." });
 
+  // Events with no image from their source: look for the official promo image on the event's own page.
+  if (photoFinder) {
+    try {
+      const p = await photoFinder.findAll(unique);
+      stats.photos.tried = p.tried;
+      stats.photos.found = p.found;
+      for (const x of p.results) {
+        stats.photos.log.push(x.found ? `photo found: ${x.title} -> ${x.image} (${x.from}, ${x.size}) from ${x.page}` : `no photo: ${x.title} (${x.reason})`);
+      }
+    } catch (e) {
+      if (e.fatal) throw e;
+      stats.warnings.push(`Photo finder failed: ${e.message}`);
+    }
+  }
+
   // Finish each listing: photo credit, coordinates, the app's own check, the auto-live decision.
   for (const l of unique) {
     l.source = "scraped";
@@ -238,6 +256,7 @@ export async function runSources({ sources, fetcher, geocoder, now = new Date(),
     l.dedupeKey = dedupeKey(l);
     l.decision = decideStatus(l, { now, preview: true }); // before the AI moderator and the rows in Supabase
     if (l.decision.status === "live") stats.readyForLive++;
+    if (l.decision.status === "needs_photo") stats.photos.stillNeedPhoto++;
   }
   return { listings: unique, stats };
 }

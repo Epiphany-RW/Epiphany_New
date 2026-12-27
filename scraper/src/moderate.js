@@ -50,7 +50,9 @@ export function moderationInput(l) {
     image_url: l.image || null,
     image_file_name: l.image ? fileName(l.image) : null,
     image_alt_text: l.imageAlt || null,
-    image_found_as: l.imageFrom === "og:image" ? "the page's main share image (og:image)" : l.image ? "an image on the page chosen for this listing" : null,
+    image_found_as: l.imageFrom === "og:image" ? "the page's main share image (og:image)"
+      : l.imageFrom === "photo-finder" ? `found automatically: the ${l.photoFrom || "share image"} of ${l.photoPage || "the event's own page"}, which the source links to for this event`
+      : l.image ? "an image on the page chosen for this listing" : null,
     source_name: l.sourceName || null,
     source_url: l.sourceUrl,
   };
