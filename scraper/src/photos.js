@@ -182,42 +182,58 @@ export class PhotoFinder {
     const pages = candidatePages(l);
     if (!pages.length) return { found: false, reason: "the source gives no page for this event" };
     for (const url of pages.slice(0, MAX_PAGES)) {
-      const why = this.blockReason(url);
-      if (why) { reasons.push(`${url}: ${why}`); continue; }
-      let res;
-      try { res = await this.fetcher.get(url); } catch (e) { reasons.push(`${url}: ${e.message}`); continue; }
-      if (res.blocked) { reasons.push(`${url}: robots.txt disallows it`); continue; }
-      if (res.status !== 200) { reasons.push(`${url}: HTTP ${res.status}`); continue; }
-      const page = res.url || url;
-      const moved = page !== url ? this.blockReason(page) : null;
-      if (moved) { reasons.push(`${url} redirects to ${page}: ${moved}`); continue; }
-      const imgs = pickImageUrls(res.body, page).slice(0, MAX_IMAGES_PER_PAGE);
-      if (!imgs.length) { reasons.push(`${url}: no og:image, twitter:image or JSON-LD Event image`); continue; }
-      for (const img of imgs) {
-        const pre = judgeImage(img, null) || this.blockReason(img.url);
-        if (pre) { reasons.push(`${img.url}: ${pre}`); continue; }
-        let info;
-        try { info = await this.fetcher.getImageInfo(img.url); } catch (e) { reasons.push(`${img.url}: ${e.message}`); continue; }
-        if (info.blocked) { reasons.push(`${img.url}: robots.txt disallows it`); continue; }
-        const bad = (info.url && info.url !== img.url ? this.blockReason(info.url) : null) || judgeImage(img, info);
-        if (bad) { reasons.push(`${img.url}: ${bad}`); continue; }
-        return { found: true, image: img.url, alt: img.alt, from: img.from, page, author: siteName(res.body, page), size: `${info.width}x${info.height}` };
-      }
+      const r = await this.fromPage(url, reasons);
+      if (r) return r;
     }
     return { found: false, reason: reasons.join("; ") };
   }
 
   /**
+   * The promo image of one page, after every check (block lists, robots, status, redirects, image quality),
+   * or null with the reasons pushed to `reasons`.
+   * @param {string} url
+   * @param {string[]} reasons
+   * @param {(html:string, pageUrl:string) => string|null} [accept] an extra check on the page; a string says why it is refused
+   */
+  async fromPage(url, reasons, accept = null) {
+    const why = this.blockReason(url);
+    if (why) { reasons.push(`${url}: ${why}`); return null; }
+    let res;
+    try { res = await this.fetcher.get(url); } catch (e) { reasons.push(`${url}: ${e.message}`); return null; }
+    if (res.blocked) { reasons.push(`${url}: robots.txt disallows it`); return null; }
+    if (res.status !== 200) { reasons.push(`${url}: HTTP ${res.status}`); return null; }
+    const page = res.url || url;
+    const moved = page !== url ? this.blockReason(page) : null;
+    if (moved) { reasons.push(`${url} redirects to ${page}: ${moved}`); return null; }
+    const off = accept ? accept(res.body, page) : null;
+    if (off) { reasons.push(`${url}: ${off}`); return null; }
+    const imgs = pickImageUrls(res.body, page).slice(0, MAX_IMAGES_PER_PAGE);
+    if (!imgs.length) { reasons.push(`${url}: no og:image, twitter:image or JSON-LD Event image`); return null; }
+    for (const img of imgs) {
+      const pre = judgeImage(img, null) || this.blockReason(img.url);
+      if (pre) { reasons.push(`${img.url}: ${pre}`); continue; }
+      let info;
+      try { info = await this.fetcher.getImageInfo(img.url); } catch (e) { reasons.push(`${img.url}: ${e.message}`); continue; }
+      if (info.blocked) { reasons.push(`${img.url}: robots.txt disallows it`); continue; }
+      const bad = (info.url && info.url !== img.url ? this.blockReason(info.url) : null) || judgeImage(img, info);
+      if (bad) { reasons.push(`${img.url}: ${bad}`); continue; }
+      return { found: true, image: img.url, alt: img.alt, from: img.from, page, author: siteName(res.body, page), size: `${info.width}x${info.height}` };
+    }
+    return null;
+  }
+
+  /**
    * Look for a photo for every event in `listings` that has none, and set it on the listing.
    * @param {object[]} listings
-   * @param {{taken?: Map<string,string>}} [opts] imageKey -> title of the listing already using that image
+   * @param {{taken?: Map<string,string>, lookup?: (l:object) => Promise<object>}} [opts] taken: imageKey -> title of the
+   *   listing already using that image; lookup: how to look for one listing's photo (default: its own pages, findFor)
    * @returns {Promise<{tried:number, found:number, notFound:number, results:object[]}>}
    */
-  async findAll(listings, { taken = new Map() } = {}) {
+  async findAll(listings, { taken = new Map(), lookup = (l) => this.findFor(l) } = {}) {
     for (const l of listings) if (l.image) taken.set(imageKey(l.image), l.title);
     const want = listings.filter((l) => l.type === "event" && !l.image);
     const results = [];
-    for (const l of want) results.push({ title: l.title, listing: l, ...(await this.findFor(l)) });
+    for (const l of want) results.push({ title: l.title, listing: l, ...(await lookup(l)) });
 
     const byImage = new Map();
     for (const r of results.filter((x) => x.found)) {
