@@ -5,6 +5,10 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseRobots } from "./robots.js";
 import { USER_AGENT } from "./constants.js";
+import { imageSize } from "./imagesize.js";
+
+/** How much of an image is read to find its size: the header is in the first few kilobytes. */
+const IMAGE_HEAD_BYTES = 256 * 1024;
 
 export class Fetcher {
   constructor({
@@ -82,5 +86,45 @@ export class Fetcher {
     writeFileSync(p.body, r.body);
     writeFileSync(p.meta, JSON.stringify({ url, finalUrl: r.url, status: r.status, fetchedAt: this.now() }));
     return { ...r, fromCache: false, aiInputAllowed: robots.aiInputAllowed };
+  }
+
+  /**
+   * An image's content type and pixel size, read from the start of the file (robots.txt, delay and
+   * User-Agent as for pages; only the header is downloaded). Cached on disk like pages.
+   * @returns {{status:number,url:string,contentType?:string,format?:string|null,width?:number,height?:number,alpha?:boolean,blocked?:boolean,fromCache?:boolean}}
+   */
+  async getImageInfo(url) {
+    const robots = await this.robotsFor(url);
+    const u = new URL(url);
+    if (!robots.isAllowed(u.pathname + u.search)) return { status: 0, url, blocked: true };
+    const file = this.#cachePaths(url).meta.replace(/\.json$/, ".img.json");
+    if (this.useCache && existsSync(file)) {
+      const hit = JSON.parse(readFileSync(file, "utf8"));
+      if (this.now() - hit.fetchedAt < this.maxAgeMs) { delete hit.fetchedAt; return { ...hit, fromCache: true }; }
+    }
+    await this.#wait(u.host, Math.max(this.minIntervalMs, (robots.crawlDelaySec || 0) * 1000));
+    const res = await this.fetchImpl(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+    const info = { status: res.status, url: res.url || url, contentType: String(res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() };
+    if (res.ok && res.body && info.contentType.startsWith("image/")) {
+      const reader = res.body.getReader();
+      let head = Buffer.alloc(0);
+      let size = null;
+      while (head.length < IMAGE_HEAD_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        head = Buffer.concat([head, Buffer.from(value)]);
+        if ((size = imageSize(head))) break;
+      }
+      await reader.cancel().catch(() => {});
+      Object.assign(info, size ?? { format: null });
+    } else {
+      await res.body?.cancel?.().catch(() => {});
+    }
+    writeFileSync(file, JSON.stringify({ ...info, fetchedAt: this.now() }));
+    return { ...info, fromCache: false };
   }
 }

@@ -10,6 +10,8 @@ import { makeLLM, estimateCostUsd, DEFAULT_MODELS } from "./providers/index.js";
 import { moderateListing } from "./moderate.js";
 import { readFileSources } from "./control.js";
 import { buildReport, writeReport, syncToSupabase } from "./output.js";
+import { PhotoFinder } from "./photos.js";
+import { backfillPhotos } from "./backfill.js";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -77,7 +79,10 @@ export async function runScrape(args, { env = process.env, log = console.log, ll
   const aiCache = diskCache(join(cache, "ai"));
   const extract = llm ? ({ page, hints }) => extractListings({ llm, page, hints, cache: aiCache }) : undefined;
 
-  const { listings, stats } = await runSources({ sources, fetcher, geocoder, dryRun: args.dryRun, extract, log });
+  // The photo finder knows every configured source (sources.json, including competitors switched off,
+  // plus the admin table's rows for this run), so it never takes a picture from one of their sites.
+  const photoFinder = args.photos === false ? null : new PhotoFinder({ fetcher, sources: [...readFileSources(ROOT), ...sources] });
+  const { listings, stats } = await runSources({ sources, fetcher, geocoder, dryRun: args.dryRun, extract, log, photoFinder });
   const mode = args.dryRun ? "dry-run (structured data only, no AI)" : `ai (${llm.provider}/${llm.model})`;
   const file = writeReport(buildReport(listings, { mode, stats }), args.out);
 
@@ -88,14 +93,32 @@ export async function runScrape(args, { env = process.env, log = console.log, ll
     addUsage(stats.usage, push.moderation.usage);
   }
 
+  // Events already waiting in Needs a photo: try the finder again (20 a run, each at most once a day).
+  let backfill = null;
+  if (args.push && photoFinder) {
+    try {
+      const moderate = llm ? (l) => moderateListing({ llm, listing: l, cache: aiCache }) : null;
+      backfill = await backfillPhotos({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY, finder: photoFinder, autoLive: settings.auto_live !== false, moderate });
+      addUsage(stats.usage, backfill.moderation.usage);
+      if (backfill.errors.length) push.errors.push(...backfill.errors);
+    } catch (e) {
+      if (e.fatal) throw e;
+      push.errors.push(`photo backfill failed: ${e.message}`);
+    }
+  }
+  const photosLine = !photoFinder ? "photos: finder off"
+    : backfill ? `photos found ${push.insertedWithFoundPhoto + backfill.found} (${push.insertedWithFoundPhoto} on new listings, ${backfill.found} of ${backfill.tried} waiting ones tried), still need a photo ${Math.max(0, backfill.waiting - backfill.found)}`
+      : `photos found ${stats.photos.found}, still need a photo ${stats.photos.stillNeedPhoto}${args.push ? "" : " (this run, not pushed)"}`;
+
   const enabled = stats.sources.length;
   const cost = llm ? estimateCostUsd(llm.model, stats.usage) : 0;
   const parts = [
     `run ${push?.errors?.length ? "finished with errors" : "ok"}: ${enabled} sources (${stats.failedSources} failed), ${stats.pagesFetched} pages`,
     `found ${stats.found}, kept ${listings.length} (dropped ${stats.droppedPast} past, ${stats.droppedDuplicates} duplicate), ready for live ${stats.readyForLive}`,
+    photosLine,
     push ? `supabase: +${push.insertedLive} live, +${push.insertedReview} review (${push.flagged} flagged by AI), +${push.insertedNeedsPhoto} need a photo, ${push.dropped.length} dropped, ${push.updated} updated, ${push.unchanged} unchanged${settings.auto_live === false ? " (auto-live off)" : ""}${push.errors.length ? `, ${push.errors.length} errors` : ""}` : "supabase: not pushed",
     llm
-      ? `ai: ${llm.provider}/${llm.model} ${stats.aiCalls + (push?.moderation.calls || 0)} calls, ${stats.aiCached + (push?.moderation.cached || 0)} cached, tokens in ${stats.usage.input_tokens || 0} out ${stats.usage.output_tokens || 0}${cost != null ? `, about $${cost.toFixed(3)}` : ""}`
+      ? `ai: ${llm.provider}/${llm.model} ${stats.aiCalls + (push?.moderation.calls || 0) + (backfill?.moderation.calls || 0)} calls, ${stats.aiCached + (push?.moderation.cached || 0) + (backfill?.moderation.cached || 0)} cached, tokens in ${stats.usage.input_tokens || 0} out ${stats.usage.output_tokens || 0}${cost != null ? `, about $${cost.toFixed(3)}` : ""}`
       : `ai: off, ${stats.pagesNeedingAi} pages would go to the AI (about ${stats.estimatedAiInputTokens} input tokens)`,
   ];
   const summary = parts.join(" | ");
@@ -104,7 +127,7 @@ export async function runScrape(args, { env = process.env, log = console.log, ll
   mkdirSync(logs, { recursive: true });
   appendFileSync(join(logs, "runs.jsonl"), JSON.stringify({
     at: new Date().toISOString(), mode, summary,
-    sources: stats.sources, warnings: stats.warnings, dropped: [...stats.dropped, ...(push?.dropped || [])], push, usage: stats.usage, file,
+    sources: stats.sources, warnings: stats.warnings, dropped: [...stats.dropped, ...(push?.dropped || [])], push, photos: stats.photos, backfill, usage: stats.usage, file,
   }) + "\n");
   const counts = {
     pages: stats.pagesFetched, found: stats.found, failed_sources: stats.failedSources,
@@ -115,8 +138,10 @@ export async function runScrape(args, { env = process.env, log = console.log, ll
     ...stats.warnings.map((w) => `warning: ${w}`),
     ...stats.dropped.map((d) => `dropped: ${d.title} (${d.reason}) ${d.source_url}`),
     ...(push?.dropped || []).map((d) => `dropped: ${d.title} (${d.reason}) ${d.source_url}`),
+    ...stats.photos.log,
     ...(push?.decisions || []),
+    ...(backfill?.log || []),
     ...(push?.errors || []).map((e) => `supabase error: ${e}`),
   ];
-  return { summary, file, stats, push, listings, counts, log: runLog };
+  return { summary, file, stats, push, backfill, listings, counts, log: runLog };
 }

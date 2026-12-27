@@ -1,5 +1,5 @@
 {
-  "_readme": "Public pages the scraper reads when Supabase is not configured, and the seed for the scrape_sources table (migration 0006); with Supabase set, admins manage sources in the admin panel and this file only supplies follow patterns and type lists for sources with the same id. enabled:false means we must not scrape it (terms, robots, or nothing readable without JavaScript); the note says why. 'types' limits what is kept from a source. 'follow' fetches links on the page whose path matches 'pattern', up to 'max'. Checked 10 Dec 2026. imagesAllowed (default true, Tobi 10 Dec 2026): the page's own image is shown with photo_credit {author, sourceUrl, license \"Used with credit; ask us to remove\"}; false is an opt-out (for example an owner asked us to remove their photos) and the listing then has no image.",
+  "_readme": "Public pages the scraper reads when Supabase is not configured, and the seed for the scrape_sources table (migration 0006); with Supabase set, admins manage sources in the admin panel and this file only supplies follow patterns and type lists for sources with the same id. enabled:false means we must not scrape it (terms, robots, or nothing readable without JavaScript); the note says why. 'types' limits what is kept from a source. 'follow' fetches links on the page whose path matches 'pattern', up to 'max'. Checked 10 Dec 2026. imagesAllowed (default true, Tobi 10 Dec 2026): the page's own image is shown with photo_credit {author, sourceUrl, license \"Used with credit; ask us to remove\"}; false is an opt-out (for example an owner asked us to remove their photos) and the listing then has no image. competitor:true marks a competitor: never scraped, and the photo finder never takes a picture from its site.",
   "sources": [
     {
       "id": "tour-du-rwanda",
@@ -155,6 +155,7 @@
       "name": "Ticqet",
       "url": "https://www.ticqet.rw/",
       "enabled": false,
+      "competitor": true,
       "imagesAllowed": true,
       "note": "Direct competitor (confirmed by Tobi). Its events load with JavaScript and BK Arena sells through it. Do not scrape a competitor; approach organisers instead.",
       "imagesNote": "On by default (Tobi, 10 Dec 2026): the page's own image, credited to the site with a link. An admin can switch it off if the owner asks."
@@ -164,6 +165,7 @@
       "name": "RwandaMart",
       "url": "https://rwandamart.rw/",
       "enabled": false,
+      "competitor": true,
       "imagesAllowed": false,
       "note": "Marketplace reselling other makers; treated as a competitor (Tobi, 26 Dec 2026). Do not scrape.",
       "imagesNote": "Competitor: none of its content or images are used."
@@ -173,6 +175,7 @@
       "name": "Tuma 250",
       "url": "https://tuma250.com/",
       "enabled": false,
+      "competitor": true,
       "imagesAllowed": false,
       "note": "Marketplace reselling other makers; treated as a competitor (Tobi, 26 Dec 2026). Do not scrape.",
       "imagesNote": "Competitor: none of its content or images are used."
@@ -182,6 +185,7 @@
       "name": "Murukali",
       "url": "https://murukali.com/",
       "enabled": false,
+      "competitor": true,
       "imagesAllowed": false,
       "note": "Marketplace reselling other makers; treated as a competitor (Tobi, 26 Dec 2026). Do not scrape.",
       "imagesNote": "Competitor: none of its content or images are used."

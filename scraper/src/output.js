@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decideStatus } from "./decide.js";
 import { normText } from "./validate.js";
+import { imageKey } from "./photos.js";
 
 const int = (n) => (n == null || Number.isNaN(n) ? null : Math.round(n));
 const cut = (s, max) => (s == null || s === "" ? null : String(s).trim().slice(0, max) || null);
@@ -86,7 +87,7 @@ export function writeReport(report, outDir, day = new Date()) {
   return file;
 }
 
-const COLS = "id,type,title,starts_at,ends_at,address,price,source,source_name,source_url,status";
+const COLS = "id,type,title,starts_at,ends_at,address,price,source,source_name,source_url,status,image";
 const THIS_RUN = "(this run)";
 /** A place's name for matching: case, accents, punctuation and the word "the" ignored. */
 export const placeKey = (s) => normText(s).replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
@@ -116,7 +117,7 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
   const base = url.replace(/\/+$/, "") + "/rest/v1/listings";
   // Legacy service_role keys are JWTs and go in both headers; new sb_secret_ keys go in apikey only.
   const headers = { apikey: key, "Content-Type": "application/json", ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) };
-  const r = { insertedLive: 0, insertedReview: 0, insertedNeedsPhoto: 0, flagged: 0, updated: 0, unchanged: 0, skippedRemoved: 0, dropped: [], decisions: [], errors: [],
+  const r = { insertedLive: 0, insertedReview: 0, insertedNeedsPhoto: 0, insertedWithFoundPhoto: 0, flagged: 0, updated: 0, unchanged: 0, skippedRemoved: 0, dropped: [], decisions: [], errors: [],
     moderation: { calls: 0, cached: 0, failed: 0, usage: {} } };
   const existing = await fetchAllRows(base, headers, fetchImpl);
   const perUrl = new Map();
@@ -125,7 +126,7 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
   // own listing of the same event is stored first and the calendar's copy is dropped as a duplicate.
   const ordered = [...listings.filter((l) => !l.aggregated), ...listings.filter((l) => l.aggregated)];
 
-  for (const l of ordered) {
+  for (let l of ordered) {
     // A calendar entry may link to the organiser's page; it only ever matches rows it stored itself.
     const fromPage = existing.filter((row) => row.id !== THIS_RUN && row.source === "scraped" && row.source_url === l.sourceUrl
       && (!l.aggregated || row.source_name === l.sourceName));
@@ -165,6 +166,14 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
       r.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: "The source page isn't https, and Epiphany only links to https pages." });
       continue;
     }
+    // A photo the finder found must not be a picture another listing already shows (say the site's general image).
+    if (l.imageFrom === "photo-finder" && l.image) {
+      const twin = existing.find((row) => row.image && imageKey(row.image) === imageKey(l.image) && normText(row.title) !== normText(l.title));
+      if (twin) {
+        r.decisions.push(`photo not used: ${l.title} (${l.image} is already used by "${twin.title}")`);
+        l = { ...l, image: null, photoCredit: null, imageFrom: null };
+      }
+    }
     const pre = decideStatus(l, { now, existing, preview: true });
     if (pre.status === "drop") { r.dropped.push({ title: l.title, source_url: l.sourceUrl, reason: pre.reasons[0] }); continue; }
     let moderation = null;
@@ -184,8 +193,9 @@ export async function syncToSupabase(listings, { url, key, fetchImpl = fetch, no
     const res = await fetchImpl(base, { method: "POST", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify(toRow(l, d.status, d.reasons)) });
     if (res.ok) {
       if (d.status === "live") r.insertedLive++; else if (d.status === "needs_photo") r.insertedNeedsPhoto++; else r.insertedReview++;
+      if (l.imageFrom === "photo-finder" && l.image) r.insertedWithFoundPhoto++;
       r.decisions.push(`${d.status}: ${l.title}${d.reasons.length ? ` (${d.reasons.join(" ")})` : ""}`);
-      existing.push({ id: THIS_RUN, type: l.type, title: l.title, starts_at: l.date, ends_at: l.endsAt ?? null, address: l.location?.name, source: "scraped", source_name: l.sourceName ?? null, source_url: l.sourceUrl, status: d.status, dateMonthOnly: l.dateMonthOnly });
+      existing.push({ id: THIS_RUN, type: l.type, title: l.title, starts_at: l.date, ends_at: l.endsAt ?? null, address: l.location?.name, source: "scraped", source_name: l.sourceName ?? null, source_url: l.sourceUrl, status: d.status, dateMonthOnly: l.dateMonthOnly, image: l.image ?? null });
     } else r.errors.push(`${l.title}: insert failed (${res.status}) ${(await res.text()).slice(0, 200)}`);
   }
   return r;

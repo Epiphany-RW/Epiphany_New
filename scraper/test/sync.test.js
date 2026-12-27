@@ -313,3 +313,22 @@ test("a month-only date never overwrites the date on a row the scraper stored ea
   assert.equal(sb.calls.filter((c) => c.method === "PATCH").length, 0);
   assert.equal(r.unchanged, 1);
 });
+
+test("a found photo another listing in Supabase already uses is not used: stored as needs_photo", async () => {
+  const sb = fakeSupabase([{ id: "e-1", type: "event", title: "Kigali Jazz Night", starts_at: "2027-01-10T18:00:00+02:00", address: "Kigali", source: "scraped", source_url: "https://jazz.rw/", status: "live", image: "https://cdn.org/share.jpg?w=1200" }]);
+  const l = { ...base, title: "Africa Health ExCon 2027", sourceUrl: "https://rcb.rw/events", image: "https://cdn.org/share.jpg", imageFrom: "photo-finder",
+    photoCredit: { author: "X", license: "Official event image, shown with credit; removed if the owner asks", licenseUrl: null, sourceUrl: "https://cdn.org/" } };
+  const r = await syncToSupabase([l], opts(sb, { moderate: grok().moderate }));
+  const post = sb.calls.find((c) => c.method === "POST");
+  assert.equal(post.body.status, "needs_photo");
+  assert.equal(post.body.image, null);
+  assert.equal(post.body.photo_credit, null);
+  assert.equal(r.insertedNeedsPhoto, 1);
+  assert.ok(r.decisions.some((d) => /already used by/.test(d)));
+});
+
+test("existing rows are read with their image, for that check", async () => {
+  const sb = fakeSupabase([]);
+  await syncToSupabase([base], opts(sb, { moderate: grok().moderate }));
+  assert.match(sb.calls[0].url, /select=[^&]*\bimage\b/);
+});

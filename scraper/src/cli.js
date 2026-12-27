@@ -7,7 +7,7 @@ import { Worker } from "./watch.js";
 import { controlDb, hasSupabase, loadConfig } from "./control.js";
 
 function parseArgs(argv) {
-  const a = { sources: [], dryRun: false, push: false, fresh: false, geocode: true, model: null, out: join(ROOT, "out"), watch: false };
+  const a = { sources: [], dryRun: false, push: false, fresh: false, geocode: true, photos: true, model: null, out: join(ROOT, "out"), watch: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--source") a.sources.push(argv[++i]);
@@ -15,6 +15,7 @@ function parseArgs(argv) {
     else if (k === "--push") a.push = true;
     else if (k === "--fresh") a.fresh = true;
     else if (k === "--no-geocode") a.geocode = false;
+    else if (k === "--no-photos") a.photos = false;
     else if (k === "--model") a.model = argv[++i];
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--watch") a.watch = true;
@@ -32,7 +33,7 @@ const HELP = `Epiphany scraper
   npm run scrape:watch                the worker: runs admin-queued runs and the schedule from Supabase (scrape_settings)
 With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set, sources and settings come from the admin panel
 (tables scrape_sources, scrape_settings); otherwise from sources.json and the environment.
-Other: --fresh (ignore the page cache), --no-geocode, --model <id>, --out <dir>`;
+Other: --fresh (ignore the page cache), --no-geocode, --no-photos (don't look for official event photos), --model <id>, --out <dir>`;
 
 const LOCK = join(ROOT, ".cache", "scrape.lock");
 
@@ -74,6 +75,7 @@ async function main() {
     const r = await runScrape(args, { env, llm, sources: picked, settings });
     for (const s of r.stats.sources || []) console.log(`${s.id}: ${s.pages} page(s), ${s.found} found${s.skippedPast ? `, ${s.skippedPast} past skipped` : ""}${s.errors.length ? `, problems: ${s.errors.join("; ")}` : ""}`);
     for (const w of r.stats.warnings || []) console.log(`Warning: ${w}`);
+    for (const p of [...(r.stats.photos?.log || []), ...(r.backfill?.log || [])]) console.log(p);
     for (const e of r.push?.errors || []) console.log(`Supabase error: ${e}`);
     if (r.file) console.log(`Wrote ${relative(process.cwd(), r.file) || r.file}`);
     console.log(`${new Date().toISOString()} ${r.summary}`);

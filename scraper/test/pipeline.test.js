@@ -171,3 +171,56 @@ test("when JSON-LD already has the listing, Claude gets only its source text, no
   assert.match(sent, /Washed Bourbon beans/);
   assert.doesNotMatch(sent, /Menu and footer/);
 });
+
+// ── photo finder in the run ─────────────────────────────────────────────────
+import { PhotoFinder } from "../src/photos.js";
+
+const RCB_FEED = {
+  items: [
+    { id: 1, title: "Africa Health ExCon 2027", description: "Health expo.", date: "2027-06-15", location: "KCC", website: "https://africahealthexcon.com/" },
+    { id: 2, title: "Basketball Africa League 2027", description: "Season games.", date: "2027-05-01", location: "BK Arena", website: "https://bal.nba.com/" },
+    { id: 3, title: "World Congress of Things", description: "A congress.", date: "2027-03-10", location: "KCC", website: "" },
+  ],
+};
+const PHOTO_PAGES = {
+  "https://rcb.rw/api/cms/events": JSON.stringify(RCB_FEED),
+  "https://africahealthexcon.com/": `<meta property="og:site_name" content="Africa Health ExCon"><meta property="og:image" content="https://africahealthexcon.com/hall.jpg">`,
+  "https://bal.nba.com/": `<meta property="og:site_name" content="BAL"><meta property="og:image" content="https://bal.nba.com/court.jpg">`,
+};
+function photoFetcher() {
+  const got = [];
+  return {
+    got,
+    async get(url) { got.push(url); const b = PHOTO_PAGES[url]; return b == null ? { status: 404, url, body: "" } : { status: 200, url, body: b, aiInputAllowed: true }; },
+    async getImageInfo(url) { got.push(url); return { status: 200, url, contentType: "image/jpeg", format: "jpeg", width: 1600, height: 900, alpha: false }; },
+  };
+}
+const rcbSource = { id: "rcb-events", name: "Rwanda Convention Bureau", url: "https://rcb.rw/events", reader: "rcb-json", feed: "https://rcb.rw/api/cms/events", types: ["event"], enabled: true, imagesAllowed: true };
+
+test("photo finder: a calendar event gets its own site's image and leaves Needs a photo; month-only dates stay held", async () => {
+  const fetcher = photoFetcher();
+  const photoFinder = new PhotoFinder({ fetcher, sources: [rcbSource] });
+  const r = await runSources({ sources: [rcbSource], fetcher, geocoder, now, dryRun: true, photoFinder });
+  const by = (t) => r.listings.find((l) => l.title.startsWith(t));
+  const ahe = by("Africa Health");
+  assert.equal(ahe.image, "https://africahealthexcon.com/hall.jpg");
+  assert.equal(ahe.photoCredit.sourceUrl, "https://africahealthexcon.com/");
+  assert.equal(ahe.decision.status, "pending_review", "copied description: still reviewed, but no longer needs a photo");
+  const bal = by("Basketball");
+  assert.equal(bal.image, "https://bal.nba.com/court.jpg");
+  assert.equal(bal.decision.status, "pending_review");
+  assert.ok(bal.decision.reasons.some((x) => /only the month/.test(x)), "month-only date still held");
+  const congress = by("World Congress");
+  assert.equal(congress.image, null);
+  assert.equal(congress.decision.status, "needs_photo");
+  assert.equal(r.stats.photos.found, 2);
+  assert.equal(r.stats.photos.stillNeedPhoto, 1);
+  assert.ok(r.stats.photos.log.some((x) => x.includes("https://africahealthexcon.com/hall.jpg")));
+});
+
+test("without a photo finder the run is unchanged: calendar events need a photo", async () => {
+  const r = await runSources({ sources: [rcbSource], fetcher: photoFetcher(), geocoder, now, dryRun: true });
+  assert.ok(r.listings.every((l) => l.decision.status === "needs_photo"));
+  assert.equal(r.stats.photos.found, 0);
+  assert.equal(r.stats.photos.stillNeedPhoto, 3);
+});
